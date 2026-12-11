@@ -10,8 +10,10 @@
   "author": "",
   "license": "ISC",
   "dependencies": {
+    "border-beam": "^1.4.1",
     "distortion-waves": "^0.1.0",
     "esbuild": "^0.28.2",
+    "metal-fx": "^2.0.11",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
     "thinking-orbs": "^0.3.2",
