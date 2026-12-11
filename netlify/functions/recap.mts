@@ -1,0 +1,159 @@
+// GET /api/recap?u=<github login>
+// The story: GitHub's numbers, plus the words for the nine cards written by Claude through Netlify AI Gateway.
+// Rule: every number on a card comes from GitHub; the model only writes words, and may only pick a repo,
+// library or commit message that is in the data. Anything it returns is checked and clipped before use.
+import type { Config, Context } from "@netlify/functions"
+import Anthropic from "@anthropic-ai/sdk"
+import { getYear, LOGIN } from "../lib/year.mts"
+
+const MODEL = "claude-sonnet-5-5"   // listed on AI Gateway's live providers endpoint
+
+const LIMITS = {
+  numberLine: 40, rhythmLine: 60, workLine: 90, countLine: 50, theme: 24, themeLine: 70,
+  standoutLine: 90, languagesLine: 60, quoteWhy: 60, takeaway: 110, closeLine: 60,
+} as const
+
+const TOOL = {
+  name: "write_cards",
+  description: "Write the words for a nine-card year-in-review. Short, plain, warm, second person. No numbers that are not given. No emoji. No hashtags. No exclamation marks.",
+  input_schema: {
+    type: "object" as const,
+    properties: {
+      numberLine: { type: "string", description: `Card 1, under the big commit count. A short phrase that completes it, e.g. "in ten days of work." Max ${LIMITS.numberLine} chars.` },
+      rhythmLine: { type: "string", description: `Card 2, under the busiest day. One short sentence on their rhythm (streak, when they worked). Max ${LIMITS.rhythmLine}.` },
+      workLine: { type: "string", description: `Card 3, under the main repo's name. What it is, in their README's spirit, as one line. Max ${LIMITS.workLine}.` },
+      countLine: { type: "string", description: `Card 4, under the count of stars or libraries. Max ${LIMITS.countLine}.` },
+      theme: { type: "string", description: `Card 5, the thread running through what they read: 1-3 words, e.g. "animation". Max ${LIMITS.theme}.` },
+      themeLine: { type: "string", description: `Card 5, one line about that theme. Max ${LIMITS.themeLine}.` },
+      standoutName: { type: "string", description: "Card 6: exactly one name copied from the read list given (a starred repo or a library)." },
+      standoutLine: { type: "string", description: `Card 6: why that one stands out for them. Max ${LIMITS.standoutLine}.` },
+      languagesLine: { type: "string", description: `Card 7, under the count of new languages. Max ${LIMITS.languagesLine}.` },
+      quote: { type: "string", description: "Card 8: one of their commit messages, copied exactly from the list given, that best sums up their year." },
+      quoteWhy: { type: "string", description: `Card 8: a short line under the quote. Max ${LIMITS.quoteWhy}.` },
+      takeaway: { type: "string", description: `Card 9: one sentence on what the year taught them. Max ${LIMITS.takeaway}.` },
+      closeLine: { type: "string", description: `Closing card, under "That was your 2026." Max ${LIMITS.closeLine}.` },
+    },
+    required: ["numberLine", "rhythmLine", "workLine", "countLine", "theme", "themeLine", "standoutName", "standoutLine", "languagesLine", "quote", "quoteWhy", "takeaway", "closeLine"],
+  },
+}
+
+const fmtDay = (iso: string) => iso ? new Date(iso + "T00:00:00Z").toLocaleDateString("en-GB", { day: "numeric", month: "long", timeZone: "UTC" }) : ""
+const clipTo = (s: unknown, n: number) => {
+  let t = String(s ?? "").replace(/\s+/g, " ").trim()
+  if (t.length > n) t = t.slice(0, n).replace(/[\s,;:–-]+\S*$/, "").trim() + "…"
+  return t
+}
+
+// What the cards show, decided from the data alone (also the fallback words if the model is unavailable)
+function facts(d: any) {
+  const s = d.shipped, r = d.read, l = d.learned
+  const readItems = r.source === "stars"
+    ? r.stars.map((x: any) => ({ name: x.name, about: x.description, kind: "star" }))
+    : r.libraries.map((x: any) => ({ name: x.name, about: x.description ?? "", kind: x.dev ? "dev tool" : "library" }))
+  const top = s.topRepos[0] ?? (s.newRepos[0] ? { name: `${d.user.login}/${s.newRepos[0].name}`, description: s.newRepos[0].description } : null)
+  const newLangs = l.languages.filter((x: any) => x.new).map((x: any) => x.name)
+  return {
+    commits: s.commits, contributions: s.contributions, activeDays: s.activeDays, streak: s.longestStreak,
+    busiestDay: s.busiestDay, byMonth: s.byMonth,
+    topRepo: top ? { name: top.name.split("/").pop(), full: top.name, description: top.description ?? "" } : null,
+    readSource: r.source, readCount: r.source === "stars" ? r.count : r.libraries.length, readItems: readItems.slice(0, 30),
+    newLanguages: newLangs, allLanguages: l.languages.map((x: any) => x.name),
+    commitMessages: [...new Set(l.commits.map((c: any) => c.message))].slice(0, 60) as string[],
+  }
+}
+
+function fallbackWords(f: ReturnType<typeof facts>) {
+  return {
+    numberLine: f.activeDays === 1 ? "in one day of work." : `across ${f.activeDays} days of work.`,
+    rhythmLine: f.streak > 1 ? `Your longest run: ${f.streak} days in a row.` : "You worked in bursts.",
+    workLine: f.topRepo?.description || "Where most of your year went.",
+    countLine: f.readSource === "stars" ? "repos you starred this year." : "libraries your code leaned on.",
+    theme: "", themeLine: "",
+    standoutName: f.readItems[0]?.name ?? "", standoutLine: f.readItems[0]?.about ?? "",
+    languagesLine: f.newLanguages.length ? "new to you this year." : "the languages you wrote in.",
+    quote: f.commitMessages[0] ?? "", quoteWhy: "In your own words.",
+    takeaway: "You kept shipping.", closeLine: "See you next year.",
+  }
+}
+
+async function writeWords(d: any, f: ReturnType<typeof facts>) {
+  const anthropic = new Anthropic()   // AI Gateway injects ANTHROPIC_API_KEY and ANTHROPIC_BASE_URL
+  const brief = {
+    name: d.user.name || d.user.login, githubSince: d.user.since?.slice(0, 10), bio: d.user.bio,
+    shipped: { commits: f.commits, contributions: f.contributions, activeDays: f.activeDays, longestStreak: f.streak,
+      busiestDay: { date: fmtDay(f.busiestDay.date), count: f.busiestDay.count }, contributionsByMonth: f.byMonth,
+      mainRepo: f.topRepo, newRepos: d.shipped.newRepos, pullRequests: d.shipped.pullRequestsList.slice(0, 12) },
+    read: { source: f.readSource, count: f.readCount, items: f.readItems },
+    learned: { newLanguages: f.newLanguages, languages: f.allLanguages, commitMessages: f.commitMessages },
+    readmes: d.readmes,
+  }
+  const msg = await anthropic.messages.create({
+    model: MODEL, max_tokens: 1200,
+    system: "You write the words for Solstice, a quiet, Apple-like year-in-review of someone's 2026 on GitHub. " +
+      "Write very little: short lines, plain words, second person, calm and warm, never salesy. " +
+      "Never state a number that is not in the data; prefer no number at all in your lines, since the cards already show them. " +
+      "If their year was short (for example they started late in the year), say so kindly instead of implying a full year. " +
+      "Only name repos, libraries and commit messages that appear in the data. British spelling.",
+    tools: [TOOL], tool_choice: { type: "tool", name: TOOL.name },
+    messages: [{ role: "user", content: "Here is their year as JSON. Write the cards.\n\n" + JSON.stringify(brief) }],
+  })
+  const use = msg.content.find((c: any) => c.type === "tool_use") as any
+  if (!use) throw new Error("no tool_use in reply")
+  return { words: use.input, usage: msg.usage }
+}
+
+export default async (req: Request, _context: Context) => {
+  const u = new URL(req.url).searchParams.get("u")?.trim().replace(/^@/, "") ?? ""
+  if (!LOGIN.test(u)) return Response.json({ error: "bad-username" }, { status: 400 })
+  const token = Netlify.env.get("GITHUB_TOKEN")
+  if (!token) return Response.json({ error: "server-not-configured" }, { status: 500 })
+
+  const y = await getYear(u, token)
+  if (y.ok === false) return Response.json({ error: y.error, detail: y.detail }, { status: y.status })
+  const d = y.data, f = facts(d)
+
+  let w: any = fallbackWords(f), ai = false, usage: any = null, aiError: string | null = null
+  if (Netlify.env.get("ANTHROPIC_BASE_URL")) {
+    try { const r = await writeWords(d, f); w = { ...w, ...r.words }; usage = r.usage; ai = true }
+    catch (e) { aiError = String(e).slice(0, 200) }
+  } else aiError = "ai-gateway-not-active"
+
+  // keep the model honest: picks must exist in the data, lines stay within their lengths
+  const names = f.readItems.map((x: any) => x.name)
+  const standout = names.includes(w.standoutName) ? w.standoutName : names[0] ?? ""
+  const quote = f.commitMessages.includes(w.quote) ? w.quote : f.commitMessages[0] ?? ""
+  const standoutItem = f.readItems.find((x: any) => x.name === standout)
+  const L = (k: keyof typeof LIMITS) => clipTo(w[k], LIMITS[k])
+
+  const cards = {
+    shipped: [
+      { kind: "number", value: f.commits, unit: f.commits === 1 ? "commit." : "commits.", line: L("numberLine") },
+      { kind: "rhythm", day: fmtDay(f.busiestDay.date), count: f.busiestDay.count, byMonth: f.byMonth, streak: f.streak, line: L("rhythmLine") },
+      { kind: "work", name: f.topRepo?.name ?? "", line: L("workLine") },
+    ],
+    read: [
+      { kind: "count", value: f.readCount, source: f.readSource, line: L("countLine") },
+      { kind: "theme", theme: L("theme"), names: names.slice(0, 14), line: L("themeLine") },
+      { kind: "standout", name: standout, about: clipTo(standoutItem?.about, 120), line: L("standoutLine") },
+    ],
+    learned: [
+      { kind: "languages", value: f.newLanguages.length || f.allLanguages.length, names: (f.newLanguages.length ? f.newLanguages : f.allLanguages).slice(0, 8), isNew: f.newLanguages.length > 0, line: L("languagesLine") },
+      { kind: "quote", text: clipTo(quote, 120), line: L("quoteWhy") },
+      { kind: "takeaway", line: L("takeaway") },
+    ],
+    close: { line: L("closeLine") },
+  }
+  return Response.json({ user: d.user, year: d.year, cards, ai, model: ai ? MODEL : null, aiError, usage }, {
+    headers: ai ? {
+      // a written recap is kept for a day per username, so repeat views don't cost another model call
+      "Netlify-CDN-Cache-Control": "public, durable, max-age=86400, stale-while-revalidate=3600",
+      "Netlify-Vary": "query=u",
+    } : { "Cache-Control": "no-store" },
+  })
+}
+
+export const config: Config = {
+  path: "/api/recap", method: "GET",
+  // each new username costs a model call: cap it per visitor
+  rateLimit: { windowLimit: 12, windowSize: 60, aggregateBy: ["ip", "domain"] },
+}
