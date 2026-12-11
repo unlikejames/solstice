@@ -1,0 +1,140 @@
+/* Striped band: 8 equal stripes (light -> dark), built the way concentric corners are built.
+   Offset-curve rule: a stripe at distance d from the centre line bends with radius (R - d), and pinches to a point
+   when d reaches R. So the centre line is made only of straight runs and circular arcs, every arc with
+   R = halfWidth + INNER_MIN. Every stripe in a bend is then a concentric arc sharing one centre, and the innermost
+   one never gets a radius below INNER_MIN, the same idea as Apple's concentric(minimum:) corners.
+   Motion comes from flexing the arc angles and run lengths over time, which keeps every bend a true arc. */
+const BAND_PALETTES={
+  green: ['#ddf979','#cfed68','#b8e24e','#93cd3c','#71ba49','#4aa64a','#2c8440','#0b5b2e'],   // measured from the reference
+  blue:  ['#d6f3ff','#b4e6ff','#86d3ff','#52b8ff','#2f96f5','#1d72e0','#1452b8','#0b3580'],
+  yellow:['#fff6b0','#ffee86','#ffe35a','#ffd42e','#ffc01a','#f2a30f','#d4810a','#a85e05'],
+  purple:['#efe0ff','#ddc2ff','#c59cff','#a874ff','#8c55f5','#7038e0','#5424b8','#381582']
+};
+const cubicBezier=(x1,y1,x2,y2)=>{const f=(t,a,b)=>3*(1-t)*(1-t)*t*a+3*(1-t)*t*t*b+t*t*t;
+  return x=>{if(x<=0)return 0;if(x>=1)return 1;let lo=0,hi=1;for(let i=0;i<22;i++){const m=(lo+hi)/2;f(m,x1,x2)<x?lo=m:hi=m}return f((lo+hi)/2,y1,y2)}};
+const EASE_DRAW=cubicBezier(.65,0,.35,1);
+function riveElasticOut(t,amplitude=1,period=.5){              // rive-cpp ElasticEase::easeOut
+  const s=amplitude<1?period/4:period/(2*Math.PI)*Math.asin(1/amplitude);
+  return amplitude*Math.pow(2,-10*t)*Math.sin((t-s)*2*Math.PI/period)+1;}
+
+const DEG=Math.PI/180;
+/* Shapes as turtle moves: ['L',length] straight, ['A',degrees] arc (+ turns right on screen, - turns left).
+   Each is a function of time so the band flexes while staying made of true arcs. */
+const BAND_SHAPES={
+  // start screen: rises from bottom-left, rolls over a hump, dips, rolls back and exits bottom-right
+  dance:(t,i=0)=>({x:-70,y:660,heading:-62+5*Math.sin(t*.43),moves:[['L',70+18*Math.sin(t*.61)],['A',170+12*Math.sin(t*.53+.8)],['L',40+22*Math.sin(t*.47+2)],['A',-125-15*Math.sin(t*.58+1.6)],['L',600]]}),
+  // transitions: one long S that sweeps across and covers the screen
+  sweep:t=>({x:-240,y:980,heading:-62,moves:[['L',260],['A',150+10*Math.sin(t*1.3)],['L',120],['A',-150-10*Math.sin(t*1.1+1)],['L',900]]})
+};
+const BAND_MIRROR={green:[1,1],blue:[-1,1],yellow:[1,-1],purple:[-1,-1]};
+
+function makeRibbon(canvas){
+  const W=390,H=844,ctx=canvas.getContext('2d');
+  const d=Math.min(devicePixelRatio||1,2);canvas.width=W*d;canvas.height=H*d;ctx.setTransform(d,0,0,d,0,0);
+  /* walk the moves, sampling every STEP px; normals are exact (from the heading), not estimated */
+  function build(shape,R,mx,my){
+    const STEP=2.5;let x=shape.x,y=shape.y,a=shape.heading*DEG;const P=[],N=[];
+    const push=()=>{P.push([x,y]);N.push([-Math.sin(a),Math.cos(a)])};push();
+    for(const [k,v] of shape.moves){
+      if(k==='L'){const n=Math.max(1,Math.round(v/STEP)),s=v/n;for(let i=0;i<n;i++){x+=Math.cos(a)*s;y+=Math.sin(a)*s;push()}}
+      else{const turn=v*DEG,len=Math.abs(turn)*R,n=Math.max(2,Math.round(len/STEP)),da=turn/n,sgn=Math.sign(turn);
+        const cx=x-Math.sin(a)*R*sgn,cy=y+Math.cos(a)*R*sgn;               // arc centre on the inside of the turn
+        for(let i=0;i<n;i++){a+=da;x=cx+Math.sin(a)*R*sgn;y=cy-Math.cos(a)*R*sgn;push()}}
+    }
+    // mirror around the screen centre for the other colourways (normals mirror too)
+    return{P:P.map(([px,py])=>[mx<0?W-px:px,my<0?H-py:py]),N:N.map(([nx,ny])=>[nx*mx,ny*my])};
+  }
+  function draw(name,p,time,o={}){
+    if(!o.keep)ctx.clearRect(0,0,W,H);
+    const pal=BAND_PALETTES[name],n=pal.length,width=o.width||W*.6,half=width/2,sw=width/n;
+    const R=half+(o.innerMin??width*.42);                      // innermost stripe keeps a radius of at least innerMin
+    const [mx,my]=o.mirror||BAND_MIRROR[name]||[1,1];
+    const {P,N}=build(typeof o.shape==='function'?o.shape(time):BAND_SHAPES[o.shape||'sweep'](time,o.index||0),R,mx,my);
+    const end=o.trim?o.trim[1]:EASE_DRAW(Math.min(1,p/.62)),start=o.trim?o.trim[0]:EASE_DRAW(Math.max(0,(p-.38)/.62));
+    if(end<=start)return;
+    const i0=Math.floor(start*(P.length-1)),i1=Math.ceil(end*(P.length-1));
+    ctx.lineJoin='round';ctx.lineCap='butt';
+    // mirrored copies flip which side is "inside"; keep light on the same visual side as the green original
+    const flip=(mx*my<0)?-1:1;
+    for(let k=n-1;k>=0;k--){
+      const off=((n-1)/2-k)*sw*flip;
+      ctx.strokeStyle=pal[k];ctx.lineWidth=sw+1.2;ctx.beginPath();
+      for(let i=i0;i<=i1;i++){const px=P[i][0]+N[i][0]*off,py=P[i][1]+N[i][1]*off;i===i0?ctx.moveTo(px,py):ctx.lineTo(px,py)}
+      ctx.stroke();
+    }
+  }
+  return{draw};
+}
+function playRibbon(rb,canvas,name,onSwap,onDone,timeScale=()=>1){
+  const DUR=1.9;let t0=null,swapped=false;canvas.style.display='block';
+  function f(now){if(t0===null)t0=now;const t=(now-t0)/1000*timeScale(),p=Math.min(1,t/DUR);
+    rb.draw(name,p,t,{shape:'sweep',width:390*.62});
+    if(!swapped&&p>=.46){swapped=true;onSwap&&onSwap()}
+    if(p<1)requestAnimationFrame(f);else{canvas.style.display='none';onDone&&onDone()}}
+  requestAnimationFrame(f);
+}
+/* Start screen: the band stays whole and keeps flexing */
+function danceRibbon(canvas,name,path,timeScale=()=>1){
+  const rb=makeRibbon(canvas);let t=0,last=0;
+  (function f(now){const dt=Math.min((now-(last||now))/1000,.05)*timeScale();last=now;t+=dt;
+    rb.draw(name,1,t,{shape:'dance',width:390*.34,trim:[0,1],mirror:[1,1]});
+    requestAnimationFrame(f)})(0);
+}
+
+/* Start screen with all four colourways: four slimmer bands, each on its own phase, so they weave past each other */
+BAND_SHAPES.many=(t,i)=>{const ph=i*1.9;return{x:-170+i*78+10*Math.sin(t*.5+ph),y:800-i*6,heading:-62+6*Math.sin(t*.43+ph),moves:[
+  ['L',200+30*Math.sin(t*.61+ph)],['A',165+18*Math.sin(t*.53+.8+ph)],['L',50+30*Math.sin(t*.47+2+ph)],['A',-130-18*Math.sin(t*.58+1.6+ph)],['L',700]]}};
+function danceBands(canvas,names,timeScale=()=>1){
+  const rb=makeRibbon(canvas);let t=0,last=0;
+  (function f(now){const dt=Math.min((now-(last||now))/1000,.05)*timeScale();last=now;t+=dt;
+    names.forEach((name,i)=>rb.draw(name,1,t,{shape:'many',index:i,width:390*.2,trim:[0,1],mirror:[1,1],keep:i>0}));
+    requestAnimationFrame(f)})(0);
+}
+
+/* Start screen: one band at a time, each a new random curve (S, U, C, spring, wave, loop) from a random edge,
+   always below the headline. Every curve is still straight runs + concentric arcs, so all bends stay round. */
+const BAND_TEMPLATES={
+  S:     j=>[['L',60+j()*60],['A',150+j()*30],['L',20+j()*50],['A',-150-j()*30],['L',900]],
+  U:     j=>[['L',80+j()*60],['A',180],['L',900]],
+  C:     j=>[['L',40+j()*40],['A',-210-j()*30],['L',900]],
+  spring:j=>[['L',30+j()*30],['A',180],['A',-180],['A',180],['A',-180],['L',900]],
+  wave:  j=>[['L',30+j()*40],['A',90],['A',-180],['A',180],['A',-90],['L',900]],
+  loop:  j=>[['L',90+j()*50],['A',320+j()*20],['L',900]]
+};
+const HEADLINE_FLOOR=392;                           // bands stay below "Your year, in three chapters."
+function walkCentre(shape,R){const P=[];let x=shape.x,y=shape.y,a=shape.heading*DEG;P.push([x,y]);
+  for(const [k,v] of shape.moves){if(k==='L'){const n=Math.max(1,Math.round(v/8)),s=v/n;for(let i=0;i<n;i++){x+=Math.cos(a)*s;y+=Math.sin(a)*s;P.push([x,y])}}
+    else{const t=v*DEG,n=Math.max(2,Math.round(Math.abs(t)*R/8)),da=t/n,sg=Math.sign(t),cx=x-Math.sin(a)*R*sg,cy=y+Math.cos(a)*R*sg;
+      for(let i=0;i<n;i++){a+=da;x=cx+Math.sin(a)*R*sg;y=cy-Math.cos(a)*R*sg;P.push([x,y])}}}
+  return P}
+function randomBand(width){
+  const R=width/2+width*.42,names=Object.keys(BAND_TEMPLATES);
+  const order=names.slice().sort(()=>Math.random()-.5);              // pick a curve type first, then find a place it fits
+  for(let tries=0;tries<order.length*80;tries++){
+    const seed=Math.random,j=()=>seed(),tpl=order[Math.floor(tries/80)];
+    const edge=Math.floor(seed()*3);let x,y,h;                          // 0 bottom, 1 left, 2 right
+    if(edge===0){x=40+seed()*310;y=844+width;h=-90+(seed()-.5)*70}
+    else if(edge===1){x=-width;y=HEADLINE_FLOOR+width+seed()*(844-HEADLINE_FLOOR-width);h=(seed()-.5)*80}
+    else{x=390+width;y=HEADLINE_FLOOR+width+seed()*(844-HEADLINE_FLOOR-width);h=180+(seed()-.5)*80}
+    const moves=BAND_TEMPLATES[tpl](j),flip=seed()<.5?1:-1;
+    const shape={x,y,heading:h,moves:moves.map(([k,v])=>k==='A'?[k,v*flip]:[k,v])};
+    const P=walkCentre(shape,R);let ok=true,seen=0;
+    for(const [px,py] of P){const on=px>-40&&px<430&&py<884;if(on){seen++;if(py-width/2<HEADLINE_FLOOR){ok=false;break}}}
+    if(ok&&seen>60)return{shape,tpl,phase:seed()*6};
+  }
+  return null}
+function cycleBands(canvas,names,timeScale=()=>1){
+  const rb=makeRibbon(canvas),ctx=canvas.getContext('2d'),DUR=2.1,GAP=.3;let t=0,last=0,band=null,ci=0;
+  function next(){const width=390*(.3+Math.random()*.16);const r=randomBand(width);if(!r)return null;ci=(ci+1+Math.floor(Math.random()*(names.length-1)))%names.length;
+    const base=r.shape;return{name:names[ci],width,shape:tt=>({x:base.x,y:base.y,heading:base.heading+3*Math.sin(tt*1.1+r.phase),
+      moves:base.moves.map(([k,v],i)=>k==='A'?[k,v+Math.sign(v)*6*Math.sin(tt*1.3+i+r.phase)]:[k,v])})}}
+  (function f(now){const dt=Math.min((now-(last||now))/1000,.05)*timeScale();last=now;t+=dt;
+    if(!band||t>DUR+GAP){t=0;band=next()}
+    const p=Math.min(1,t/DUR);
+    if(band&&p<1){rb.draw(band.name,p,t,{shape:band.shape,width:band.width,mirror:[1,1]});
+      // safety: fade out anything that would reach up toward the headline
+      ctx.save();ctx.globalCompositeOperation='destination-out';const gr=ctx.createLinearGradient(0,HEADLINE_FLOOR-40,0,HEADLINE_FLOOR);gr.addColorStop(0,'#000');gr.addColorStop(1,'rgba(0,0,0,0)');
+      ctx.fillStyle=gr;ctx.fillRect(0,0,390,HEADLINE_FLOOR);ctx.restore()}
+    else ctx.clearRect(0,0,390,844);
+    requestAnimationFrame(f)})(0);
+}

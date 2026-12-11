@@ -1,0 +1,544 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Solstice: intro</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet" crossorigin>
+<style>
+/* Dark: #121212 is libraries.dev's own page background */
+:root{--dark:#121212;--g-violet:#574a7a;--g-bright:#e48a62;--ink:#161616}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:#0a0a0a;color:#fff;font-family:Geist,system-ui,sans-serif;-webkit-font-smoothing:antialiased;overflow:hidden}
+body{display:flex;align-items:center;justify-content:center;height:100svh}
+.stage{position:relative;width:390px;height:844px;border-radius:44px;overflow:hidden;background:var(--dark);flex:none;transform-origin:center}
+@media (max-width:500px){.stage{width:100vw;height:100svh;border-radius:0}.dev{display:none!important}}
+.view{position:absolute;inset:0;overflow:hidden}
+canvas.full{position:absolute;inset:0;width:100%;height:100%;display:block}
+#loader{background:var(--dark)}
+.ld-top,.cv-top{position:absolute;left:28px;right:28px;top:58px;display:flex;justify-content:space-between;font:500 11px/1 'Geist Mono',monospace;letter-spacing:.14em;text-transform:uppercase;color:rgba(255,255,255,.45);z-index:3;transition:opacity .3s}
+
+/* Orb: Voice ring mounted at 480 and scaled, so it stays sharp while it grows */
+.orb{position:absolute;left:50%;top:50%;width:480px;height:480px;margin:-240px 0 0 -240px;z-index:2;will-change:transform,filter,opacity;pointer-events:none}
+.orb>div{width:480px;height:480px;display:flex;align-items:center;justify-content:center}
+
+/* libraries.dev "thinking" text: shimmer + swap (values read from their stylesheet) */
+.think{--think-swap-dur:150ms;--think-swap-distance:8px;--think-swap-blur:2px;--think-shimmer-dur:2000ms;--think-band:400%;--think-ease:ease-in-out;--think-base:#9a9a9a;--think-highlight:#f5f5f5;
+  position:absolute;left:0;right:0;top:calc(50% + 104px);height:22px;text-align:center;z-index:3}
+.think-text{position:absolute;left:0;right:0;top:0;font:500 15px/22px Geist;color:var(--think-base);white-space:nowrap;letter-spacing:-.01em;
+  transform:translateY(0);filter:blur(0);opacity:1;
+  transition:transform var(--think-swap-dur) var(--think-ease),filter var(--think-swap-dur) var(--think-ease),opacity var(--think-swap-dur) var(--think-ease)}
+.think-text>span{position:relative;display:inline-block}
+.think-text>span::before{content:attr(data-text);position:absolute;inset:0;pointer-events:none;
+  background-image:linear-gradient(90deg,transparent 0%,transparent 40%,var(--think-highlight) 50%,transparent 60%,transparent 100%);
+  background-size:var(--think-band) 100%;background-repeat:no-repeat;-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;
+  animation:think-shimmer var(--think-shimmer-dur) linear infinite}
+@keyframes think-shimmer{0%{background-position:100% 0}100%{background-position:0% 0}}
+.think-text.is-exit{transform:translateY(calc(var(--think-swap-distance)*-1));filter:blur(var(--think-swap-blur));opacity:0}
+.think-text.is-enter-start{transition:none;transform:translateY(var(--think-swap-distance));filter:blur(var(--think-swap-blur));opacity:0}
+
+/* Cover: dark mode (libraries.dev #121212 page, #1b1b1b surface, #f5f5f5 / #9a9a9a text) */
+#cover,#coverIn{background:var(--dark)}
+.cv-top{color:#9a9a9a;align-items:center;top:52px}
+.brand{display:flex;align-items:center;gap:9px;font:600 17px/1 Geist;letter-spacing:-.02em;text-transform:none;color:#f5f5f5}
+.mark{width:40px;height:40px;display:block;margin:-8px -4px -8px -9px}
+.cv-title{position:absolute;left:26px;right:26px;top:150px;font:400 76px/.9 'Instrument Serif',serif;letter-spacing:-.025em;color:#f5f5f5}
+.cv-title em{font-style:italic;color:#9a9a9a}
+/* Calendar: chrome body, dark glass pages, a vibrant header per month; each page flips up over the top like a book page */
+.cal{display:inline-block;position:relative;width:54px;height:58px;margin-right:12px;vertical-align:middle;perspective:150px;perspective-origin:50% 60%}
+.cal-body{position:absolute;inset:0;border-radius:15px;transform-origin:50% 100%;transform-style:preserve-3d;
+  background:linear-gradient(155deg,#fbfcfd 0%,#aab2bb 18%,#eef1f4 34%,#6b737c 52%,#d9dee3 70%,#8c949d 86%,#f2f4f6 100%);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.9),inset 0 -2px 3px rgba(0,0,0,.35),0 10px 22px rgba(0,0,0,.55),0 0 18px var(--calGlow,rgba(100,70,255,.2));transition:box-shadow .5s}
+.cal-body::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:3;
+  background:linear-gradient(120deg,rgba(255,255,255,0) 30%,rgba(255,255,255,.55) 45%,rgba(255,255,255,0) 60%);background-size:260% 100%;background-position:120% 0;mix-blend-mode:overlay}
+.cal-body.shine::after{animation:cal-shine 1.1s cubic-bezier(.22,1,.36,1) forwards}
+@keyframes cal-shine{from{background-position:120% 0}to{background-position:-60% 0}}
+.cal-face{position:absolute;inset:3px;border-radius:12px;overflow:hidden;background:var(--hd,#2f7bff);box-shadow:inset 0 0 0 .5px rgba(255,255,255,.18)}
+.cal-face::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(160deg,rgba(255,255,255,.22) 0%,rgba(255,255,255,.04) 38%,rgba(255,255,255,0) 40%)}
+.cal-head{position:absolute;left:0;right:0;top:0;height:16px;display:flex;align-items:center;justify-content:center;
+  font:500 7.5px/1 'Geist Mono',monospace;letter-spacing:.08em;color:var(--hdInk,rgba(255,255,255,.95));background:var(--hd)}
+.cal-page{position:absolute;left:0;right:0;top:2px;bottom:0;display:flex;align-items:center;justify-content:center}
+.cal-m{font:700 16px/1 Geist,sans-serif;letter-spacing:.04em;font-style:normal;
+  color:var(--hdInk,#fff)}
+.cal-shadow{position:absolute;inset:0;pointer-events:none;opacity:0;background:linear-gradient(180deg,rgba(0,0,0,.75),rgba(0,0,0,.15) 70%,rgba(0,0,0,0))}
+/* the leaf: a whole sheet with its own chrome rim, hinged on its top edge; it starts lying flat on the current month,
+   its bottom edge lifts toward you and turns up and over, and it only fades once it is over the top */
+.cal-leaf{position:absolute;inset:0;transform-origin:50% 2px;transform-style:preserve-3d;visibility:hidden;z-index:2}
+.cal-sheet{position:absolute;inset:0;border-radius:15px;backface-visibility:hidden;-webkit-backface-visibility:hidden;
+  background:linear-gradient(155deg,#fbfcfd 0%,#aab2bb 18%,#eef1f4 34%,#6b737c 52%,#d9dee3 70%,#8c949d 86%,#f2f4f6 100%);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.9),inset 0 -2px 3px rgba(0,0,0,.35)}
+.cal-sheet-back{transform:rotateX(180deg);background:linear-gradient(25deg,#fbfcfd 0%,#9aa2ab 22%,#e6e9ed 40%,#5f6770 62%,#cdd3d9 84%,#8a929b 100%)}
+.cal-back{background:var(--hd)}
+.cal-shade{position:absolute;inset:0;border-radius:inherit;background:#000;opacity:0;pointer-events:none}
+.cal-shade.lit{background:#fff}
+.cal-back::after{background:linear-gradient(20deg,rgba(255,255,255,.18),rgba(255,255,255,0) 50%)}
+.cal-ring{position:absolute;top:-4px;width:5px;height:11px;border-radius:3px;z-index:4;
+  background:linear-gradient(90deg,#7b838c,#f4f6f8 45%,#9aa2ab 70%,#5d656e);box-shadow:0 1px 2px rgba(0,0,0,.5)}
+.cal-ring.l{left:15px}.cal-ring.r{right:15px}
+
+.cv-title em.orb-ink{color:transparent;-webkit-text-fill-color:transparent}
+.cv-title em.orb-ink .tw.glitch{text-shadow:none;animation:none}
+/* Caret: Border beam colourful stops as a vertical gradient; blink + glitch (RGB split, slice jitter, hue drift) */
+.caret{display:inline-block;width:4px;height:62px;margin-left:6px;vertical-align:-8px;border-radius:2px;position:relative;
+  background:linear-gradient(180deg,rgb(255,50,100),rgb(240,50,180),rgb(100,70,255),rgb(40,140,255),rgb(30,185,170),rgb(50,200,80));
+  animation:caret-blink 1.06s steps(1,end) infinite,caret-hue 12s ease-in-out infinite,caret-glitch 2.4s steps(1,end) infinite}
+.caret::before,.caret::after{content:"";position:absolute;inset:0;border-radius:2px;background:inherit;mix-blend-mode:screen;opacity:0}
+.caret::before{background:rgb(255,50,100);animation:caret-split-r 2.4s steps(1,end) infinite}
+.caret::after{background:rgb(40,180,220);animation:caret-split-c 2.4s steps(1,end) infinite}
+.caret.typing{animation:caret-hue 12s ease-in-out infinite}
+.caret.glitching{animation:caret-hue 12s ease-in-out infinite,caret-glitch .24s steps(1,end) infinite}
+.caret.glitching::before{animation:caret-split-r .24s steps(1,end) infinite}.caret.glitching::after{animation:caret-split-c .24s steps(1,end) infinite}
+.tw{position:relative;display:inline-block}
+.tw.glitch{animation:tw-glitch .16s steps(1,end) infinite;text-shadow:-3px 0 rgb(255,50,100),3px 0 rgb(40,180,220)}
+@keyframes tw-glitch{0%{transform:translateX(2px) skewX(-6deg);clip-path:inset(0 0 55% 0)}33%{transform:translateX(-3px);clip-path:inset(40% 0 10% 0)}66%{transform:translateX(1px) scaleY(1.06);clip-path:inset(15% 0 35% 0)}100%{transform:none;clip-path:none}}
+@keyframes caret-blink{0%{opacity:1}50%{opacity:0}}
+.caret.done{animation:none;opacity:0;transition:opacity .35s ease}
+.caret.rest{animation:caret-pulse 1.4s ease-in-out infinite,caret-hue 12s ease-in-out infinite,caret-glitch 2.4s steps(1,end) infinite}
+@keyframes caret-pulse{0%,100%{opacity:1;box-shadow:0 0 14px 2px rgba(255,50,100,.55),0 0 28px 4px rgba(100,70,255,.35)}50%{opacity:.35;box-shadow:0 0 4px 0 rgba(255,50,100,.2),0 0 8px 0 rgba(100,70,255,.1)}}
+@keyframes caret-hue{0%,100%{filter:hue-rotate(-20deg) saturate(1.2)}50%{filter:hue-rotate(20deg) saturate(1.2)}}
+@keyframes caret-glitch{0%,86%,100%{transform:none;clip-path:none}
+  88%{transform:translateX(3px) skewX(-8deg);clip-path:inset(10% 0 55% 0)}
+  90%{transform:translateX(-4px);clip-path:inset(48% 0 18% 0)}
+  92%{transform:translateX(2px) scaleY(1.08);clip-path:inset(0 0 72% 0)}
+  94%{transform:translateX(-2px);clip-path:none}}
+@keyframes caret-split-r{0%,86%,96%,100%{opacity:0;transform:none}88%{opacity:.9;transform:translate(-5px,-2px)}92%{opacity:.7;transform:translate(4px,3px)}}
+@keyframes caret-split-c{0%,86%,96%,100%{opacity:0;transform:none}88%{opacity:.9;transform:translate(5px,2px)}92%{opacity:.7;transform:translate(-4px,-3px)}}
+@media (prefers-reduced-motion:reduce){.caret,.caret::before,.caret::after{animation:none}}
+.cv-ch{position:absolute;left:28px;right:28px;bottom:178px;border-top:1px solid rgba(255,255,255,.08)}
+.cv-ch div{display:flex;justify-content:space-between;align-items:baseline;padding:12px 0;border-bottom:1px solid rgba(255,255,255,.08);font:400 22px/1 'Instrument Serif',serif;color:#f5f5f5}
+.cv-ch span{font:500 11px/1 'Geist Mono',monospace;letter-spacing:.12em;color:#9a9a9a}
+.cv-foot{position:absolute;left:28px;right:28px;bottom:58px;display:flex;justify-content:space-between;align-items:center}
+.chip{display:flex;align-items:center;gap:8px;font:500 13px/1 Geist;color:#9a9a9a}
+.chip .av{width:28px;height:28px;border-radius:50%;overflow:hidden;background:linear-gradient(135deg,var(--g-bright),var(--g-violet));border:1px solid rgba(255,255,255,.12)}
+.chip .av img{display:block;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .3s}.chip .av img.ok{opacity:1}
+.begin{appearance:none;border:0;cursor:pointer;height:52px;padding:0 26px;border-radius:999px;background:#f5f5f5;color:#121212;font:600 15px/1 Geist}
+.story{position:absolute;inset:0;z-index:10;background:var(--dark);cursor:pointer}
+#storyIn,#storyOut{position:absolute;inset:0;background:var(--dark)}
+.slide{position:absolute;inset:0;padding:0 28px;display:none;flex-direction:column;justify-content:center}
+.slide.on{display:flex}
+.slide .eyebrow{font:500 11px/1 'Geist Mono',monospace;letter-spacing:.14em;text-transform:uppercase;color:#9a9a9a;margin-bottom:18px}
+.slide h2{font:400 96px/.92 'Instrument Serif',serif;letter-spacing:-.03em;color:#f5f5f5}
+.slide h2 em{font-style:italic;color:#9a9a9a}
+.slide .hint{position:absolute;left:0;right:0;bottom:58px;text-align:center;font:500 13px/1 Geist;color:#9a9a9a}
+.slide .again{position:absolute;left:28px;bottom:58px}
+#ribbon{z-index:20;pointer-events:none}
+.dev{position:fixed;top:14px;right:14px;display:flex;gap:8px;z-index:9}
+.dev button{appearance:none;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.06);color:rgba(255,255,255,.8);border-radius:999px;padding:8px 13px;cursor:pointer;font:500 12px/1 Geist}
+</style>
+</head>
+<body>
+<div class="stage" id="stage">
+  <div class="view" id="loader">
+    <canvas class="full" id="spiral" data-dw-live></canvas>
+    <div class="ld-top" id="ldtop"></div>
+    <div class="orb" id="orb"><div id="ring"></div></div>
+    <div class="think" id="think"></div>
+  </div>
+  <div class="view" id="cover"><div class="view" id="coverIn">
+    <canvas class="full" id="dance"></canvas>
+    
+    <div class="cv-top"><div class="brand"><span class="mark" id="mark"></span>Solstice</div><span>2026</span></div>
+    <h1 class="cv-title">Your year,<br><span class="cal" id="cal" aria-hidden="true"><span class="cal-body"><span class="cal-face" id="calBase"><span class="cal-page"><span class="cal-m">JAN</span></span><span class="cal-shadow"></span></span><span class="cal-leaf" id="calLeaf"><span class="cal-sheet" id="calFrontSheet"><span class="cal-face" id="calFront"><span class="cal-page"><span class="cal-m">JAN</span></span></span><span class="cal-shade"></span></span><span class="cal-sheet cal-sheet-back" id="calBackSheet"><span class="cal-face cal-back"></span><span class="cal-shade"></span></span></span><span class="cal-ring l"></span><span class="cal-ring r"></span></span></span><em id="typed" aria-label="in three"></em><span class="caret" id="caret" aria-hidden="true"></span><br><span id="typed2" aria-label="chapters.">&#8203;</span></h1>
+    <div class="cv-foot"><div class="chip"><span class="av"><img id="avImg" alt="" width="28" height="28" crossorigin="anonymous" referrerpolicy="no-referrer"></span><span id="handle">@unlikejames</span></div><button class="begin" id="begin">Begin</button></div>
+  </div></div>
+  <div class="story" id="story" hidden><div id="storyIn">
+    <section class="slide" data-i="0"><p class="eyebrow">Chapter one</p><h2>Shipped.</h2><p class="hint">Tap to continue</p></section>
+    <section class="slide" data-i="1"><p class="eyebrow">Chapter two</p><h2>Read.</h2><p class="hint">Tap to continue</p></section>
+    <section class="slide" data-i="2"><p class="eyebrow">Chapter three</p><h2>Learned.</h2><p class="hint">Tap to continue</p></section>
+    <section class="slide" data-i="3"><h2>That was<br><em>your 2026.</em></h2><button class="begin again" id="again">Replay</button></section>
+  </div><div id="storyOut"></div></div>
+  <canvas class="full" id="ribbon" style="display:none"></canvas>
+</div>
+<div class="dev"><button id="replay">Replay</button><button id="slowbtn">Slow: off</button></div>
+
+<script>
+/* The orbs must always move. voice-ring freezes its clock when the device asks for reduced motion,
+   so the libraries are told that preference is off. (Our own type and icon animations are unaffected.) */
+(function(){const mm=window.matchMedia&&window.matchMedia.bind(window);if(!mm)return;
+  window.matchMedia=q=>/prefers-reduced-motion/.test(q)?{matches:false,media:q,onchange:null,addEventListener(){},removeEventListener(){},addListener(){},removeListener(){},dispatchEvent(){return false}}:mm(q);})();
+</script>
+<script>/*VENDOR*/</script>
+<script>
+/*GRID*/
+/*DEEPSEA*/
+/*RIBBON*/
+/*GRADFN*/
+
+const stage=document.getElementById('stage');
+function fit(){if(innerWidth<=500){stage.style.transform='';return}const k=Math.min(1,(innerHeight-24)/844,(innerWidth-24)/390);stage.style.transform=k<1?`scale(${k})`:''}
+fit();addEventListener('resize',fit);
+let slow=false;const TS=()=>slow?.25:1;
+
+/* =====================================================================
+   Phone-screen cards (dark mode). Palettes: exact values from the colour links.
+   ===================================================================== */
+const P={
+ aurora:['#ff7ad9','#ff4fa8','#8a5cf6','#241243','#0d0620'], molten:['#ffd27a','#ff8a3c','#c2361f','#3a0d12','#12050a'],
+ sunset:['#2b0b3f','#7a1e6c','#e63946','#ff8a4c','#ffd27a'], ember:['#1c0821','#3d0e3a','#8e1f4b','#ff5e3a','#ffb35c'],
+ night:['#05030f','#120458','#7b2ff7','#ff2ec4','#00f0ff'], holo:['#0a0618','#1a0b3b','#4d1bff','#ff00aa','#00ffd1'],
+ violet:['#170b2e','#2e1065','#4c1d95','#8b5cf6','#f0abfc'], deep:['#9febe0','#19c2ff','#0b4a7a','#07234a','#020a1e'],
+ g4:['#060315','#201745','#4e4474','#9d6b84','#cb644d'], g10:['#f3661a','#b891da','#d0697f','#f7c3a5','#f59631'],
+ g16:['#051b54','#004894','#0975c3','#64a2dd','#b6cdef'], g21:['#4128cb','#8f6cf0','#c9a2fd','#e6c4ff','#fcf7ff'],
+ g25:['#0b1927','#176177','#6db671','#8b7bb3','#bca9cf'], rust:['#271338','#ea1812','#ee5d2f'], cobalt:['#0e1ab0','#1a60b2','#cac5ec']
+};
+const PHONE=390/844, CW=220, CH=Math.round(CW/PHONE), RAD=26;     // card = a phone screen
+const DEFS=[
+ {k:'hero',pal:P.aurora,big:'2026'},{k:'bars',pal:P.molten,tag:'Streak'},{k:'cover',pal:P.g16,tag:'Top read'},
+ {k:'ring',pal:P.holo,big:'87%'},{k:'grid',pal:P.g25,tag:'Shipped'},{k:'word',pal:P.ember,big:'Learned'},
+ {k:'list',pal:P.night,tag:'Top 3'},{k:'wave',pal:P.violet,big:'365'},{k:'avatar',pal:P.g10,tag:'@you'},
+ {k:'quote',pal:P.sunset},{k:'hero',pal:P.deep,big:'Q4'},{k:'cover',pal:P.rust,tag:'Read'},
+ {k:'bars',pal:P.g21,tag:'Commits'},{k:'word',pal:P.g4,big:'Shipped'},{k:'ring',pal:P.cobalt,big:'12'},
+ {k:'grid',pal:P.aurora,tag:'Streak'},{k:'list',pal:P.molten,tag:'Books'},{k:'wave',pal:P.g16,big:'Ideas'},
+ {k:'avatar',pal:P.holo,tag:'2026'},{k:'word',pal:P.night,big:'Read'},{k:'quote',pal:P.g25}
+];
+const rr=(x,X,Y,W,H,r)=>{x.beginPath();x.roundRect(X,Y,W,H,r)};
+const lg=(x,x0,y0,x1,y1,pal)=>{const g=x.createLinearGradient(x0,y0,x1,y1);pal.forEach((c,i)=>g.addColorStop(i/(pal.length-1),c));return g};
+function skel(x,X,Y,W,a=.16){x.fillStyle=`rgba(255,255,255,${a})`;rr(x,X,Y,W,7,4);x.fill()}
+function baseArt(d,seed){
+  const cv=document.createElement('canvas');cv.width=CW;cv.height=CH;const x=cv.getContext('2d');const p=d.pal;
+  x.save();rr(x,0,0,CW,CH,RAD);x.clip();
+  x.fillStyle='#0d0d0d';x.fillRect(0,0,CW,CH);
+  // soft palette glow behind everything
+  const g=x.createRadialGradient(CW*.3,CH*.18,0,CW*.3,CH*.18,CW*1.1);g.addColorStop(0,p[Math.min(2,p.length-1)]+'55');g.addColorStop(1,'#0d0d0d00');x.fillStyle=g;x.fillRect(0,0,CW,CH);
+  // story progress segments (phone-screen cue)
+  const seg=4,done=seed%seg;for(let i=0;i<seg;i++){x.fillStyle=i<=done?'rgba(255,255,255,.85)':'rgba(255,255,255,.22)';rr(x,14+i*((CW-28-9)/seg+3),14,(CW-28-9)/seg,3,1.5);x.fill()}
+  x.fillStyle='rgba(255,255,255,.55)';x.font='500 10px "Geist Mono"';x.fillText('SOLSTICE',14,38);
+  x.fillStyle='#fff';
+  const T=(s,size,serif,X,Y)=>{x.font=serif?`400 ${size}px "Instrument Serif"`:`600 ${size}px Geist`;x.fillText(s,X,Y)};
+  if(d.k==='hero'){x.fillStyle=lg(x,0,60,CW,CH*.62,p);rr(x,14,56,CW-28,CH*.5,18);x.fill();x.fillStyle='#fff';T(d.big,64,0,18,CH*.5+56-16);skel(x,14,CH-86,CW*.55);skel(x,14,CH-70,CW*.35,.1)}
+  if(d.k==='word'){x.fillStyle=lg(x,0,CH,CW,0,p);x.fillRect(0,48,CW,CH-48);x.fillStyle='#fff';T(d.big,d.big.length>6?50:62,1,16,CH-58);skel(x,16,CH-40,CW*.4,.3)}
+  if(d.k==='cover'){x.fillStyle=lg(x,30,70,CW-30,70+CW-60,p);rr(x,30,66,CW-60,CW-60,14);x.fill();x.fillStyle='#fff';T(d.tag,28,1,30,CW+42);skel(x,30,CW+56,CW*.5);skel(x,30,CW+72,CW*.3,.1)}
+  if(d.k==='bars'){T(d.tag,30,1,16,84);const n=7;for(let i=0;i<n;i++){const h=40+((seed*37+i*53)%110);x.fillStyle=lg(x,0,CH-60-h,0,CH-60,p.slice().reverse());rr(x,16+i*((CW-32)/n),CH-60-h,(CW-32)/n-6,h,6);x.fill()}skel(x,16,CH-40,CW*.4,.12)}
+  if(d.k==='ring'){const cx=CW/2,cy=CH*.42,r=62;x.lineWidth=16;x.lineCap='round';x.strokeStyle='rgba(255,255,255,.08)';x.beginPath();x.arc(cx,cy,r,0,7);x.stroke();
+    let a=-Math.PI/2;p.slice(-3).forEach((c,i)=>{const s=[1.9,1.4,1.1][i];x.strokeStyle=c;x.beginPath();x.arc(cx,cy,r,a,a+s);x.stroke();a+=s+.18});
+    x.fillStyle='#fff';x.textAlign='center';T(d.big,34,0,cx,cy+12);x.textAlign='left';skel(x,CW/2-50,CH-80,100)}
+  if(d.k==='grid'){T(d.tag,30,1,16,84);const cols=9,rows=12,s=(CW-32)/cols;for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){const v=((seed*13+r*7+c*11)%9)/8;x.fillStyle=v<.25?'rgba(255,255,255,.06)':p[Math.min(p.length-1,Math.floor(v*p.length))];rr(x,16+c*s,104+r*s,s-4,s-4,3);x.fill()}}
+  if(d.k==='list'){T(d.tag,30,1,16,84);for(let i=0;i<3;i++){const y=110+i*62;x.fillStyle=lg(x,16,y,64,y+48,p.slice(i,i+3).length>1?p.slice(i,i+3):p);rr(x,16,y,48,48,10);x.fill();skel(x,76,y+12,CW*.42);skel(x,76,y+28,CW*.25,.1)}}
+  if(d.k==='wave'){x.fillStyle='#fff';T(d.big,56,0,16,120);x.lineWidth=3;x.strokeStyle=lg(x,0,0,CW,0,p);x.beginPath();for(let i=0;i<=40;i++){const X=16+i*(CW-32)/40,Y=CH*.62+Math.sin(i*.5+seed)*26*Math.sin(i*.13+1);i?x.lineTo(X,Y):x.moveTo(X,Y)}x.stroke();skel(x,16,CH-70,CW*.5)}
+  if(d.k==='avatar'){const cx=CW/2,cy=CH*.36;x.fillStyle=lg(x,cx-56,cy-56,cx+56,cy+56,p);x.beginPath();x.arc(cx,cy,56,0,7);x.fill();x.textAlign='center';x.fillStyle='#fff';T(d.tag,24,0,cx,cy+100);x.textAlign='left';skel(x,CW/2-55,cy+118,110)}
+  if(d.k==='quote'){x.fillStyle=p[p.length-2];T('“',140,1,10,170);skel(x,18,CH*.55,CW-36,.22);skel(x,18,CH*.55+18,CW-60,.22);skel(x,18,CH*.55+36,CW*.4,.22)}
+  // glass: frosted top light + inner hairline (Border beam "md dark" inner shadow rgba(255,255,255,.27))
+  const gl=x.createLinearGradient(0,0,0,CH*.45);gl.addColorStop(0,'rgba(255,255,255,.10)');gl.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=gl;x.fillRect(0,0,CW,CH);
+  x.restore();
+  x.lineWidth=1.5;x.strokeStyle='rgba(255,255,255,.27)';rr(x,.75,.75,CW-1.5,CH-1.5,RAD);x.stroke();
+  return cv;
+}
+/* Live glass layer per card: libraries.dev shimmer band + Border beam travelling glow */
+const BEAM=['rgb(255, 50, 100)','rgb(40, 140, 255)','rgb(50, 200, 80)','rgb(30, 185, 170)','rgb(100, 70, 255)','rgb(255, 120, 40)','rgb(240, 50, 180)'];
+const BEAM_DUR=1.96, SHIMMER_DUR=2.0;
+let CARDS=[];
+function liveCard(c,t,phase){
+  const x=c.ctx;x.clearRect(0,0,CW,CH);x.drawImage(c.base,0,0);
+  x.save();rr(x,0,0,CW,CH,RAD);x.clip();
+  // shimmer: transparent 40% -> highlight 50% -> transparent 60%, band 400%, 2000ms linear, sweeping diagonally
+  const k=((t/SHIMMER_DUR+phase)%1), W=CW*4, off=-W*.5+(1-k)*(W)-W*.25;
+  x.globalCompositeOperation='screen';
+  x.translate(CW/2,CH/2);x.rotate(-.42);x.translate(-CW/2,-CH/2);
+  const g=x.createLinearGradient(off,0,off+W,0);g.addColorStop(0,'rgba(255,255,255,0)');g.addColorStop(.40,'rgba(255,255,255,0)');g.addColorStop(.5,'rgba(245,245,245,.32)');g.addColorStop(.6,'rgba(255,255,255,0)');g.addColorStop(1,'rgba(255,255,255,0)');
+  x.fillStyle=g;x.fillRect(-CW,-CH,CW*3,CH*3);
+  x.restore();
+  // Border beam: conic highlight travelling round the border (1.96s), colourful variant
+  const ang=(t/BEAM_DUR+phase)*Math.PI*2;
+  const cg=x.createConicGradient(ang,CW/2,CH/2);
+  const hue=BEAM[Math.floor((t/1.2+phase*7))%BEAM.length];
+  [[0,'rgba(255,255,255,0)'],[.54,'rgba(255,255,255,0)'],[.57,'rgba(255,255,255,.1)'],[.60,'rgba(255,255,255,.3)'],[.63,hue],[.66,'rgba(255,255,255,.75)'],[.69,hue],[.72,'rgba(255,255,255,.3)'],[.75,'rgba(255,255,255,.1)'],[.78,'rgba(255,255,255,0)'],[1,'rgba(255,255,255,0)']].forEach(([o,cl])=>cg.addColorStop(o,cl));
+  x.save();x.globalCompositeOperation='screen';x.lineWidth=3;x.strokeStyle=cg;x.shadowColor=hue;x.shadowBlur=10;rr(x,1.5,1.5,CW-3,CH-3,RAD-1);x.stroke();x.restore();
+}
+
+/* =====================================================================
+   Spiral: HorizonX Spiral Flux edge treatment (flare 1, zone 26°, smear .8, fringe .7,
+   tilt .3, back fade .3, wave 1/1). Card shape changed to a phone screen; speed raised.
+   ===================================================================== */
+const SF={photoWidth:47,gap:2.5,cameraDistance:4.7,tilt:.3,backFade:.3,edgeFlare:1,edgeZone:26,smear:.8,fringe:.7,waveStrength:1,waveFrequency:1,autoplay:110};
+const sp=document.getElementById('spiral'),sx=sp.getContext('2d');
+let spin=0,spinSpeed=SF.autoplay,spT=0,spRunning=false,spIn=1;
+const D2R=Math.PI/180,STRIPS=18;
+(function(){const d=Math.min(devicePixelRatio||1,2);sp.width=390*d;sp.height=844*d;sx.setTransform(d,0,0,d,0,0)})();
+function drawSpiral(t){
+  const W=390,H=844;sx.clearRect(0,0,W,H);
+  const R=W*.31*(0.82+0.18*spIn);
+  const arc=SF.photoWidth*D2R*R, ch=arc/PHONE, step=SF.photoWidth+SF.gap;
+  const rise=ch*1.62/360;                                 // tall cards: steeper helix so each turn reads clearly
+  const n=Math.ceil(((H+ch*3)/rise)/step), L=n*step;
+  const Dc=SF.cameraDistance*R, pitch=SF.tilt*.3;
+  const items=[];for(let i=0;i<n;i++){const s=((i*step+spin)%L+L)%L-L/2;items.push({i,s,z:R*Math.cos(s*D2R)})}
+  items.sort((a,b)=>a.z-b.z);
+  for(const it of items){
+    const c=CARDS[it.i%CARDS.length];if(!c)continue;
+    if(Math.abs(it.s*rise)>H/2+ch)continue;
+    liveCard(c,t,(it.i*.137)%1);const img=c.cv,sw=CW/STRIPS;
+    for(let j=0;j<STRIPS;j++){
+      const a0=(it.s+(j/STRIPS-.5)*SF.photoWidth)*D2R,a1=(it.s+((j+1)/STRIPS-.5)*SF.photoWidth)*D2R,am=(a0+a1)/2;
+      const z=R*Math.cos(am),pz=Dc/(Dc-z);
+      const X0=W/2+R*Math.sin(a0)*Dc/(Dc-R*Math.cos(a0)),X1=W/2+R*Math.sin(a1)*Dc/(Dc-R*Math.cos(a1));
+      const wave=Math.sin(am*SF.waveFrequency*3+t*1.6)*SF.waveStrength*3;
+      const yc=H/2+(it.s*rise+wave)*pz+z*Math.sin(pitch)*pz,hh=ch*pz;
+      const facing=Math.cos(am);
+      const deg=Math.abs(((am/D2R)%360+540)%360-180),fromEdge=Math.abs(Math.abs(deg-180)-90),e=Math.max(0,1-fromEdge/SF.edgeZone);
+      sx.globalAlpha=spIn;
+      const w=X1-X0,extra=SF.smear*e*e*18,ov=w>0?1:-1;
+      sx.drawImage(img,j*sw,0,Math.min(sw+1,CW-j*sw),CH,X0-(w>0?extra:0),yc-hh/2,w+(w>0?extra:-extra)+ov,hh);
+      if(facing<0){sx.fillStyle='rgba(18,18,18,'+(SF.backFade*2.2).toFixed(2)+')';sx.fillRect(Math.min(X0,X1)-.5,yc-hh/2,Math.abs(w)+1.5,hh)}
+      if(facing>-0.2){
+        sx.globalCompositeOperation='screen';
+        const spec=Math.pow(Math.max(0,Math.cos(am+0.45)),24);           // glint as each card turns through the light
+        if(spec>.02){sx.globalAlpha=spec*.2*spIn;sx.fillStyle='#fff';sx.fillRect(Math.min(X0,X1),yc-hh/2,Math.abs(w)+.6,hh)}
+        if(e>0){sx.globalAlpha=SF.edgeFlare*e*e*.45*spIn;sx.fillStyle='#fff';sx.fillRect(Math.min(X0,X1)-extra,yc-hh/2,Math.abs(w)+extra,hh);
+          sx.globalAlpha=SF.fringe*e*.85*spIn;sx.fillStyle='#3fb8ff';sx.fillRect(Math.min(X0,X1)-extra-2,yc-hh/2-1.5,2.2,hh+3);sx.fillStyle='#ff7a3c';sx.fillRect(Math.max(X0,X1)+1,yc-hh/2-1.5,2.2,hh+3)}
+        sx.globalCompositeOperation='source-over';
+      }
+    }
+  }
+  sx.globalAlpha=1;
+}
+let lastF=0;
+function spLoop(now){if(!spRunning)return;const dt=Math.min((now-(lastF||now))/1000,.05)*TS();lastF=now;spT+=dt;
+  spinSpeed+=(SF.autoplay-spinSpeed)*Math.min(1,dt*1.6);spin-=spinSpeed*dt;spIn=Math.min(1,spIn+dt*4);drawSpiral(spT);requestAnimationFrame(spLoop)}
+function spiralStart(){spin=60;spinSpeed=260;spT=0;lastF=0;spIn=.0;spRunning=true;requestAnimationFrame(spLoop)}
+function spiralStop(){spRunning=false}
+
+/* =====================================================================
+   Orb: libraries.dev Voice ring. Squeeze, then grow to fill the screen, on
+   liquid-gooey springs (snappy 480/34, size 170/11.5) with its motion blur (7px).
+   ===================================================================== */
+const V=window.SolsticeVendor;
+V.mountRing(document.getElementById('ring'),{size:480,state:'processing',theme:'dark'});
+/* Logo: the same Voice ring, small and idle (breathing) */
+V.mountRing(document.getElementById('mark'),{size:40,state:'processing',theme:'dark'});
+
+setTimeout(()=>{const c=document.querySelector('#mark canvas');if(!c)return;const f=document.createElement('canvas');f.width=f.height=64;const x=f.getContext('2d');x.fillStyle='#121212';x.beginPath();x.arc(32,32,32,0,7);x.fill();x.drawImage(c,0,0,64,64);
+  const l=document.createElement('link');l.rel='icon';l.href=f.toDataURL('image/png');document.head.appendChild(l)},1200);
+const orbEl=document.getElementById('orb');
+const BASE=160/480;                                           // shown at 160px
+let orbS=BASE,orbV=0,orbTarget=BASE,orbK=480,orbC=34,orbRaf=0,onFill=null,filled=false;
+const FILL=(Math.hypot(390,844)/(160*0.62))*BASE;             // ring (≈62% of its box) passes the screen corners
+function orbLoop(now){
+  const dt=Math.min((now-(orbLoop.l||now))/1000,.05)*TS();orbLoop.l=now;
+  for(let s=0;s<4;s++){const h=dt/4;const a=-orbK*(orbS-orbTarget)-orbC*orbV;orbV+=a*h;orbS+=orbV*h}
+  const motion=Math.min(1,Math.abs(orbV)/(BASE*6));const blur=motion*motion*7;
+  orbEl.style.transform=`scale(${orbS})`;orbEl.style.filter=blur>.3?`blur(${(blur/orbS*BASE).toFixed(2)}px)`:'none';
+  if(!filled&&orbTarget>BASE&&orbS>=FILL*.92){filled=true;onFill&&onFill()}
+  orbRaf=requestAnimationFrame(orbLoop);
+}
+function orbReset(){cancelAnimationFrame(orbRaf);orbS=BASE;orbV=0;orbTarget=BASE;orbK=480;orbC=34;filled=false;orbLoop.l=0;orbEl.style.opacity=1;orbEl.style.transition='none';orbRaf=requestAnimationFrame(orbLoop)}
+function orbGrow(cb){
+  onFill=cb;
+  orbTarget=BASE*.72;orbK=480;orbC=34;                          // squeeze (snappy)
+  later(()=>{orbTarget=FILL*1.12;orbK=170;orbC=11.5},260);      // release: bouncy size spring
+}
+
+
+/* Typewriter: types "in one", the cursor glitches the word away, then types "three" */
+const typedEl=document.getElementById('typed'),caret=document.getElementById('caret'),typed2=document.getElementById('typed2');
+/* "in three" is painted the way voice-ring paints each line of the orb (its light painter, read from the library):
+   additive light on dark, coloured by the ring's own conic spectrum, in five layers per glyph:
+   halo (4 wide faint strokes: 0.7/0.42/0.24/0.12 x r at .045/.075/.11/.16), bloom (16/8/4 x line width at .05/.11/.2),
+   both softened by a 1.5px blur, then the chromatic fringe (teal 120,232,214 out / blue 64,72,255 in),
+   the core (alpha .7 x (0.75+0.25 x intensity)) and white specular glints that travel along it.
+   Colours and motion are read live from the logo ring every frame: the spectrum turns as it turns,
+   and each letter's intensity follows the ring's brightness at that letter's angle, so every letter breathes on its own. */
+const inkCv=document.createElement('canvas');inkCv.className='full';inkCv.style.pointerEvents='none';inkCv.setAttribute('aria-hidden','true');
+document.getElementById('coverIn').appendChild(inkCv);
+(function orbInk(){
+  const DPR=Math.min(devicePixelRatio||1,2),W=390,H=844;inkCv.width=W*DPR;inkCv.height=H*DPR;
+  const g=inkCv.getContext('2d'),glow=document.createElement('canvas'),gx=glow.getContext('2d'),core=document.createElement('canvas'),cx2=core.getContext('2d');
+  glow.width=core.width=inkCv.width;glow.height=core.height=inkCv.height;
+  const off=document.createElement('canvas');off.width=off.height=64;const ox=off.getContext('2d',{willReadFrequently:true});
+  const SAMPLES=36,FONT="italic 400 76px 'Instrument Serif'",FRINGE=0.012;let ringR=0;
+  typedEl.classList.add('orb-ink');
+  function findRadius(d){let best=0,bestR=20;for(let r=8;r<31;r++){let sum=0;for(let k=0;k<16;k++){const a=k/16*Math.PI*2,x=Math.round(32+Math.cos(a)*r),y=Math.round(32+Math.sin(a)*r),i=(y*64+x)*4;sum+=d[i+3]*(d[i]+d[i+1]+d[i+2])}if(sum>best){best=sum;bestR=r}}return bestR}
+  function sampleRing(){const c=document.querySelector('#mark canvas');if(!c||!c.width)return null;
+    ox.clearRect(0,0,64,64);ox.drawImage(c,0,0,64,64);const d=ox.getImageData(0,0,64,64).data;if(!ringR)ringR=findRadius(d);
+    const cols=[],lum=[];for(let k=0;k<=SAMPLES;k++){const a=-Math.PI/2+k/SAMPLES*Math.PI*2;let r=0,gg=0,b=0,w=0;
+      for(const dr of [-1,0,1]){const x=Math.round(32+Math.cos(a)*(ringR+dr)),y=Math.round(32+Math.sin(a)*(ringR+dr)),i=(y*64+x)*4,al=d[i+3]/255;r+=d[i]*al;gg+=d[i+1]*al;b+=d[i+2]*al;w+=al}
+      w=w||1;r/=w;gg/=w;b/=w;const m=Math.max(r,gg,b,1);lum.push(m*Math.min(1,w/1.5));const k2=Math.min(2.4,240/m);
+      cols.push([Math.round(r*k2),Math.round(gg*k2),Math.round(b*k2)])}
+    const mx=Math.max(...lum,1);return{cols,lum:lum.map(v=>v/mx)}}
+  const conic=(ctx,ring,cx,cy)=>{const gr=ctx.createConicGradient(-Math.PI/2,cx,cy);ring.cols.forEach(([r,gg,b],k)=>gr.addColorStop(k/SAMPLES,`rgb(${r},${gg},${b})`));return gr};
+  const at=(ring,ang)=>{const u=((ang+Math.PI/2)/(Math.PI*2)%1+1)%1*SAMPLES,i=Math.floor(u),f=u-i;return ring.lum[i]*(1-f)+ring.lum[Math.min(SAMPLES,i+1)]*f};
+  function letters(){const out=[],root=document.getElementById('stage').getBoundingClientRect(),sc=root.width/W;
+    const walker=document.createTreeWalker(typedEl,NodeFilter.SHOW_TEXT);let n;const rg=document.createRange();
+    while(n=walker.nextNode()){const glitch=!!n.parentElement.closest('.glitch');
+      for(let i=0;i<n.length;i++){const ch=n.data[i];if(ch===' ')continue;rg.setStart(n,i);rg.setEnd(n,i+1);const r=rg.getBoundingClientRect();
+        out.push({ch,x:(r.left-root.left)/sc,top:(r.top-root.top)/sc,w:r.width/sc,glitch})}}
+    return out}
+  function f(now){
+    const ring=sampleRing(),L=ring?letters():[];
+    g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,inkCv.width,inkCv.height);
+    if(ring&&L.length&&getComputedStyle(document.getElementById('cover')).visibility!=='hidden'){
+      g.setTransform(DPR,0,0,DPR,0,0);gx.setTransform(1,0,0,1,0,0);gx.clearRect(0,0,glow.width,glow.height);gx.setTransform(DPR,0,0,DPR,0,0);
+      cx2.setTransform(1,0,0,1,0,0);cx2.clearRect(0,0,core.width,core.height);cx2.setTransform(DPR,0,0,DPR,0,0);
+      for(const c of [g,gx,cx2]){c.font=FONT;c.textBaseline='alphabetic';c.lineJoin='round';c.lineCap='round'}
+      const asc=g.measureText('H').fontBoundingBoxAscent||68;
+      const x0=L[0].x,x1=L[L.length-1].x+L[L.length-1].w,cxw=(x0+x1)/2,cyw=L[0].top+asc*.62,R=Math.max(60,(x1-x0)/2);
+      const spec=conic(gx,ring,cxw,cyw);
+      const t=now/1000,J=k=>Math.sin(t*61+k*7.3)*2.2;                    // glitch jitter
+      // per-letter intensity from the ring at the letter's angle round the word's centre
+      const I=L.map(l=>{const a=Math.atan2(cyw-(l.top+asc*.62),(l.x+l.w/2)-cxw);return .45+.55*at(ring,a)});
+      // 1+2) halo and bloom: stroked glyphs, additive, then softened
+      gx.globalCompositeOperation='lighter';gx.strokeStyle=spec;
+      const HALO=.4,BLOOM=.45,GR=76*.26,LW=1.1;               // glyph-scale 'r' and line width, as the ring's r and stroke w
+      L.forEach((l,k)=>{const y=l.top+asc,x=l.x+(l.glitch?J(k):0);
+        for(const [m,a] of [[.7,.045],[.42,.075],[.24,.11],[.12,.16]]){gx.lineWidth=GR*m;gx.globalAlpha=a*HALO*I[k];gx.strokeText(l.ch,x,y)}
+        for(const [m,a] of [[16,.05],[8,.11],[4,.2]]){gx.lineWidth=LW*m;gx.globalAlpha=a*BLOOM*I[k];gx.strokeText(l.ch,x,y)}});
+      g.save();g.globalCompositeOperation='lighter';g.filter=`blur(${1.5*DPR}px)`;g.setTransform(1,0,0,1,0,0);g.drawImage(glow,0,0);g.restore();g.setTransform(DPR,0,0,DPR,0,0);
+      // 3) chromatic fringe: teal copy pushed out, blue copy pulled in, from the word's centre
+      for(const [sc,rgb,a] of [[1+FRINGE,[120,232,214],.16],[1-FRINGE,[64,72,255],.22]]){
+        g.save();g.translate(cxw,cyw);g.scale(sc,sc);g.translate(-cxw,-cyw);g.fillStyle=`rgb(${rgb})`;
+        L.forEach((l,k)=>{g.globalAlpha=a*I[k];g.fillText(l.ch,l.x+(l.glitch?J(k)*1.6:0),l.top+asc)});g.restore()}
+      // 4) core: the glyph itself in the ring's spectrum, 5) specular glint travelling with the ring's brightest point
+      cx2.globalCompositeOperation='source-over';cx2.fillStyle=conic(cx2,ring,cxw,cyw);
+      L.forEach((l,k)=>{cx2.globalAlpha=Math.min(1,.7*(.75+.25*I[k])/.7);cx2.fillText(l.ch,l.x+(l.glitch?J(k):0),l.top+asc)});
+      let best=0;for(let k=1;k<SAMPLES;k++)if(ring.lum[k]>ring.lum[best])best=k;
+      const ba=-Math.PI/2+best/SAMPLES*Math.PI*2,sx=cxw+Math.cos(ba)*R,sy=cyw+Math.sin(ba)*asc*.4;
+      const sg=cx2.createRadialGradient(sx,sy,0,sx,sy,asc*.55);sg.addColorStop(0,'rgba(255,255,255,1)');sg.addColorStop(.35,'rgba(255,255,255,.45)');sg.addColorStop(1,'rgba(255,255,255,0)');
+      cx2.globalCompositeOperation='source-atop';cx2.globalAlpha=.55;cx2.fillStyle=sg;cx2.fillRect(sx-asc,sy-asc,asc*2,asc*2);
+      g.globalAlpha=1;g.globalCompositeOperation='source-over';g.setTransform(1,0,0,1,0,0);g.drawImage(core,0,0);
+    }
+    requestAnimationFrame(f)}
+  requestAnimationFrame(f);
+})();
+
+let typeTimers=[];
+const tLater=(f,ms)=>typeTimers.push(setTimeout(f,ms/TS()));
+function typeReset(){typeTimers.forEach(clearTimeout);typeTimers=[];typedEl.innerHTML='';typed2.textContent='\u200b';typedEl.after(caret);caret.classList.remove('typing','glitching','rest','done')}
+function render(base,word,glitch){typedEl.innerHTML=base+(word?`<span class="tw${glitch?' glitch':''}" data-text="${word}">${word}</span>`:'')}
+function typeIn(_,delay){
+  typeReset();let t=delay;const step=i=>70+((i*37)%5)*14;
+  tLater(()=>caret.classList.add('typing'),t);
+  const base='in ';[...base].forEach((ch,i)=>{t+=ch===' '?140:step(i);const s=base.slice(0,i+1);tLater(()=>render(s,''),t)});
+  ['o','on','one'].forEach((w,i)=>{t+=step(i+3);tLater(()=>render(base,w),t)});
+  t+=180;tLater(()=>caret.classList.remove('typing'),t);
+  t+=1000;                                                     // "one" holds, cursor blinking
+  tLater(()=>{caret.classList.add('glitching');render(base,'one',true)},t);
+  t+=480;['on','o',''].forEach((w,i)=>{t+=45;tLater(()=>render(base,w,true),t)});   // glitch erases it
+  t+=120;tLater(()=>{caret.classList.remove('glitching');caret.classList.add('typing')},t);
+  ['t','th','thr','thre','three'].forEach((w,i)=>{t+=step(i);tLater(()=>render(base,w),t)});
+  t+=260;tLater(()=>caret.classList.remove('typing'),t);
+  // then the cursor drops to the next line and types "chapters." in the headline's own colour
+  t+=650;tLater(()=>{typed2.textContent='\u200b';typed2.after(caret);caret.classList.add('typing')},t);
+  const word='chapters.';[...word].forEach((ch,i)=>{t+=ch==='.'?160:step(i+2);tLater(()=>{typed2.textContent=word.slice(0,i+1)},t)});
+  // after the full stop the cursor leaves
+  t+=220;tLater(()=>{caret.classList.remove('typing');caret.classList.add('done')},t);
+}
+/* =====================================================================
+   Thinking text (libraries.dev): hold 2000ms, swap 150ms
+   ===================================================================== */
+const think=document.getElementById('think');
+function thinkSet(txt,first){
+  const old=think.querySelector('.think-text:not(.is-exit)');
+  const el=document.createElement('div');el.className='think-text is-enter-start';el.innerHTML=`<span data-text="${txt}">${txt}</span>`;think.appendChild(el);
+  if(old){old.classList.add('is-exit');later(()=>old.remove(),200)}
+  requestAnimationFrame(()=>requestAnimationFrame(()=>el.classList.remove('is-enter-start')));
+}
+function thinkOut(){const old=think.querySelector('.think-text:not(.is-exit)');if(old){old.classList.add('is-exit');later(()=>old.remove(),200)}}
+const WORDS=['Reading commits…','Reading books…','Finding lessons…'], HOLD=2000;
+
+/* =====================================================================
+   Distortion waves (libraries.dev), defaults; palette = measured Grainient colours
+   ===================================================================== */
+const A=document.getElementById('loader'),B=document.getElementById('cover'),Bin=document.getElementById('coverIn'),begin=document.getElementById('begin');
+const w1=new V.WaveController(stage,A,B);const o1=x=>Object.assign({type:'center',palette:PAL},x);w1.update(o1({revealed:false}));
+const w2=new V.WaveController(B,Bin,null);const o2=x=>Object.assign({type:'vertical',palette:PAL},x);w2.update(o2({}));
+const centre={x:155,y:382,w:80,h:80};
+
+let timers=[],scrubRaf=0;
+const later=(f,ms)=>timers.push(setTimeout(f,ms/TS()));
+function scrubRun(w,o,dur,done){cancelAnimationFrame(scrubRaf);const t0=performance.now(),Dd=dur*4;
+  (function f(t){const p=Math.min((t-t0)/Dd,1);w.update(o({scrub:p}));if(p<1)scrubRaf=requestAnimationFrame(f);else{w.update(o({scrub:null,revealed:true}));done&&done()}})(t0)}
+
+/* Calendar flip: JAN -> DEC, slowly. Each sheet is hinged at the top and turns up and over like a book page:
+   the front darkens as it tilts away from the light, the reverse comes round past 90°, the sheet casts a shadow on the
+   next month that fades as it lifts. Each month has its own vibrant header. Lands on DEC with Rive's elastic settle. */
+const MONTHS=['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'];
+const MONTH_HUES=['#2f7bff','#ff2d8a','#12c26f','#8b5cf6','#ff9500','#00bfa5','#ff3b30','#ffcc00','#5e5ce6','#ff6b00','#bf5af2','#ff3264'];   // one solid vibrant colour per month
+const hd=i=>MONTH_HUES[i];
+const calBody=document.querySelector('#cal .cal-body'),calBase=document.getElementById('calBase'),calLeaf=document.getElementById('calLeaf'),calFront=document.getElementById('calFront');
+const calShadow=calBase.querySelector('.cal-shadow'),calBack=calLeaf.querySelector('.cal-back'),calFrontSheet=document.getElementById('calFrontSheet'),calBackSheet=document.getElementById('calBackSheet');
+function calSet(face,i){face.style.setProperty('--hd',hd(i));face.style.setProperty('--hdInk',i===7?'rgba(0,0,0,.82)':'#fff');face.querySelector('.cal-m').textContent=MONTHS[i]}
+let calTimers=[],calAnims=[];
+function calFlip(delay=0){
+  calTimers.forEach(clearTimeout);calTimers=[];calAnims.forEach(a=>a.cancel());calAnims=[];
+  calSet(calBase,0);calLeaf.style.visibility='hidden';calBody.classList.remove('shine');calBody.style.transform='';
+  calBody.style.setProperty('--calGlow',MONTH_HUES[0]+'44');
+  let at=delay;
+  for(let i=0;i<11;i++){const d=(520+480*Math.pow(i/10,1.6))/1.5;     // 1.5x faster: ~350ms -> ~670ms per page
+    calTimers.push(setTimeout(()=>{
+      calSet(calFront,i);calSet(calBase,i+1);calBack.style.setProperty('--hd',MONTH_HUES[i]);calLeaf.style.visibility='visible';
+      const D=d*.92/TS(),ease='cubic-bezier(.45,.05,.3,1)';
+      // lifts off the surface (bottom edge first, toward you), turns over the top, then fades
+      const fShade=calFrontSheet.querySelector('.cal-shade'),bShade=calBackSheet.querySelector('.cal-shade');
+      calAnims.push(calLeaf.animate([{transform:'rotateX(0deg)'},{transform:'rotateX(10deg)',offset:.1},{transform:'rotateX(180deg)'}],{duration:D,easing:ease,fill:'forwards'}));
+      // fade on the sheet, not the hinge: opacity on the 3D parent would flatten it and show the front through the back
+      calAnims.push(calBackSheet.animate([{opacity:1},{opacity:1,offset:.8},{opacity:0}],{duration:D,easing:ease,fill:'forwards'}));
+      calAnims.push(fShade.animate([{opacity:0},{opacity:0,offset:.12},{opacity:.5,offset:.5},{opacity:.5}],{duration:D,easing:ease,fill:'forwards'}));
+      calAnims.push(bShade.animate([{opacity:.5},{opacity:.5,offset:.5},{opacity:0,offset:.85},{opacity:0}],{duration:D,easing:ease,fill:'forwards'}));
+      calAnims.push(calShadow.animate([{opacity:.0},{opacity:.7,offset:.15},{opacity:.3,offset:.4},{opacity:0,offset:.6},{opacity:0}],{duration:D,easing:ease,fill:'forwards'}));
+      calBody.style.setProperty('--calGlow',MONTH_HUES[i+1]+'44');
+      calTimers.push(setTimeout(()=>{calLeaf.style.visibility='hidden';if(i===10)calLand()},D));
+    },at/TS()));
+    at+=d}
+}
+function calLand(){const t0=performance.now();calBody.classList.add('shine');
+  (function f(now){const t=Math.min(1,(now-t0)/1000*TS()/.8),e=riveElasticOut(t,1,.5);calBody.style.transform=`scale(${1+(1-e)*-.12})`;if(t<1)requestAnimationFrame(f)})(t0)}
+calSet(calBase,0);
+
+/* Account chip: the real GitHub profile picture for the signed-in handle (public avatar endpoint, served with CORS so
+   the distortion wave can picture it). Falls back to the gradient disc if it can't load. */
+const GH_USER='unlikejames';
+(function(){const im=document.getElementById('avImg');im.onload=()=>im.classList.add('ok');im.onerror=()=>im.remove();
+  im.src=`https://avatars.githubusercontent.com/${GH_USER}?s=84`;document.getElementById('handle').textContent='@'+GH_USER})();
+function toCover(){const src={source:centre};
+  if(slow)scrubRun(w1,x=>o1(Object.assign({},src,x)),V.duration(V.defaultStyle('center'))*1000,spiralStop);
+  else{w1.update(o1(Object.assign({revealed:true},src)));later(spiralStop,2500)}
+  typeIn('in three',1100);calFlip(500);}
+function run(){
+  timers.forEach(clearTimeout);timers=[];cancelAnimationFrame(scrubRaf);
+  w2.reset();w1.update(o1({revealed:false,scrub:null}));w1.reset();
+  spiralStop();sx.clearRect(0,0,390,844);think.innerHTML='';document.getElementById('ldtop').style.opacity=1;
+  orbReset();typeReset();storyReset();
+  WORDS.forEach((w,i)=>later(()=>thinkSet(w),i*HOLD));
+  later(()=>{thinkOut();document.getElementById('ldtop').style.opacity=0;
+    orbGrow(()=>{spiralStart();orbEl.style.transition=`opacity ${.35/TS()}s ease`;orbEl.style.opacity=0;later(toCover,3000)});
+  },WORDS.length*HOLD);
+}
+
+/* =====================================================================
+   Story flow with the four ribbon transitions (green, blue, yellow, purple)
+   ===================================================================== */
+const story=document.getElementById('story'),ribCv=document.getElementById('ribbon'),rb=makeRibbon(ribCv);
+const slides=[...story.querySelectorAll('.slide')],RIB=['green','blue','yellow','purple'];
+let cur=-1,busy=false,replaying=false;
+function land(el){                                             // the new slide settles on Rive's elastic ease-out
+  const kids=[...el.children];const t0=performance.now();
+  (function f(now){const t=Math.min(1,(now-t0)/1000*TS()/.9);
+    kids.forEach((k,i)=>{const tt=Math.max(0,Math.min(1,t*1.25-i*.12)),e=riveElasticOut(tt,1,.5);k.style.transform=`translateY(${(1-e)*34}px)`;k.style.opacity=Math.min(1,tt*3)});
+    if(t<1)requestAnimationFrame(f)})(t0);
+}
+function goNext(){
+  if(busy||cur>=slides.length-1)return;busy=true;const n=cur+1;
+  playRibbon(rb,ribCv,RIB[n],()=>{story.hidden=false;slides.forEach(s=>s.classList.remove('on'));slides[n].classList.add('on');land(slides[n]);cur=n},()=>{busy=false},TS);
+}
+function storyReset(){replaying=false;cur=-1;busy=false;story.hidden=true;slides.forEach(s=>s.classList.remove('on'));ribCv.style.display='none'}
+story.addEventListener('click',e=>{if(e.target.id==='again')return;goNext()});
+/* Replay: the same vertical distortion wave (libraries.dev) the Begin button used, pulled up from the Replay button */
+const storyIn=document.getElementById('storyIn'),againBtn=document.getElementById('again');
+const w3=new V.WaveController(story,storyIn,document.getElementById('storyOut'));
+const o3=x=>Object.assign({type:'vertical',palette:PAL,reducedMotion:'never',onFinish:()=>{if(!replaying)return;storyReset();calFlip(200);w3.update(o3({revealed:false}));w3.reset()}},x);w3.update(o3({revealed:false}));
+againBtn.onclick=e=>{e.stopPropagation();if(replaying)return;replaying=true;w3.update(o3({revealed:true,source:againBtn}))};
+
+begin.onclick=()=>goNext();
+/* The start screen's striped band: keeps moving below the headline */
+cycleBands(document.getElementById('dance'),['green','blue','yellow','purple'],TS);
+document.getElementById('replay').onclick=run;
+const sb=document.getElementById('slowbtn');const setSlow=v=>{slow=v;sb.textContent='Slow: '+(v?'4×':'off')};
+sb.onclick=()=>{setSlow(!slow);run()};
+if(new URLSearchParams(location.search).has('slow'))setSlow(true);
+
+Promise.all(['400 80px "Instrument Serif"','600 80px Geist','500 10px "Geist Mono"'].map(f=>document.fonts.load(f))).catch(()=>{}).then(()=>{
+  CARDS=DEFS.map((d,i)=>{const base=baseArt(d,i);const cv=document.createElement('canvas');cv.width=CW;cv.height=CH;return{base,cv,ctx:cv.getContext('2d')}});run()});
+</script>
+</body>
+</html>
