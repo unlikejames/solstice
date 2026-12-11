@@ -50,7 +50,8 @@ function makeRibbon(canvas){
     const R=half+(o.innerMin??width*.42);                      // innermost stripe keeps a radius of at least innerMin
     const [mx,my]=o.mirror||BAND_MIRROR[name]||[1,1];
     const {P,N}=build(typeof o.shape==='function'?o.shape(time):BAND_SHAPES[o.shape||'sweep'](time,o.index||0),R,mx,my);
-    const end=o.trim?o.trim[1]:EASE_DRAW(Math.min(1,p/.62)),start=o.trim?o.trim[0]:EASE_DRAW(Math.max(0,(p-.38)/.62));
+    const hl=o.hold??.38;                                           // hold .5 = the whole visible path is drawn before it starts to leave
+    const end=o.trim?o.trim[1]:EASE_DRAW(Math.min(1,p/(1-hl))),start=o.trim?o.trim[0]:EASE_DRAW(Math.max(0,(p-hl)/(1-hl)));
     if(end<=start)return;
     const [ra,rb2]=o.range||[0,1];                                  // map the draw-on/off onto the visible part of the path
     const i0=Math.floor((ra+start*(rb2-ra))*(P.length-1)),i1=Math.ceil((ra+end*(rb2-ra))*(P.length-1));
@@ -121,6 +122,15 @@ const BAND_TEMPLATES={
   wave:  j=>[['L',30+j()*40],['A',90],['A',-180],['A',180],['A',-90],['L',900]],
   loop:  j=>[['L',90+j()*50],['A',320+j()*20],['L',900]]
 };
+/* Across-the-screen curves (written heading right; mirrored for right-to-left) */
+const ACROSS_TEMPLATES={
+  S:     j=>[['A',60+j()*20],['L',40+j()*60],['A',-120-j()*30],['L',40+j()*60],['A',60+j()*20],['L',900]],
+  wave:  j=>{const a=24+j()*10;return[['L',20],['A',a],['A',-2*a],['A',2*a],['A',-2*a],['A',2*a],['A',-a],['L',900]]},
+  arch:  j=>[['A',-50-j()*15],['L',80+j()*80],['A',100+j()*30],['L',60+j()*80],['A',-50-j()*15],['L',900]],
+  loop:  j=>[['L',60+j()*90],['A',-360],['L',900]],
+  spring:j=>{const a=34+j()*8;return[['A',a],['A',-2*a],['A',2*a],['A',-2*a],['A',a],['L',900]]},
+  dip:   j=>[['A',40+j()*20],['L',60+j()*60],['A',-80-j()*40],['L',900]]
+};
 const HEADLINE_FLOOR=392;                           // bands stay below "Your year, in three chapters."
 function walkCentre(shape,R){const P=[];let x=shape.x,y=shape.y,a=shape.heading*DEG;P.push([x,y]);
   for(const [k,v] of shape.moves){if(k==='L'){const n=Math.max(1,Math.round(v/8)),s=v/n;for(let i=0;i<n;i++){x+=Math.cos(a)*s;y+=Math.sin(a)*s;P.push([x,y])}}
@@ -143,22 +153,35 @@ function randomBand(width){
     if(ok&&seen>60)return{shape,tpl,phase:seed()*6};
   }
   return null}
+function acrossBand(width){
+  const R=width/2+width*.42,names=Object.keys(ACROSS_TEMPLATES),order=names.slice().sort(()=>Math.random()-.5);
+  for(let tries=0;tries<order.length*80;tries++){
+    const seed=Math.random,j=()=>seed(),tpl=order[Math.floor(tries/80)],fromRight=seed()<.5,flip=seed()<.5?1:-1;
+    const y=HEADLINE_FLOOR+width*.8+seed()*(844-HEADLINE_FLOOR-width*.8),h=(seed()-.5)*30;
+    let shape={x:-width,y,heading:h,moves:ACROSS_TEMPLATES[tpl](j).map(([k,v])=>k==='A'?[k,v*flip]:[k,v])};
+    if(fromRight)shape={x:390+width,y,heading:180-h,moves:shape.moves.map(([k,v])=>k==='A'?[k,-v]:[k,v])};
+    const P=walkCentre(shape,R);let ok=true,seen=0,crossed=false;
+    for(const [px,py] of P){const on=px>-40&&px<430&&py<884;if(on){if(px>0&&px<390&&py<844-width*.3)seen++;if(py-width/2<HEADLINE_FLOOR){ok=false;break}}
+      if(fromRight?px<-width*.5:px>390+width*.5)crossed=true}
+    if(ok&&crossed&&seen>45)return{shape,tpl:'across-'+tpl,phase:seed()*6};
+  }
+  return null}
 function cycleBands(canvas,names,timeScale=()=>1){
-  const rb=makeRibbon(canvas),ctx=canvas.getContext('2d'),DUR=2.1,GAP=.3;let t=0,last=0,band=null,ci=0;
-  function next(){const width=390*(.3+Math.random()*.16);const r=randomBand(width);if(!r)return null;ci=(ci+1+Math.floor(Math.random()*(names.length-1)))%names.length;
+  const rb=makeRibbon(canvas),ctx=canvas.getContext('2d'),DUR=3.2,GAP=.3,HOLD=.5;let t=0,last=0,band=null,ci=0;
+  function next(){const width=390*(.26+Math.random()*.12);const r=(Math.random()<.75?acrossBand(width):null)||randomBand(width);if(!r)return null;ci=(ci+1+Math.floor(Math.random()*(names.length-1)))%names.length;
     const base=r.shape,R=width/2+width*.42,C=walkCentre(base,R),m=width*.6;
     let a=C.findIndex(([x,y])=>x>-m&&x<390+m&&y>-m&&y<844+m),z=C.length-1;while(z>0&&!(C[z][0]>-m&&C[z][0]<390+m&&C[z][1]>-m&&C[z][1]<844+m))z--;
     const range=[Math.max(0,(a-2)/(C.length-1)),Math.min(1,(z+2)/(C.length-1))];
     return{name:names[ci],width,range,shape:tt=>({x:base.x,y:base.y,heading:base.heading+3*Math.sin(tt*1.1+r.phase),
       moves:base.moves.map(([k,v],i)=>k==='A'?[k,v+Math.sign(v)*6*Math.sin(tt*1.3+i+r.phase)]:[k,v])})}}
   // overlapping: the next band starts drawing in before the current one has left, and is drawn on top of it
-  const OVERLAP=.31;const live=[];   // next band starts when the current one's head is halfway along its on-screen path (EASE_DRAW(p/.62)=.5 at p=.31)
+  const OVERLAP=.25;const live=[];   // next band starts when the current one's head is halfway along its on-screen path (with hold .5: EASE_DRAW(p/.5)=.5 at p=.25)
   (function f(now){const dt=Math.min((now-(last||now))/1000,.05)*timeScale();last=now;t+=dt;
     const newest=live[live.length-1];
     if(!newest||(t-newest.t0)/DUR>=OVERLAP){const nb=next();if(nb){nb.t0=t;live.push(nb)}}
     while(live.length&&(t-live[0].t0)/DUR>=1)live.shift();
     ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,canvas.width,canvas.height);ctx.restore();
-    for(const bd of live){const lt=t-bd.t0;rb.draw(bd.name,Math.min(1,lt/DUR),lt,{shape:bd.shape,width:bd.width,range:bd.range,mirror:[1,1],keep:true})}   // oldest first, newest on top
+    for(const bd of live){const lt=t-bd.t0;rb.draw(bd.name,Math.min(1,lt/DUR),lt,{shape:bd.shape,width:bd.width,range:bd.range,hold:HOLD,mirror:[1,1],keep:true})}   // oldest first, newest on top
     if(live.length){
       // safety: fade out anything that would reach up toward the headline
       ctx.save();ctx.globalCompositeOperation='destination-out';const gr=ctx.createLinearGradient(0,HEADLINE_FLOOR-40,0,HEADLINE_FLOOR);gr.addColorStop(0,'#000');gr.addColorStop(1,'rgba(0,0,0,0)');
