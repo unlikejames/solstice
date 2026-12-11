@@ -152,7 +152,7 @@ function cycleBands(canvas,names,timeScale=()=>1){
     return{name:names[ci],width,range,shape:tt=>({x:base.x,y:base.y,heading:base.heading+3*Math.sin(tt*1.1+r.phase),
       moves:base.moves.map(([k,v],i)=>k==='A'?[k,v+Math.sign(v)*6*Math.sin(tt*1.3+i+r.phase)]:[k,v])})}}
   // overlapping: the next band starts drawing in before the current one has left, and is drawn on top of it
-  const OVERLAP=.55;const live=[];
+  const OVERLAP=.31;const live=[];   // next band starts when the current one's head is halfway along its on-screen path (EASE_DRAW(p/.62)=.5 at p=.31)
   (function f(now){const dt=Math.min((now-(last||now))/1000,.05)*timeScale();last=now;t+=dt;
     const newest=live[live.length-1];
     if(!newest||(t-newest.t0)/DUR>=OVERLAP){const nb=next();if(nb){nb.t0=t;live.push(nb)}}
