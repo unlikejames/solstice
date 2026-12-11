@@ -411,11 +411,16 @@ function typeIn(_,delay){
   const base='in ';[...base].forEach((ch,i)=>{t+=ch===' '?140:step(i);const s=base.slice(0,i+1);tLater(()=>render(s,''),t)});
   ['o','on','one'].forEach((w,i)=>{t+=step(i+3);tLater(()=>render(base,w),t)});
   t+=180;tLater(()=>caret.classList.remove('typing'),t);
-  t+=1000;                                                     // "one" holds, cursor blinking
-  tLater(()=>{caret.classList.add('glitching');render(base,'one',true)},t);
-  t+=480;['on','o',''].forEach((w,i)=>{t+=45;tLater(()=>render(base,w,true),t)});   // glitch erases it
-  t+=120;tLater(()=>{caret.classList.remove('glitching');caret.classList.add('typing')},t);
-  ['t','th','thr','thre','three'].forEach((w,i)=>{t+=step(i);tLater(()=>render(base,w),t)});
+  // one -> glitch -> two -> glitch -> three
+  const swap=(from,word,hold)=>{
+    t+=hold;tLater(()=>{caret.classList.add('glitching');render(base,from,true)},t);       // holds, then glitches
+    t+=480;[...from].map((_,i)=>from.slice(0,from.length-1-i)).forEach(w=>{t+=45;tLater(()=>render(base,w,true),t)});   // glitch erases it
+    t+=120;tLater(()=>{caret.classList.remove('glitching');caret.classList.add('typing')},t);
+    [...word].forEach((_,i)=>{t+=step(i);tLater(()=>render(base,word.slice(0,i+1)),t)});
+  };
+  swap('one','two',1000);
+  t+=180;tLater(()=>caret.classList.remove('typing'),t);
+  swap('two','three',700);
   t+=260;tLater(()=>caret.classList.remove('typing'),t);
   // then the cursor drops to the next line and types "chapters." in the headline's own colour
   t+=650;tLater(()=>{typed2.textContent='\u200b';typed2.after(caret);caret.classList.add('typing')},t);
