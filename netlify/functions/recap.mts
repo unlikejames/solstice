@@ -1,5 +1,5 @@
 // GET /api/recap?u=<github login>
-// The story: GitHub's numbers, plus the words for the nine cards written by Claude through Netlify AI Gateway.
+// The story: GitHub's numbers, plus the words for the twelve cards written by Claude through Netlify AI Gateway.
 // Rule: every number on a card comes from GitHub; the model only writes words, and may only pick a repo,
 // library or commit message that is in the data. Anything it returns is checked and clipped before use.
 import type { Config, Context } from "@netlify/functions"
@@ -11,29 +11,33 @@ const MODEL = "claude-sonnet-5-5"   // listed on AI Gateway's live providers end
 const LIMITS = {
   numberLine: 40, rhythmLine: 60, workLine: 90, countLine: 50, theme: 24, themeLine: 70,
   standoutLine: 90, languagesLine: 60, quoteWhy: 60, takeaway: 110, closeLine: 60,
+  weekdayLine: 60, constantLine: 70, mainLanguageLine: 70,
 } as const
 
 const TOOL = {
   name: "write_cards",
-  description: "Write the words for a nine-card year-in-review. Short, plain, warm, second person. No numbers that are not given. No emoji. No hashtags. No exclamation marks.",
+  description: "Write the words for a twelve-card year-in-review (four per chapter). Short, plain, warm, second person. No numbers that are not given. No emoji. No hashtags. No exclamation marks.",
   input_schema: {
     type: "object" as const,
     properties: {
       numberLine: { type: "string", description: `Card 1, under the big commit count. Lowercase, continuing the sentence "255 commits …", e.g. "across ten days of work." Never repeat the word commits. Max ${LIMITS.numberLine} chars.` },
       rhythmLine: { type: "string", description: `Card 2, under the busiest day. The card already says "Your busiest day", the date and "N contributions in a single day." One short sentence on their rhythm over the year (streak, when they worked); never repeat the date or that count. Max ${LIMITS.rhythmLine}.` },
+      weekdayLine: { type: "string", description: `Card 3, under "Your go-to day", the weekday (plural, e.g. "Tuesdays.") and "N contributions on Tuesdays." One short line on what that says about how they work; never repeat the day or the count. Max ${LIMITS.weekdayLine}.` },
       workLine: { type: "string", description: `Card 3, under "Your main project" and the repo name. What it is, in their README's spirit, as one line. Max ${LIMITS.workLine}.` },
       countLine: { type: "string", description: `Card 4, under the big count and its unit ("repos starred." or "libraries your code was built on."). Don't repeat the unit; add something new. Max ${LIMITS.countLine}.` },
       theme: { type: "string", description: `Card 5, completes "Most of them were about …": 1-3 lowercase words, e.g. "motion" or "data tools". Max ${LIMITS.theme}.` },
       themeLine: { type: "string", description: `Card 5, one line about that theme. Max ${LIMITS.themeLine}.` },
       standoutName: { type: "string", description: "Card 6: exactly one name copied from the read list given (a starred repo or a library)." },
       standoutLine: { type: "string", description: `Card 6, under "The standout" and its name: why it stands out for them. Don't start with "The one". Max ${LIMITS.standoutLine}.` },
+      constantLine: { type: "string", description: `Card 4 of Read. With libraries: under "Your constant", the library used in the most of their projects and "In N of your M projects.". With stars: under "The crowd favourite", the most-starred repo they starred and its star count. One line on it; never repeat the name or numbers. Max ${LIMITS.constantLine}.` },
       languagesLine: { type: "string", description: `Card 7, under the count and "new languages." (or "languages."). Never repeat the words new or languages; e.g. "Firsts for you this year." Max ${LIMITS.languagesLine}.` },
+      mainLanguageLine: { type: "string", description: `Learned, card 2: under "What you wrote most", the language name and a bar of language shares. One line on it; never repeat the name or percentages. Max ${LIMITS.mainLanguageLine}.` },
       quote: { type: "string", description: "Card 8: one of their commit messages, copied exactly from the list given, that best sums up their year." },
       quoteWhy: { type: "string", description: `Card 8, under "From your commits" and the quote: a short line on why it sums up the year. Max ${LIMITS.quoteWhy}.` },
       takeaway: { type: "string", description: `Card 9: one sentence on what the year taught them. Max ${LIMITS.takeaway}.` },
       closeLine: { type: "string", description: `Closing card, under "That was your 2026." Max ${LIMITS.closeLine}.` },
     },
-    required: ["numberLine", "rhythmLine", "workLine", "countLine", "theme", "themeLine", "standoutName", "standoutLine", "languagesLine", "quote", "quoteWhy", "takeaway", "closeLine"],
+    required: ["numberLine", "rhythmLine", "workLine", "countLine", "theme", "themeLine", "standoutName", "standoutLine", "languagesLine", "quote", "weekdayLine", "constantLine", "mainLanguageLine", "quoteWhy", "takeaway", "closeLine"],
   },
 }
 
@@ -59,6 +63,16 @@ function facts(d: any) {
     readSource: r.source, readCount: r.source === "stars" ? r.count : r.libraries.length, readItems: readItems.slice(0, 30),
     newLanguages: newLangs, allLanguages: l.languages.map((x: any) => x.name),
     commitMessages: [...new Set(l.commits.map((c: any) => c.message))].slice(0, 60) as string[],
+    // go-to weekday: GitHub's calendar is Sunday-first; shown Monday-first
+    byWeekday: [1, 2, 3, 4, 5, 6, 0].map(i => s.byWeekday[i] ?? 0),
+    // Read card 4: the library in the most projects, or the most-starred repo they starred
+    constant: r.source === "stars"
+      ? (() => { const t = [...r.stars].sort((a: any, b: any) => b.stars - a.stars)[0]; return t ? { mode: "stars", name: t.name.split("/").pop(), full: t.name, stars: t.stars } : null })()
+      : (() => { const t = [...r.libraries].sort((a: any, b: any) => b.repos.length - a.repos.length || Number(a.dev) - Number(b.dev))[0];
+          const of = new Set(r.libraries.flatMap((x: any) => x.repos)).size; return t ? { mode: "libraries", name: t.name, repos: t.repos.length, of } : null })(),
+    // Learned card 2: language shares by bytes in this year's repos
+    languageShares: (() => { const tot = l.languages.reduce((a: number, x: any) => a + x.bytes, 0) || 1
+      return l.languages.slice(0, 5).map((x: any) => ({ name: x.name, pct: Math.round(x.bytes / tot * 1000) / 10 })) })(),
   }
 }
 
@@ -73,6 +87,9 @@ function fallbackWords(f: ReturnType<typeof facts>) {
     languagesLine: f.newLanguages.length ? "Firsts for you this year." : "What your code was written in.",
     quote: f.commitMessages[0] ?? "", quoteWhy: "",
     takeaway: "You kept shipping.", closeLine: "See you next year.",
+    weekdayLine: "The day you most often sat down to build.",
+    constantLine: f.constant?.mode === "stars" ? "A lot of people agree with you." : "The one you kept coming back to.",
+    mainLanguageLine: "The language most of your code was written in.",
   }
 }
 
@@ -84,7 +101,8 @@ async function writeWords(d: any, f: ReturnType<typeof facts>) {
       busiestDay: { date: fmtDay(f.busiestDay.date), count: f.busiestDay.count }, contributionsByMonth: f.byMonth,
       mainRepo: f.topRepo, newRepos: d.shipped.newRepos, pullRequests: d.shipped.pullRequestsList.slice(0, 12) },
     read: { source: f.readSource, count: f.readCount, items: f.readItems },
-    learned: { newLanguages: f.newLanguages, languages: f.allLanguages, commitMessages: f.commitMessages },
+    learned: { newLanguages: f.newLanguages, languages: f.allLanguages, languageShares: f.languageShares, commitMessages: f.commitMessages },
+    weekday: { contributionsMonToSun: f.byWeekday }, constant: f.constant,
     readmes: d.readmes,
   }
   const msg = await anthropic.messages.create({
@@ -129,15 +147,18 @@ export default async (req: Request, _context: Context) => {
     shipped: [
       { kind: "number", value: f.commits, unit: f.commits === 1 ? "commit" : "commits", line: L("numberLine") },
       { kind: "rhythm", day: fmtDay(f.busiestDay.date), count: f.busiestDay.count, byMonth: f.byMonth, streak: f.streak, line: L("rhythmLine") },
+      { kind: "weekday", byWeekday: f.byWeekday, line: L("weekdayLine") },
       { kind: "work", name: f.topRepo?.name ?? "", line: L("workLine") },
     ],
     read: [
       { kind: "count", value: f.readCount, source: f.readSource, line: L("countLine") },
       { kind: "theme", theme: L("theme"), names: names.slice(0, 14), line: L("themeLine") },
       { kind: "standout", name: standout, about: clipTo(standoutItem?.about, 120), line: L("standoutLine") },
+      { kind: "constant", ...(f.constant ?? { mode: "libraries", name: "", repos: 0, of: 0 }), line: L("constantLine") },
     ],
     learned: [
       { kind: "languages", value: f.newLanguages.length || f.allLanguages.length, names: (f.newLanguages.length ? f.newLanguages : f.allLanguages).slice(0, 8), isNew: f.newLanguages.length > 0, line: L("languagesLine") },
+      { kind: "mainlang", shares: f.languageShares, line: L("mainLanguageLine") },
       { kind: "quote", text: clipTo(quote, 120), line: L("quoteWhy") },
       { kind: "takeaway", line: L("takeaway") },
     ],

@@ -140,6 +140,34 @@ canvas.full{position:absolute;inset:0;width:100%;height:100%;display:block}
 .slide{position:absolute;inset:0;padding:0 28px;display:none;flex-direction:column;justify-content:center;will-change:transform,clip-path}
 .slide.on{display:flex}
 .slide .eyebrow{font:500 11px/1 'Geist Mono',monospace;letter-spacing:.14em;text-transform:uppercase;color:#8a8a8a;margin-bottom:18px}
+/* card labels as chips (Clubhouse recap pill, Fitbit tinted status pills, BeReal icon chips): tinted in the chapter colour, an icon to scan by, sentence case */
+.slide .tag{align-self:flex-start;display:inline-flex;align-items:center;gap:7px;height:30px;padding:0 13px 0 10px;margin-bottom:18px;border-radius:15px;
+  background:color-mix(in srgb,var(--peak) 17%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--peak) 42%,transparent),0 0 22px color-mix(in srgb,var(--peak) 16%,transparent);
+  color:color-mix(in srgb,var(--peak) 62%,#fff);font:500 14px/1 Geist,sans-serif;letter-spacing:-.005em;white-space:nowrap;
+  opacity:0;transform:scale(.72) translateY(4px);transform-origin:left center;transition:opacity .25s ease,transform .7s cubic-bezier(.34,1.56,.64,1)}
+.slide .tag.in{opacity:1;transform:none}
+.slide .tag svg{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+/* go-to day: one dot per weekday, sized by how much happened that day */
+.wk{display:flex;justify-content:space-between;align-items:center;height:96px;margin:4px 0 6px;max-width:334px}
+.wk i{display:flex;align-items:center;justify-content:center;width:42px;height:96px}
+.wk i b{display:block;border-radius:50%;background:rgba(255,255,255,.12);transform:scale(0);transition:transform .8s cubic-bezier(.34,1.56,.64,1)}
+.wk i.peak b{background:var(--peak);box-shadow:0 0 26px var(--peak)}
+.wk.in i b{transform:none}
+.wkl{display:flex;justify-content:space-between;max-width:334px;margin-bottom:26px;font:500 10px/1 'Geist Mono',monospace;color:#6a6a6a}
+.wkl span{width:42px;text-align:center}
+.wkl span.peak{color:#f5f5f5}
+/* constant: one square per project, filled where the library is used */
+.proj{display:flex;flex-wrap:wrap;gap:6px;margin:2px 0 22px;max-width:334px}
+.proj i{width:22px;height:22px;border-radius:6px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.18);opacity:0;transform:scale(.6);transition:opacity .3s,transform .6s cubic-bezier(.34,1.56,.64,1)}
+.proj i.on{background:var(--peak);box-shadow:0 0 16px color-mix(in srgb,var(--peak) 50%,transparent)}
+.proj.in i{opacity:1;transform:none}
+/* what you wrote most: one bar split by language, with a legend */
+.stack{display:flex;height:14px;border-radius:7px;overflow:hidden;max-width:334px;margin:22px 0 14px;background:rgba(255,255,255,.06)}
+.stack i{height:100%;width:0;transition:width 1s cubic-bezier(.22,1,.36,1)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;max-width:334px;margin-bottom:20px;font:500 13px/1.2 Geist,sans-serif;color:#bdbdbd}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend span i{width:8px;height:8px;border-radius:50%}
+.legend span em{font-style:normal;color:#7a7a7a}
 .slide h2{font:600 64px/1.02 var(--display);letter-spacing:-.045em;color:#f5f5f5}
 .slide h2 em{font-style:normal;color:#8a8a8a}
 .slide .sub{margin-top:22px;font:400 19px/1.35 Geist,sans-serif;color:#b9b9b9;max-width:320px}
@@ -149,7 +177,8 @@ canvas.full{position:absolute;inset:0;width:100%;height:100%;display:block}
 .slide .fit{white-space:nowrap;display:block}
 .ink{background-image:var(--ink);background-size:300% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;animation:ink 6s linear infinite;padding-bottom:.08em}
 @keyframes ink{from{background-position:0% 0}to{background-position:-300% 0}}
-.slide .chap{position:absolute;left:28px;top:84px;font:500 11px/1 'Geist Mono',monospace;letter-spacing:.14em;text-transform:uppercase;color:#8a8a8a}
+.slide .chap{position:absolute;left:28px;top:80px;display:inline-flex;align-items:center;gap:7px;height:24px;padding:0 10px;border-radius:12px;background:rgba(255,255,255,.06);box-shadow:inset 0 0 0 1px rgba(255,255,255,.1);font:500 12px/1 Geist,sans-serif;color:#bdbdbd}
+.slide .chap::before{content:'';width:7px;height:7px;border-radius:50%;background:var(--peak);box-shadow:0 0 8px var(--peak)}
 .slide .hint{position:absolute;left:0;right:0;bottom:58px;text-align:center;font:500 13px/1 Geist;color:#6f6f6f}
 .slide.close .again{position:absolute;left:28px;right:28px;bottom:58px}
 .slide.close .vx-holder{position:absolute;left:28px;right:28px;bottom:58px;width:auto!important}
@@ -756,11 +785,14 @@ const peakOf=color=>BAND_PALETTES[color][3];
 const SAMPLE={sample:true,ai:false,user:{login:'unlikejames'},year:2026,cards:{
   shipped:[{kind:'number',value:255,unit:'commits',line:'across ten days of work.'},
     {kind:'rhythm',day:'2 December',count:78,byMonth:[0,0,0,0,0,0,0,0,0,2,101,164],streak:4,line:'You found your rhythm late, then ran with it.'},
+    {kind:'weekday',byWeekday:[31,40,112,30,22,12,20],line:'Midweek was when things came together.'},   // illustrative split
     {kind:'work',name:'draw-motion',line:'Flash-style animation, reborn in the browser.'}],
   read:[{kind:'count',value:9,source:'libraries',line:'Other people’s work, holding yours up.'},
     {kind:'theme',theme:'motion',names:['react','distortion-waves','voice-glow','zustand','mp4-muxer','gifenc','figma-squircle','react-dom','@fontsource-variable/inter'],line:'Almost everything you reached for moves.'},
-    {kind:'standout',name:'distortion-waves',about:'Distortion wave transitions.',line:'It gave your screens their movement.'}],
+    {kind:'standout',name:'distortion-waves',about:'Distortion wave transitions.',line:'It gave your screens their movement.'},
+    {kind:'constant',mode:'libraries',name:'react',repos:1,of:1,line:'Everything else was built on top of it.'}],
   learned:[{kind:'languages',value:5,names:['TypeScript','CSS','HTML','JavaScript','Shell'],isNew:true,line:'Firsts for you this year.'},
+    {kind:'mainlang',shares:[{name:'TypeScript',pct:71},{name:'CSS',pct:17},{name:'HTML',pct:8},{name:'JavaScript',pct:3},{name:'Shell',pct:1}],line:'Types kept the moving parts honest.'},   // illustrative shares
     {kind:'quote',text:'Add orb loader',line:'Where it started.'},
     {kind:'takeaway',line:'You learned to ship in small steps, and to keep going.'}],
   close:{line:'See you in 2027.'}}};
@@ -779,31 +811,61 @@ function opener(chap){const c=CHAPTERS[chap],el=document.createElement('section'
   el.style.setProperty('--solid',BAND_PALETTES[c.color][3]);
   el.innerHTML=`<div class="op-ico"></div><p class="op-k">Chapter ${c.n}</p><h3 class="op-t" aria-label="${c.name}."><canvas></canvas></h3><p class="op-sub fade">${c.sub}</p>`;
   return el}
+const ICON={
+  bolt:'<path d="M13 3L5 13.5h6L10 21l8-10.5h-6z"/>',
+  week:'<rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4M9 15l2 2 4-4"/>',
+  folder:'<path d="M3.5 7.5a2 2 0 0 1 2-2h4l2 2.5h7a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/>',
+  sparkle:'<path d="M12 3.5l1.9 5.1 5.1 1.9-5.1 1.9L12 17.5l-1.9-5.1L5 10.5l5.1-1.9z"/>',
+  star:'<path d="M12 3.8l2.5 5.2 5.6.7-4.1 3.9 1 5.6L12 16.5l-5 2.7 1-5.6-4.1-3.9 5.6-.7z"/>',
+  layers:'<path d="M12 4l8.5 4.5L12 13 3.5 8.5z"/><path d="M3.5 12.5L12 17l8.5-4.5M3.5 16.5L12 21l8.5-4.5"/>',
+  people:'<circle cx="9" cy="9" r="3"/><path d="M3.5 19c.6-3 2.8-4.5 5.5-4.5s4.9 1.5 5.5 4.5"/><circle cx="17" cy="9.5" r="2.4"/><path d="M15.5 14.7c2.3-.2 4.3 1.1 5 3.8"/>',
+  code:'<path d="M8.5 7.5L4 12l4.5 4.5M15.5 7.5L20 12l-4.5 4.5"/>',
+  commit:'<circle cx="12" cy="12" r="3.5"/><path d="M3 12h5.5M15.5 12H21"/>',
+  bulb:'<path d="M9 18h6M10 21h4"/><path d="M12 3.5a6 6 0 0 0-3.6 10.8c.7.6 1.1 1.4 1.1 2.2h5c0-.8.4-1.6 1.1-2.2A6 6 0 0 0 12 3.5z"/>'
+};
+const tag=(icon,text)=>`<p class="tag"><svg viewBox="0 0 24 24" aria-hidden="true">${ICON[icon]}</svg>${esc(text)}</p>`;
+const WEEKDAYS=['Mondays','Tuesdays','Wednesdays','Thursdays','Fridays','Saturdays','Sundays'];
 function buildCards(d){
-  cardsEl.innerHTML='';const C=d.cards,out=[];
+  cardsEl.innerHTML='';const C=d.cards,K=(list,kind)=>list.find(x=>x.kind===kind);
+  const fmt=v=>esc(Number(v).toLocaleString('en-GB'));
   // Shipped
-  const [n,r,w]=C.shipped;
-  out.push(card(0,0,`<div class="hero num" data-num="${esc(n.value.toLocaleString('en-GB'))}"><canvas></canvas></div><div class="unit fade">${esc(n.unit)}</div><p class="sub fade">${esc(n.line)}</p><p class="hint fade">Tap to continue</p>`));
+  const n=K(C.shipped,'number'),r=K(C.shipped,'rhythm'),wd=K(C.shipped,'weekday'),w=K(C.shipped,'work');
+  const shipped=[card(0,0,`<div class="hero num" data-num="${fmt(n.value)}"><canvas></canvas></div><div class="unit fade">${esc(n.unit)}</div><p class="sub fade">${esc(n.line)}</p><p class="hint fade">Tap to continue</p>`)];
   const max=Math.max(1,...r.byMonth),peak=r.byMonth.indexOf(Math.max(...r.byMonth));
-  out.push(card(0,1,`<div class="bars">${r.byMonth.map((v,i)=>`<span data-h="${Math.max(2,Math.round(v/max*100))}"${i===peak&&v>0?' class="peak"':''}></span>`).join('')}</div>
+  shipped.push(card(0,1,`<div class="bars">${r.byMonth.map((v,i)=>`<span data-h="${Math.max(2,Math.round(v/max*100))}"${i===peak&&v>0?' class="peak"':''}></span>`).join('')}</div>
     <div class="months">${[...MONTH_INITIALS].map(m=>`<span>${m}</span>`).join('')}</div>
-    <p class="eyebrow fade">Your busiest day</p><div class="big ink" data-type="${esc(r.day)}."></div><p class="sub fade"><b style="color:#f5f5f5;font-weight:500">${esc(r.count.toLocaleString('en-GB'))} ${r.count===1?'contribution':'contributions'} in a single day.</b> ${esc(r.line)}</p>`));
-  out.push(card(0,2,`<p class="eyebrow fade">Your main project</p><div class="big ink fit" data-type="${esc(w.name)}"></div><p class="sub fade">${esc(w.line)}</p>`));
+    ${tag('bolt','Your busiest day')}<div class="big ink" data-type="${esc(r.day)}."></div><p class="sub fade"><b style="color:#f5f5f5;font-weight:500">${fmt(r.count)} ${r.count===1?'contribution':'contributions'} in a single day.</b> ${esc(r.line)}</p>`));
+  if(wd&&wd.byWeekday&&Math.max(...wd.byWeekday)>0){const m=Math.max(...wd.byWeekday),pk=wd.byWeekday.indexOf(m);
+    shipped.push(card(0,2,`${tag('week','Your go-to day')}<div class="wk">${wd.byWeekday.map((v,i)=>`<i${i===pk?' class="peak"':''}><b style="width:${Math.round(8+34*Math.sqrt(v/m))}px;height:${Math.round(8+34*Math.sqrt(v/m))}px"></b></i>`).join('')}</div>
+      <div class="wkl">${'MTWTFSS'.split('').map((x,i)=>`<span${i===pk?' class="peak"':''}>${x}</span>`).join('')}</div>
+      <div class="big ink fit" data-type="${WEEKDAYS[pk]}."></div><p class="sub fade"><b style="color:#f5f5f5;font-weight:500">${fmt(m)} ${m===1?'contribution':'contributions'} on ${WEEKDAYS[pk]}.</b> ${esc(wd.line)}</p>`))}
+  shipped.push(card(0,3,`${tag('folder','Your main project')}<div class="big ink fit" data-type="${esc(w.name)}"></div><p class="sub fade">${esc(w.line)}</p>`));
   // Read
-  const [k,t,o]=C.read;
-  out.push(card(1,0,`<div class="hero num" data-num="${esc(k.value.toLocaleString('en-GB'))}"><canvas></canvas></div><div class="unit fade">${k.source==='stars'?(k.value===1?'repo starred.':'repos starred.'):(k.value===1?'library your code was built on.':'libraries your code was built on.')}</div><p class="sub fade">${esc(k.line)}</p>`));
+  const k=K(C.read,'count'),t=K(C.read,'theme'),o=K(C.read,'standout'),cn=K(C.read,'constant');
+  const read=[card(1,0,`<div class="hero num" data-num="${fmt(k.value)}"><canvas></canvas></div><div class="unit fade">${k.source==='stars'?(k.value===1?'repo starred.':'repos starred.'):(k.value===1?'library your code was built on.':'libraries your code was built on.')}</div><p class="sub fade">${esc(k.line)}</p>`)];
   const row=list=>esc((list.concat(list)).join('  ·  '));
   const names=t.names.length?t.names:['…'];
-  out.push(card(1,1,`<div class="drift"><div>${row(names)}</div><div>${row(names.slice().reverse())}</div><div>${row(names.slice(2).concat(names.slice(0,2)))}</div></div>
-    <p class="eyebrow fade">${t.theme?'Most of them were about':'Among them'}</p><div class="big ink fit" data-type="${esc(t.theme||names[0])}${t.theme?'.':''}"></div><p class="sub fade">${esc(t.line)}</p>`));
-  out.push(card(1,2,`<p class="eyebrow fade">The standout</p><div class="big ink fit" data-type="${esc(o.name)}"></div>${o.about?`<p class="sub fade" style="font-size:15px;color:#8a8a8a">${esc(o.about)}</p>`:''}<p class="sub fade">${esc(o.line)}</p>`));
+  read.push(card(1,1,`<div class="drift"><div>${row(names)}</div><div>${row(names.slice().reverse())}</div><div>${row(names.slice(2).concat(names.slice(0,2)))}</div></div>
+    ${tag('sparkle',t.theme?'Most of them were about':'Among them')}<div class="big ink fit" data-type="${esc(t.theme||names[0])}${t.theme?'.':''}"></div><p class="sub fade">${esc(t.line)}</p>`));
+  read.push(card(1,2,`${tag('star','The standout')}<div class="big ink fit" data-type="${esc(o.name)}"></div>${o.about?`<p class="sub fade" style="font-size:15px;color:#8a8a8a">${esc(o.about)}</p>`:''}<p class="sub fade">${esc(o.line)}</p>`));
+  if(cn&&cn.name){
+    if(cn.mode==='stars')read.push(card(1,3,`${tag('people','The crowd favourite')}<div class="big ink fit" data-type="${esc(cn.name)}"></div><p class="sub fade"><b style="color:#f5f5f5;font-weight:500">${fmt(cn.stars)} ${cn.stars===1?'star':'stars'}.</b> ${esc(cn.line)}</p>`));
+    else{const of=Math.max(1,cn.of||1),used=Math.min(of,cn.repos||1),one=of===1;
+      read.push(card(1,3,`${tag('layers',one?'Your foundation':'Your constant')}<div class="big ink fit" data-type="${esc(cn.name)}"></div>
+        ${one?'':`<div class="proj">${Array.from({length:Math.min(of,12)},(_,i)=>`<i${i<used?' class="on"':''}></i>`).join('')}</div>`}
+        <p class="sub fade"><b style="color:#f5f5f5;font-weight:500">${one?'Under your main project.':used===of?`In all ${of} of your projects.`:`In ${used} of your ${of} projects.`}</b> ${esc(cn.line)}</p>`))}}
   // Learned
-  const [l,q,tk]=C.learned;
-  out.push(card(2,0,`<div class="hero num" data-num="${l.value}"><canvas></canvas></div><div class="unit fade">${l.isNew?(l.value===1?'new language.':'new languages.'):(l.value===1?'language.':'languages.')}</div>
-    <div class="chips">${l.names.map(x=>`<span>${esc(x)}</span>`).join('')}</div><p class="sub fade">${esc(l.line)}</p>`));
-  out.push(card(2,1,`<p class="eyebrow fade">From your commits</p><div class="quote"><span class="qm">“</span><span data-type="${esc(q.text)}"></span><span class="qm">”</span></div><p class="sub fade">${esc(q.line)}</p>`));
-  out.push(card(2,2,`<p class="eyebrow fade">What 2026 taught you</p><div class="take" data-type="${esc(tk.line)}"></div>`));
-  out.splice(6,0,opener(2));out.splice(3,0,opener(1));out.unshift(opener(0));   // a reveal page before each chapter
+  const l=K(C.learned,'languages'),ml=K(C.learned,'mainlang'),q=K(C.learned,'quote'),tk=K(C.learned,'takeaway');
+  const learned=[card(2,0,`<div class="hero num" data-num="${l.value}"><canvas></canvas></div><div class="unit fade">${l.isNew?(l.value===1?'new language.':'new languages.'):(l.value===1?'language.':'languages.')}</div>
+    <div class="chips">${l.names.map(x=>`<span>${esc(x)}</span>`).join('')}</div><p class="sub fade">${esc(l.line)}</p>`)];
+  if(ml&&ml.shares&&ml.shares.length){const P=BAND_PALETTES[CHAPTERS[2].color],cols=[P[3],P[5],P[1],P[6],P[2]],tot=ml.shares.reduce((a,x)=>a+x.pct,0)||1;
+    learned.push(card(2,1,`${tag('code','What you wrote most')}<div class="big ink fit" data-type="${esc(ml.shares[0].name)}."></div>
+      <div class="stack">${ml.shares.map((x,i)=>`<i data-w="${(x.pct/tot*100).toFixed(1)}" style="background:${cols[i%5]}"></i>`).join('')}</div>
+      <div class="legend fade">${ml.shares.map((x,i)=>`<span><i style="background:${cols[i%5]}"></i>${esc(x.name)} <em>${x.pct<1?'<1':Math.round(x.pct)}%</em></span>`).join('')}</div>
+      <p class="sub fade">${esc(ml.line)}</p>`))}
+  learned.push(card(2,2,`${tag('commit','From your commits')}<div class="quote"><span class="qm">“</span><span data-type="${esc(q.text)}"></span><span class="qm">”</span></div><p class="sub fade">${esc(q.line)}</p>`));
+  learned.push(card(2,3,`${tag('bulb','What 2026 taught you')}<div class="take" data-type="${esc(tk.line)}"></div>`));
+  const out=[opener(0),...shipped,opener(1),...read,opener(2),...learned];   // a reveal page before each chapter
   out.forEach(el=>cardsEl.appendChild(el));
   closeCard.style.setProperty('--ink',inkOf(CLOSE_COLOR));closeCard.style.setProperty('--peak',peakOf(CLOSE_COLOR));
   document.getElementById('closeLine').textContent=C.close.line||'';
@@ -832,7 +894,8 @@ function land(el){
   el.querySelectorAll('[data-num]').forEach(n=>{   // the chapter-title effect on the rounded digits: they rise in, then stay liquid
     if(!n._tilt)n._tilt=tiltTitle(n.querySelector('canvas'),n.dataset.num,{family:'Puff',weight:400,size:150,track:0,top:56,h:280});
     n._tilt.play(1500)});
-  el.querySelectorAll('[data-type]').forEach(n=>n.textContent='');el.querySelectorAll('.fade,.chips span').forEach(n=>n.classList.remove('in'));
+  el.querySelectorAll('[data-type]').forEach(n=>n.textContent='');el.querySelectorAll('.fade,.chips span,.tag,.wk,.proj').forEach(n=>n.classList.remove('in'));el.querySelectorAll('.stack i').forEach(s=>s.style.width='0');
+  el.querySelectorAll('.tag').forEach(n=>at(()=>n.classList.add('in'),60));   // the label pops in first, so the eye lands on it
   el.querySelectorAll('.bars span').forEach(b=>b.style.height='2%');
   let t=120+Math.max(0,...[...el.querySelectorAll('[data-num]')].map(()=>900));
   el.querySelectorAll('[data-type]').forEach(n=>{const txt=n.dataset.type,digits=/^[\d,.]+$/.test(txt),step=digits?95:txt.length>40?22:38;
@@ -841,6 +904,8 @@ function land(el){
     [...txt].forEach((_,i)=>{t+=step;at(()=>{n.textContent=txt.slice(0,i+1);if(i<txt.length-1)n.appendChild(cur)},t)});
     t+=60});
   el.querySelectorAll('.bars span').forEach((b,i)=>at(()=>b.style.height=b.dataset.h+'%',120+i*40));
+  el.querySelectorAll('.wk,.proj').forEach(n=>at(()=>n.classList.add('in'),220));
+  el.querySelectorAll('.stack i').forEach((s,i)=>at(()=>s.style.width=s.dataset.w+'%',260+i*90));
   el.querySelectorAll('.fade').forEach((n,i)=>at(()=>n.classList.add('in'),t+120+i*140));
   el.querySelectorAll('.chips span').forEach((n,i)=>at(()=>n.classList.add('in'),t+60+i*110));
 }
