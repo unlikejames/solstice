@@ -109,13 +109,13 @@ canvas.full{position:absolute;inset:0;width:100%;height:100%;display:block}
 .cv-ch{position:absolute;left:28px;right:28px;bottom:178px;border-top:1px solid rgba(255,255,255,.08)}
 .cv-ch div{display:flex;justify-content:space-between;align-items:baseline;padding:12px 0;border-bottom:1px solid rgba(255,255,255,.08);font:400 22px/1 'Instrument Serif',serif;color:#f5f5f5}
 .cv-ch span{font:500 11px/1 'Geist Mono',monospace;letter-spacing:.12em;color:#9a9a9a}
-.cv-foot{position:absolute;left:28px;right:28px;bottom:58px;display:flex;justify-content:space-between;align-items:center}
+.cv-foot{position:absolute;left:26px;right:26px;bottom:58px;display:flex;justify-content:center;align-items:center}
+.cv-foot .begin{width:100%}
 .chip{display:flex;align-items:center;gap:8px;font:500 13px/1 Geist;color:#9a9a9a}
 .chip .av{width:28px;height:28px;border-radius:50%;overflow:hidden;background:linear-gradient(135deg,var(--g-bright),var(--g-violet));border:1px solid rgba(255,255,255,.12)}
 .chip .av img{display:block;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .3s}.chip .av img.ok{opacity:1}
 /* Username screen: one field, one button, Apple-quiet */
-#ask{z-index:40;background:var(--dark);transition:opacity .45s ease,transform .45s cubic-bezier(.22,1,.36,1)}
-#ask.out{opacity:0;transform:scale(1.04);pointer-events:none}
+#ask{background:var(--dark)}
 .ask-in{position:absolute;left:26px;right:26px;top:118px;display:flex;flex-direction:column}
 .ask-orb{width:64px;height:64px;margin-bottom:30px}
 .ask-title{font:400 44px/1 'Instrument Serif',serif;letter-spacing:-.01em;color:#f5f5f5}
@@ -148,6 +148,19 @@ canvas.full{position:absolute;inset:0;width:100%;height:100%;display:block}
 </head>
 <body>
 <div class="stage" id="stage">
+  <div class="view" id="loader">
+    <canvas class="full" id="spiral" data-dw-live></canvas>
+    <div class="ld-top" id="ldtop"></div>
+    <div class="orb" id="orb"><div id="ring"></div></div>
+    <div class="think" id="think"></div>
+  </div>
+  <div class="view" id="cover"><div class="view" id="coverIn">
+    <canvas class="full" id="dance"></canvas>
+    
+    <div class="cv-top"><div class="brand"><span class="mark" id="mark"></span>Solstice</div><span>2026</span></div>
+    <h1 class="cv-title">Your year,<br><span class="cal" id="cal" aria-hidden="true"><span class="cal-body"><span class="cal-face" id="calBase"><span class="cal-page"><span class="cal-m">JAN</span></span><span class="cal-shadow"></span></span><span class="cal-leaf" id="calLeaf"><span class="cal-sheet" id="calFrontSheet"><span class="cal-face" id="calFront"><span class="cal-page"><span class="cal-m">JAN</span></span></span><span class="cal-shade"></span></span><span class="cal-sheet cal-sheet-back" id="calBackSheet"><span class="cal-face cal-back"></span><span class="cal-shade"></span></span></span><span class="cal-ring l"></span><span class="cal-ring r"></span></span></span><em id="typed" aria-label="in three"></em><span class="caret" id="caret" aria-hidden="true"></span><br><span id="typed2" aria-label="chapters.">&#8203;</span></h1>
+    <div class="cv-foot"><button class="begin" id="begin">Begin</button></div>
+  </div>
   <div class="view" id="ask">
     <form class="ask-in" id="askForm" novalidate autocomplete="off">
       <div class="ask-orb" id="askOrb"></div>
@@ -160,19 +173,7 @@ canvas.full{position:absolute;inset:0;width:100%;height:100%;display:block}
       <p class="ask-fine">Uses your public GitHub activity only.</p>
     </form>
   </div>
-  <div class="view" id="loader">
-    <canvas class="full" id="spiral" data-dw-live></canvas>
-    <div class="ld-top" id="ldtop"></div>
-    <div class="orb" id="orb"><div id="ring"></div></div>
-    <div class="think" id="think"></div>
   </div>
-  <div class="view" id="cover"><div class="view" id="coverIn">
-    <canvas class="full" id="dance"></canvas>
-    
-    <div class="cv-top"><div class="brand"><span class="mark" id="mark"></span>Solstice</div><span>2026</span></div>
-    <h1 class="cv-title">Your year,<br><span class="cal" id="cal" aria-hidden="true"><span class="cal-body"><span class="cal-face" id="calBase"><span class="cal-page"><span class="cal-m">JAN</span></span><span class="cal-shadow"></span></span><span class="cal-leaf" id="calLeaf"><span class="cal-sheet" id="calFrontSheet"><span class="cal-face" id="calFront"><span class="cal-page"><span class="cal-m">JAN</span></span></span><span class="cal-shade"></span></span><span class="cal-sheet cal-sheet-back" id="calBackSheet"><span class="cal-face cal-back"></span><span class="cal-shade"></span></span></span><span class="cal-ring l"></span><span class="cal-ring r"></span></span></span><em id="typed" aria-label="in three"></em><span class="caret" id="caret" aria-hidden="true"></span><br><span id="typed2" aria-label="chapters.">&#8203;</span></h1>
-    <div class="cv-foot"><div class="chip"><span class="av"><img id="avImg" alt="" width="28" height="28" crossorigin="anonymous" referrerpolicy="no-referrer"></span><span id="handle">@unlikejames</span></div><button class="begin" id="begin">Begin</button></div>
-  </div></div>
   <div class="story" id="story" hidden><div id="storyIn">
     <section class="slide" data-i="0"><p class="eyebrow">Chapter one</p><h2>Shipped.</h2><p class="hint">Tap to continue</p></section>
     <section class="slide" data-i="1"><p class="eyebrow">Chapter two</p><h2>Read.</h2><p class="hint">Tap to continue</p></section>
@@ -475,8 +476,10 @@ const WORDS=['Reading commits…','Reading your stars…','Finding lessons…'],
    Distortion waves (libraries.dev), defaults; palette = measured Grainient colours
    ===================================================================== */
 const A=document.getElementById('loader'),B=document.getElementById('cover'),Bin=document.getElementById('coverIn'),begin=document.getElementById('begin');
-const w1=new V.WaveController(stage,A,B);const o1=x=>Object.assign({type:'center',palette:PAL},x);w1.update(o1({revealed:false}));
-const w2=new V.WaveController(B,Bin,null);const o2=x=>Object.assign({type:'vertical',palette:PAL},x);w2.update(o2({}));
+// Order: Begin screen -> (vertical wave from Begin) username -> (centre wave from Continue) orb loader -> spiral -> results
+const w1=new V.WaveController(stage,B,A);const o1=x=>Object.assign({type:'center',palette:PAL},x);w1.update(o1({revealed:false}));
+const askView=document.getElementById('ask');
+const w2=new V.WaveController(B,Bin,askView);const o2=x=>Object.assign({type:'vertical',palette:PAL},x);w2.update(o2({revealed:false}));
 const centre={x:155,y:382,w:80,h:80};
 
 let timers=[],scrubRaf=0;
@@ -520,15 +523,14 @@ function calLand(){const t0=performance.now();calBody.classList.add('shine');
   (function f(now){const t=Math.min(1,(now-t0)/1000*TS()/.8),e=riveElasticOut(t,1,.5);calBody.style.transform=`scale(${1+(1-e)*-.12})`;if(t<1)requestAnimationFrame(f)})(t0)}
 calSet(calBase,0);
 
-/* Account chip: the real GitHub profile picture for the signed-in handle (public avatar endpoint, served with CORS so
-   the distortion wave can picture it). Falls back to the gradient disc if it can't load. */
+/* The username typed on the username screen (the Begin screen no longer shows it). */
 let GH_USER='';
-function setUser(u){GH_USER=u;const im=document.getElementById('avImg');im.classList.remove('ok');im.onload=()=>im.classList.add('ok');im.onerror=()=>im.classList.remove('ok');
-  im.src=`https://avatars.githubusercontent.com/${encodeURIComponent(u)}?s=84`;document.getElementById('handle').textContent='@'+u}
-function toCover(){const src={source:centre};
-  if(slow)scrubRun(w1,x=>o1(Object.assign({},src,x)),V.duration(V.defaultStyle('center'))*1000,spiralStop);
-  else{w1.update(o1(Object.assign({revealed:true},src)));later(spiralStop,2500)}
-  typeIn('in three',1100);calFlip(500);}
+function setUser(u){GH_USER=u}
+function toResults(){goNext();later(spiralStop,2600)}   // the first band sweeps in the first chapter
+function startBegin(){typeIn('in three',700);calFlip(400)}
+function backToBegin(){                                    // instant, under whatever is covering it
+  timers.forEach(clearTimeout);timers=[];spiralStop();w1.update(o1({revealed:false}));w1.reset();w2.update(o2({revealed:false}));w2.reset();
+  askGo.disabled=!GH_NAME.test(askInput.value.trim().replace(/^@/,''));askGo.textContent='Continue';startBegin()}
 
 /* =====================================================================
    Username screen: checks the name against GitHub's public user lookup, then hands over to the orb
@@ -551,19 +553,19 @@ askForm.addEventListener('submit',async e=>{e.preventDefault();const u=askInput.
   askGo.textContent='Continue';
   if(!ok){askField.classList.add('bad');askGo.disabled=false;askInput.focus();return}
   try{localStorage.setItem('solstice:user',login)}catch(e){}
-  setUser(login);askInput.blur();askEl.classList.add('out');setTimeout(run,350);
+  setUser(login);askInput.blur();toLoader(askGo);
 });
-function showAsk(){const q=new URLSearchParams(location.search).get('u');
-  if(q&&GH_NAME.test(q)){setUser(q);askEl.classList.add('out');run();return}   // a shared link names the user already
-  askEl.classList.remove('out');setTimeout(()=>askInput.focus({preventScroll:true}),400)}
+function toLoader(from){w1.update(o1({revealed:true,source:from}));run()}
+function toAsk(){const q=new URLSearchParams(location.search).get('u');
+  if(q&&GH_NAME.test(q)){setUser(q);toLoader(begin);return}          // a shared link names the user already
+  w2.update(o2({revealed:true,source:begin}));setTimeout(()=>askInput.focus({preventScroll:true}),900)}
 function run(){
   timers.forEach(clearTimeout);timers=[];cancelAnimationFrame(scrubRaf);
-  w2.reset();w1.update(o1({revealed:false,scrub:null}));w1.reset();
   spiralStop();sx.clearRect(0,0,390,844);think.innerHTML='';document.getElementById('ldtop').style.opacity=1;
-  orbReset();typeReset();storyReset();
+  orbReset();storyReset();
   WORDS.forEach((w,i)=>later(()=>thinkSet(w),i*HOLD));
   later(()=>{thinkOut();document.getElementById('ldtop').style.opacity=0;
-    orbGrow(()=>{spiralStart();orbEl.style.transition=`opacity ${.35/TS()}s ease`;orbEl.style.opacity=0;later(toCover,3000)});
+    orbGrow(()=>{spiralStart();orbEl.style.transition=`opacity ${.35/TS()}s ease`;orbEl.style.opacity=0;later(toResults,3000)});
   },WORDS.length*HOLD);
 }
 
@@ -588,19 +590,19 @@ story.addEventListener('click',e=>{if(e.target.id==='again')return;goNext()});
 /* Replay: the same vertical distortion wave (libraries.dev) the Begin button used, pulled up from the Replay button */
 const storyIn=document.getElementById('storyIn'),againBtn=document.getElementById('again');
 const w3=new V.WaveController(story,storyIn,document.getElementById('storyOut'));
-const o3=x=>Object.assign({type:'vertical',palette:PAL,reducedMotion:'never',onFinish:()=>{if(!replaying)return;storyReset();calFlip(200);w3.update(o3({revealed:false}));w3.reset()}},x);w3.update(o3({revealed:false}));
+const o3=x=>Object.assign({type:'vertical',palette:PAL,reducedMotion:'never',onFinish:()=>{if(!replaying)return;typeReset();backToBegin();storyReset();w3.update(o3({revealed:false}));w3.reset()}},x);w3.update(o3({revealed:false}));
 againBtn.onclick=e=>{e.stopPropagation();if(replaying)return;replaying=true;w3.update(o3({revealed:true,source:againBtn}))};
 
-begin.onclick=()=>goNext();
+begin.onclick=toAsk;
 /* The start screen's striped band: keeps moving below the headline */
 cycleBands(document.getElementById('dance'),['green','blue','yellow','purple','red','silver','cyan'],TS);
-document.getElementById('replay').onclick=run;
+document.getElementById('replay').onclick=()=>{typeReset();backToBegin();storyReset()};
 const sb=document.getElementById('slowbtn');const setSlow=v=>{slow=v;sb.textContent='Slow: '+(v?'4×':'off')};
 sb.onclick=()=>{setSlow(!slow);run()};
 if(new URLSearchParams(location.search).has('slow'))setSlow(true);
 
 Promise.all(['400 80px "Instrument Serif"','600 80px Geist','500 10px "Geist Mono"'].map(f=>document.fonts.load(f))).catch(()=>{}).then(()=>{
-  CARDS=DEFS.map((d,i)=>{const base=baseArt(d,i);const cv=document.createElement('canvas');cv.width=CW;cv.height=CH;return{base,cv,ctx:cv.getContext('2d')}});showAsk()});
+  CARDS=DEFS.map((d,i)=>{const base=baseArt(d,i);const cv=document.createElement('canvas');cv.width=CW;cv.height=CH;return{base,cv,ctx:cv.getContext('2d')}});startBegin()});
 </script>
 </body>
 </html>
