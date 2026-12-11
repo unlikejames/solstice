@@ -169,6 +169,10 @@ canvas.full{position:absolute;inset:0;width:100%;height:100%;display:block}
 .slide.opener.go .op-k{opacity:1}
 .slide.opener.go .op-t .ch{transform:none}
 .slide.opener.go .op-line{width:64px}
+/* Big numbers: liquid metal (metal-fx MetalText, chromatic) */
+.hero.metal{font:800 150px/normal var(--display);display:block;margin:-22px 0 -30px -4px;letter-spacing:0}   /* the metal mask canvas inherits letter-spacing: 0 keeps mask and digits identical */
+.hero.metal .metal-fx-root{overflow:visible}
+.hero.metal canvas.metal-fx-canvas{filter:sepia(.42) saturate(1.75) contrast(1.12) brightness(1.04)}   /* warm the numbers' metal toward the poster's amber/white/blue, without touching the buttons' shared preset */
 /* card 2: the months */
 .bars{display:flex;align-items:flex-end;gap:6px;height:150px;margin-bottom:34px}
 .bars span{flex:1;border-radius:3px;background:rgba(255,255,255,.1);height:2%;transform-origin:bottom;transition:height .9s cubic-bezier(.22,1,.36,1)}
@@ -488,15 +492,16 @@ function render(base,word,glitch){typedEl.innerHTML=base+(word?`<span class="tw$
 function typeIn(_,delay){
   // types the headline straight through: "Your year," -> the calendar grows into view -> "in three" -> "chapters."
   typeReset();let t=delay;const step=i=>(70+((i*37)%5)*14)/2;
-  const typeInto=(el,txt,after)=>{tLater(()=>{el.textContent='​';el.after(caret);caret.classList.add('typing')},t);
-    [...txt].forEach((ch,i)=>{t+=ch===' '?70:ch==='.'||ch===','?80:step(i);tLater(()=>{el.textContent=txt.slice(0,i+1)},t)});
-    t+=after;tLater(()=>caret.classList.remove('typing'),t)};
+  const tl=(f,at)=>tLater(f,delay+(at-delay)/2);   // 2x faster again
+  const typeInto=(el,txt,after)=>{tl(()=>{el.textContent='​';el.after(caret);caret.classList.add('typing')},t);
+    [...txt].forEach((ch,i)=>{t+=ch===' '?70:ch==='.'||ch===','?80:step(i);tl(()=>{el.textContent=txt.slice(0,i+1)},t)});
+    t+=after;tl(()=>caret.classList.remove('typing'),t)};
   typeInto(typed0,'Your year,',260);
-  tLater(()=>{caret.style.visibility='hidden';calGrow()},t);t+=520;                 // the calendar grows in, already on DEC
-  tLater(()=>caret.style.visibility='',t);
+  tl(()=>{caret.style.visibility='hidden';calGrow()},t);t+=520;                 // the calendar grows in, already on DEC
+  tl(()=>caret.style.visibility='',t);
   typeInto(typedEl,'in three',260);
   typeInto(typed2,'chapters.',110);
-  tLater(()=>caret.classList.add('done'),t);
+  tl(()=>caret.classList.add('done'),t);
 }
 /* =====================================================================
    Thinking text (libraries.dev): hold 2000ms, swap 150ms
@@ -671,7 +676,7 @@ function buildCards(d){
   cardsEl.innerHTML='';const C=d.cards,out=[];
   // Shipped
   const [n,r,w]=C.shipped;
-  out.push(card(0,0,`<div class="hero ink" data-type="${esc(n.value.toLocaleString('en-GB'))}"></div><div class="unit fade">${esc(n.unit)}</div><p class="sub fade">${esc(n.line)}</p><p class="hint fade">Tap to continue</p>`));
+  out.push(card(0,0,`<div class="hero metal" data-metal="${esc(n.value.toLocaleString('en-GB'))}"></div><div class="unit fade">${esc(n.unit)}</div><p class="sub fade">${esc(n.line)}</p><p class="hint fade">Tap to continue</p>`));
   const max=Math.max(1,...r.byMonth),peak=r.byMonth.indexOf(Math.max(...r.byMonth));
   out.push(card(0,1,`<div class="bars">${r.byMonth.map((v,i)=>`<span data-h="${Math.max(2,Math.round(v/max*100))}"${i===peak&&v>0?' class="peak"':''}></span>`).join('')}</div>
     <div class="months">${[...MONTH_INITIALS].map(m=>`<span>${m}</span>`).join('')}</div>
@@ -679,7 +684,7 @@ function buildCards(d){
   out.push(card(0,2,`<p class="eyebrow fade">Most of your year went into</p><div class="big ink fit" data-type="${esc(w.name)}"></div><p class="sub fade">${esc(w.line)}</p>`));
   // Read
   const [k,t,o]=C.read;
-  out.push(card(1,0,`<div class="hero ink" data-type="${esc(k.value.toLocaleString('en-GB'))}"></div><div class="unit fade">${k.source==='stars'?'repos starred.':'libraries you leaned on.'}</div><p class="sub fade">${esc(k.line)}</p>`));
+  out.push(card(1,0,`<div class="hero metal" data-metal="${esc(k.value.toLocaleString('en-GB'))}"></div><div class="unit fade">${k.source==='stars'?'repos starred.':'libraries you leaned on.'}</div><p class="sub fade">${esc(k.line)}</p>`));
   const row=list=>esc((list.concat(list)).join('  ·  '));
   const names=t.names.length?t.names:['…'];
   out.push(card(1,1,`<div class="drift"><div>${row(names)}</div><div>${row(names.slice().reverse())}</div><div>${row(names.slice(2).concat(names.slice(0,2)))}</div></div>
@@ -687,7 +692,7 @@ function buildCards(d){
   out.push(card(1,2,`<p class="eyebrow fade">The one that stood out</p><div class="big ink fit" data-type="${esc(o.name)}"></div>${o.about?`<p class="sub fade" style="font-size:15px;color:#8a8a8a">${esc(o.about)}</p>`:''}<p class="sub fade">${esc(o.line)}</p>`));
   // Learned
   const [l,q,tk]=C.learned;
-  out.push(card(2,0,`<div class="hero ink" data-type="${l.value}"></div><div class="unit fade">${l.isNew?(l.value===1?'new language.':'new languages.'):(l.value===1?'language.':'languages.')}</div>
+  out.push(card(2,0,`<div class="hero metal" data-metal="${l.value}"></div><div class="unit fade">${l.isNew?(l.value===1?'new language.':'new languages.'):(l.value===1?'language.':'languages.')}</div>
     <div class="chips">${l.names.map(x=>`<span>${esc(x)}</span>`).join('')}</div><p class="sub fade">${esc(l.line)}</p>`));
   out.push(card(2,1,`<p class="eyebrow fade">In your words</p><div class="quote"><span class="qm">“</span><span data-type="${esc(q.text)}"></span><span class="qm">”</span></div><p class="sub fade">${esc(q.line)}</p>`));
   out.push(card(2,2,`<p class="eyebrow fade">What 2026 taught you</p><div class="take" data-type="${esc(tk.line)}"></div>`));
@@ -717,9 +722,19 @@ function land(el){
     return}
   el.querySelectorAll('.fit').forEach(n=>{n.style.fontSize='';n.textContent=n.dataset.type;const base=parseFloat(getComputedStyle(n).fontSize),avail=el.clientWidth-56,wd=n.scrollWidth;
     if(wd>avail)n.style.fontSize=Math.max(30,Math.floor(base*avail/wd))+'px'});   // names that must fit on one line
+  el.querySelectorAll('[data-metal]').forEach(n=>{
+    const txt=n.dataset.metal;
+    if(!n._metal){const font=`800 150px/1 ${getComputedStyle(n).fontFamily}`;
+      n._metal=V.mountMetalText(n,{children:'\u200b',font:font.replace('/1 ','/normal '),color:'#2a1a10',metalOpacity:1,shaderScale:5,strength:0,glow:true,glowGain:1.4})}
+    const m=n._metal;m.set({children:'\u200b',strength:0,shaderScale:5});
+    [...txt].forEach((_,i)=>at(()=>m.set({children:txt.slice(0,i+1)}),120+i*95));
+    // the metal pours in: fades up while the bands zoom from tight to broad, then keeps drifting
+    const t0=performance.now(),D=1500;at(()=>{(function f(now){const k=Math.min(1,(now-t0-120/TS())/(D/TS()));if(k<0){requestAnimationFrame(f);return}
+      const e=1-Math.pow(1-k,3);m.set({strength:e,shaderScale:5-3.9*e});if(k<1&&el.classList.contains('on'))requestAnimationFrame(f)})(performance.now())},0);
+  });
   el.querySelectorAll('[data-type]').forEach(n=>n.textContent='');el.querySelectorAll('.fade,.chips span').forEach(n=>n.classList.remove('in'));
   el.querySelectorAll('.bars span').forEach(b=>b.style.height='2%');
-  let t=120;
+  let t=120+Math.max(0,...[...el.querySelectorAll('[data-metal]')].map(n=>n.dataset.metal.length*95));
   el.querySelectorAll('[data-type]').forEach(n=>{const txt=n.dataset.type,digits=/^[\d,.]+$/.test(txt),step=digits?95:txt.length>40?22:38;
     const cur=document.createElement('span');cur.className='tcur';
     at(()=>n.appendChild(cur),t);
@@ -765,7 +780,7 @@ const sb=document.getElementById('slowbtn');const setSlow=v=>{slow=v;sb.textCont
 sb.onclick=()=>{setSlow(!slow);run()};
 if(new URLSearchParams(location.search).has('slow'))setSlow(true);
 
-Promise.all(['600 80px Inter','700 80px Inter','600 80px Geist','500 10px "Geist Mono"'].map(f=>document.fonts.load(f))).catch(()=>{}).then(()=>{
+Promise.all(['600 80px Inter','700 80px Inter','800 150px Inter','600 80px Geist','500 10px "Geist Mono"'].map(f=>document.fonts.load(f))).catch(()=>{}).then(()=>{
   CARDS=DEFS.map((d,i)=>{const base=baseArt(d,i);const cv=document.createElement('canvas');cv.width=CW;cv.height=CH;return{base,cv,ctx:cv.getContext('2d')}});startBegin()});
 </script>
 </body>

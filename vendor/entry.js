@@ -1,7 +1,7 @@
 import { WaveController, defaultStyle, duration } from 'distortion-waves';
 import { VoiceRing, VoiceOrb } from 'voice-ring';
 import { BorderBeam } from 'border-beam';
-import { MetalFx, METAL_BADGE_DEFAULTS } from 'metal-fx';
+import { MetalFx, MetalText, METAL_BADGE_DEFAULTS, METAL_TEXT_DEFAULTS } from 'metal-fx';
 import { createElement as h, useLayoutEffect, useRef } from 'react';
 import { createRoot } from 'react-dom/client';
 
@@ -37,4 +37,10 @@ function mountMetalButton(el,{height,radius,width='auto',theme='dark',strength=1
       h(Slot,{node:el,style:{position:'relative',width:width==='100%'?'100%':undefined,height,borderRadius:radius}}))));
 }
 
-window.SolsticeVendor = { WaveController, defaultStyle, duration, mountRing: mount(VoiceRing), mountVoiceOrb: mount(VoiceOrb), mountBeam, mountMetalButton };
+/* metal-fx's MetalText (liquid-metal shader masked to the glyphs, light rim inside the top edge), for the big numbers.
+   set() re-renders with new text or props, so the digits can type in and the metal can be eased in. */
+function mountMetalText(el,props){const root=createRoot(el);let cur={theme:'dark',...props};
+  const render=()=>root.render(h(MetalText,cur,cur.children));render();
+  return{set(p){cur={...cur,...p};render()},defaults:METAL_TEXT_DEFAULTS}}
+
+window.SolsticeVendor = { WaveController, defaultStyle, duration, mountRing: mount(VoiceRing), mountVoiceOrb: mount(VoiceOrb), mountBeam, mountMetalButton, mountMetalText };
