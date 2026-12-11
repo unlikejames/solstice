@@ -1,7 +1,7 @@
 // GET /api/year?u=<github login>
 // Gathers one person's public 2026 on GitHub — the raw material the recap is written from.
 //   Shipped: contributions, commits per repo, pull requests, new repos
-//   Read:    repos they starred during the year (with when), plus a few READMEs
+//   Read:    repos they starred during the year (with when); backup: the libraries their year's code uses
 //   Learned: languages they used this year that they hadn't before, and their commit messages
 // Reads GITHUB_TOKEN (fine-grained, public repositories read-only) so it can make 5,000 requests an hour.
 import type { Config, Context } from "@netlify/functions"
@@ -97,6 +97,40 @@ export default async (req: Request, _context: Context) => {
   }
   const starsByMonth = Array.from({ length: 12 }, (_, m) => stars.filter(s => new Date(s.at).getUTCMonth() === m).length)
 
+  // Read, backup: the libraries their year's code depends on (package.json, requirements.txt) — the docs they had to read.
+  // Always gathered; the recap leads with stars when there are some, and with libraries when there aren't.
+  const yearRepos = repos.filter((r: any) => r.pushedAt >= FROM).slice(0, 6)
+  const libs = new Map<string, { name: string; ecosystem: string; dev: boolean; repos: string[] }>()
+  const addLib = (name: string, ecosystem: string, dev: boolean, repo: string) => {
+    const key = ecosystem + ":" + name.toLowerCase(), cur = libs.get(key)
+    if (cur) { if (!cur.repos.includes(repo)) cur.repos.push(repo); cur.dev = cur.dev && dev }
+    else libs.set(key, { name, ecosystem, dev, repos: [repo] })
+  }
+  await Promise.all(yearRepos.map(async (r: any) => {
+    const [pkg, req] = await Promise.all([
+      gh(`/repos/${r.nameWithOwner}/contents/package.json`, token, "application/vnd.github.raw+json"),
+      gh(`/repos/${r.nameWithOwner}/contents/requirements.txt`, token, "application/vnd.github.raw+json"),
+    ])
+    if (pkg.ok) try {
+      const j = JSON.parse(await pkg.text())
+      for (const n of Object.keys(j.dependencies ?? {})) addLib(n, "npm", false, r.name)
+      for (const n of Object.keys(j.devDependencies ?? {})) addLib(n, "npm", true, r.name)
+    } catch {}
+    if (req.ok) for (const line of (await req.text()).split("\n")) {
+      const n = line.trim().split(/[<>=~!\[;\s]/)[0]
+      if (n && !n.startsWith("#") && !n.startsWith("-")) addLib(n, "pypi", false, r.name)
+    }
+  }))
+  // runtime libraries first, then the ones used in the most repos; a one-line description from the registry for the top few
+  const libraries = [...libs.values()].sort((a, b) => Number(a.dev) - Number(b.dev) || b.repos.length - a.repos.length).slice(0, 40)
+  await Promise.all(libraries.slice(0, 12).map(async (l: any) => {
+    try {
+      const url = l.ecosystem === "npm" ? `https://registry.npmjs.org/${l.name.replace("/", "%2F")}/latest` : `https://pypi.org/pypi/${encodeURIComponent(l.name)}/json`
+      const res = await fetch(url, { headers: { Accept: "application/json" } })
+      if (res.ok) { const j = await res.json(); l.description = clip(l.ecosystem === "npm" ? j.description : j.info?.summary, 140) }
+    } catch {}
+  }))
+
   // 3) Learned: this year's commit messages in their busiest public repos, and a few READMEs
   const commitRepos = topRepos.slice(0, 5)
   const commits = (await Promise.all(commitRepos.map(async (r: any) => {
@@ -123,7 +157,7 @@ export default async (req: Request, _context: Context) => {
       activeDays: active.length, longestStreak: streak, busiestDay, byMonth, byWeekday,
       topRepos, pullRequestsList: prs, newRepos: newRepos.map((r: any) => ({ name: r.name, description: clip(r.description, 160), language: r.primaryLanguage?.name ?? null, created: r.createdAt })),
     },
-    read: { count: stars.length, byMonth: starsByMonth, stars: stars.slice(0, 60) },
+    read: { source: stars.length >= 3 ? "stars" : "libraries", count: stars.length, byMonth: starsByMonth, stars: stars.slice(0, 60), libraries },
     learned: { languages, commits: commits.slice(0, 120) },
     readmes,
   }
