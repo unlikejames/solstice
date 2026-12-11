@@ -453,18 +453,18 @@ function scrubRun(w,o,dur,done){cancelAnimationFrame(scrubRaf);const t0=performa
    the front darkens as it tilts away from the light, the reverse comes round past 90°, the sheet casts a shadow on the
    next month that fades as it lifts. Each month has its own vibrant header. Lands on DEC with Rive's elastic settle. */
 const MONTHS=['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'];
-const MONTH_HUES=['#2f7bff','#ff2d8a','#12c26f','#8b5cf6','#ff9500','#00bfa5','#ff3b30','#ffcc00','#5e5ce6','#ff6b00','#bf5af2','#ff3264'];   // one solid vibrant colour per month
+const MONTH_HUES=Array(12).fill('#0d0d0f');   // every month on black
 const hd=i=>MONTH_HUES[i];
 const calBody=document.querySelector('#cal .cal-body'),calBase=document.getElementById('calBase'),calLeaf=document.getElementById('calLeaf'),calFront=document.getElementById('calFront');
 const calShadow=calBase.querySelector('.cal-shadow'),calBack=calLeaf.querySelector('.cal-back'),calFrontSheet=document.getElementById('calFrontSheet'),calBackSheet=document.getElementById('calBackSheet');
-function calSet(face,i){face.style.setProperty('--hd',hd(i));face.style.setProperty('--hdInk',i===7?'rgba(0,0,0,.82)':'#fff');face.querySelector('.cal-m').textContent=MONTHS[i]}
+function calSet(face,i){face.style.setProperty('--hd',hd(i));face.style.setProperty('--hdInk','#fff');face.querySelector('.cal-m').textContent=MONTHS[i]}
 let calTimers=[],calAnims=[];
 function calFlip(delay=0){
   calTimers.forEach(clearTimeout);calTimers=[];calAnims.forEach(a=>a.cancel());calAnims=[];
   calSet(calBase,0);calLeaf.style.visibility='hidden';calBody.classList.remove('shine');calBody.style.transform='';
-  calBody.style.setProperty('--calGlow',MONTH_HUES[0]+'44');
+  calBody.style.setProperty('--calGlow','rgba(255,255,255,.1)');
   let at=delay;
-  for(let i=0;i<11;i++){const d=(520+480*Math.pow(i/10,1.6))/1.5;     // 1.5x faster: ~350ms -> ~670ms per page
+  for(let i=0;i<11;i++){const d=(520+480*Math.pow(i/10,1.6))/3;       // 2x faster again: ~175ms -> ~335ms per page
     calTimers.push(setTimeout(()=>{
       calSet(calFront,i);calSet(calBase,i+1);calBack.style.setProperty('--hd',MONTH_HUES[i]);calLeaf.style.visibility='visible';
       const D=d*.92/TS(),ease='cubic-bezier(.45,.05,.3,1)';
@@ -476,7 +476,7 @@ function calFlip(delay=0){
       calAnims.push(fShade.animate([{opacity:0},{opacity:0,offset:.12},{opacity:.5,offset:.5},{opacity:.5}],{duration:D,easing:ease,fill:'forwards'}));
       calAnims.push(bShade.animate([{opacity:.5},{opacity:.5,offset:.5},{opacity:0,offset:.85},{opacity:0}],{duration:D,easing:ease,fill:'forwards'}));
       calAnims.push(calShadow.animate([{opacity:.0},{opacity:.7,offset:.15},{opacity:.3,offset:.4},{opacity:0,offset:.6},{opacity:0}],{duration:D,easing:ease,fill:'forwards'}));
-      calBody.style.setProperty('--calGlow',MONTH_HUES[i+1]+'44');
+      calBody.style.setProperty('--calGlow','rgba(255,255,255,.1)');
       calTimers.push(setTimeout(()=>{calLeaf.style.visibility='hidden';if(i===10)calLand()},D));
     },at/TS()));
     at+=d}
