@@ -569,7 +569,11 @@ calSet(calBase,0);
 let GH_USER='';
 function setUser(u){GH_USER=u}
 function toResults(){(recapP||Promise.resolve()).then(()=>{goNext();later(spiralStop,2600)})}   // waits for the recap (the spiral keeps turning), then the first band sweeps in chapter one
-function startBegin(){typeIn('in three',700)}
+function alignCal(){   // centre the calendar on the visible letters of "in three" (baseline to ascender), whatever font the device uses
+  const cal=document.getElementById('cal'),cs=getComputedStyle(typedEl),cx=document.createElement('canvas').getContext('2d');
+  cx.font=`${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;const m=cx.measureText('in three'),inkMid=(m.actualBoundingBoxAscent-m.actualBoundingBoxDescent)/2;
+  cal.style.verticalAlign=(inkMid-cal.offsetHeight/2).toFixed(1)+'px'}
+function startBegin(){alignCal();typeIn('in three',700)}
 function backToBegin(){                                    // instant, under whatever is covering it
   timers.forEach(clearTimeout);timers=[];spiralStop();w1.update(o1({revealed:false}));w1.reset();w2.update(o2({revealed:false}));w2.reset();
   askReady();startBegin()}
@@ -739,7 +743,10 @@ function goNext(){
   if(cur>=slides.length-1)return;busy=true;const n=cur+1,from=slides[cur],to=slides[n];
   const chapterStart=!!to.dataset.opener||to===closeCard;
   if(chapterStart){const color=to===closeCard?CLOSE_COLOR:CHAPTERS[+to.dataset.chap].color;
-    playRibbon(rb,ribCv,color,()=>{story.hidden=false;slides.forEach(s=>s.classList.remove('on'));to.classList.add('on');land(to);cur=n;setProg(n)},()=>{busy=false},TS)}
+    const show=()=>{if(story.hidden){story.hidden=false;story.animate([{opacity:0},{opacity:1}],{duration:380/TS(),easing:'ease-out'})}
+      slides.forEach(s=>s.classList.remove('on'));to.classList.add('on');land(to);cur=n;setProg(n)};
+    if(to.dataset.opener){show();playRibbon(rb,ribCv,color,null,()=>{busy=false},TS)}   // the chapter name rises as the band comes in
+    else playRibbon(rb,ribCv,color,show,()=>{busy=false},TS)}
   else{splitTo(from,to,()=>{busy=false});cur=n;setProg(n)}
 }
 function storyReset(){replaying=false;cur=-1;busy=false;story.hidden=true;slides.forEach(s=>s.classList.remove('on'));ribCv.style.display='none';setProg(-1);landTimers.forEach(clearTimeout)}
