@@ -125,10 +125,10 @@ const BAND_TEMPLATES={
 /* Across-the-screen curves (written heading right; mirrored for right-to-left) */
 const ACROSS_TEMPLATES={
   S:     j=>[['A',60+j()*20],['L',40+j()*60],['A',-120-j()*30],['L',40+j()*60],['A',60+j()*20],['L',900]],
-  wave:  j=>{const a=24+j()*10;return[['L',20],['A',a],['A',-2*a],['A',2*a],['A',-2*a],['A',2*a],['A',-a],['L',900]]},
+  wave:  j=>{const a=45+j()*20;return[['A',a],['A',-2*a],['A',2*a],['A',-2*a],['A',a],['L',900]]},
   arch:  j=>[['A',-50-j()*15],['L',80+j()*80],['A',100+j()*30],['L',60+j()*80],['A',-50-j()*15],['L',900]],
   loop:  j=>[['L',60+j()*90],['A',-360],['L',900]],
-  spring:j=>{const a=34+j()*8;return[['A',a],['A',-2*a],['A',2*a],['A',-2*a],['A',a],['L',900]]},
+  spring:j=>[['A',70],['A',-140],['A',140],['A',-140],['A',140],['A',-70],['L',900]],
   dip:   j=>[['A',40+j()*20],['L',60+j()*60],['A',-80-j()*40],['L',900]]
 };
 const HEADLINE_FLOOR=392;                           // bands stay below "Your year, in three chapters."
