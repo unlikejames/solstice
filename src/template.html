@@ -709,9 +709,9 @@ function land(el){
   landTimers.forEach(clearTimeout);landTimers=[];const at=(f,ms)=>landTimers.push(setTimeout(f,ms/TS()));
   if(el.dataset.opener){const t=el.querySelector('.op-t');t.style.fontSize='';const base=parseFloat(getComputedStyle(t).fontSize),avail=el.clientWidth-56;
     if(t.scrollWidth>avail)t.style.fontSize=Math.floor(base*avail/t.scrollWidth)+'px';   // the chapter name fits on one line
-    el.classList.remove('go');el.querySelectorAll('.op-t .ch').forEach((c,i)=>c.style.transitionDelay=(.25+i*.055)/TS()+'s');
+    el.classList.remove('go');el.querySelectorAll('.op-t .ch').forEach((c,i)=>c.style.transitionDelay=(i*.035)/TS()+'s');   // starts with the band, no wait
     el.querySelector('.op-sub').classList.remove('in');
-    requestAnimationFrame(()=>requestAnimationFrame(()=>el.classList.add('go')));
+    void el.offsetWidth;el.classList.add('go');   // same frame as the band's first
     at(()=>el.querySelector('.op-sub').classList.add('in'),1300);
     at(()=>{if(slides[cur]===el&&!busy)goNext()},3000);   // moves on by itself; a tap skips ahead
     return}

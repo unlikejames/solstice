@@ -16,6 +16,7 @@ const BAND_PALETTES={
 const cubicBezier=(x1,y1,x2,y2)=>{const f=(t,a,b)=>3*(1-t)*(1-t)*t*a+3*(1-t)*t*t*b+t*t*t;
   return x=>{if(x<=0)return 0;if(x>=1)return 1;let lo=0,hi=1;for(let i=0;i<22;i++){const m=(lo+hi)/2;f(m,x1,x2)<x?lo=m:hi=m}return f((lo+hi)/2,y1,y2)}};
 const EASE_DRAW=cubicBezier(.65,0,.35,1);
+const EASE_ENTER=cubicBezier(.22,1,.36,1);   // fast start: the band is on screen from the first frames
 function riveElasticOut(t,amplitude=1,period=.5){              // rive-cpp ElasticEase::easeOut
   const s=amplitude<1?period/4:period/(2*Math.PI)*Math.asin(1/amplitude);
   return amplitude*Math.pow(2,-10*t)*Math.sin((t-s)*2*Math.PI/period)+1;}
@@ -55,7 +56,7 @@ function makeRibbon(canvas){
     const [mx,my]=o.mirror||BAND_MIRROR[name]||[1,1];
     const {P,N}=build(typeof o.shape==='function'?o.shape(time):BAND_SHAPES[o.shape||'sweep'](time,o.index||0),R,mx,my);
     const hl=o.hold??.38;                                           // hold .5 = the whole visible path is drawn before it starts to leave
-    const end=o.trim?o.trim[1]:EASE_DRAW(Math.min(1,p/(1-hl))),start=o.trim?o.trim[0]:EASE_DRAW(Math.max(0,(p-hl)/(1-hl)));
+    const end=o.trim?o.trim[1]:(o.easeIn||EASE_DRAW)(Math.min(1,p/(1-hl))),start=o.trim?o.trim[0]:EASE_DRAW(Math.max(0,(p-hl)/(1-hl)));
     if(end<=start)return;
     const [ra,rb2]=o.range||[0,1];                                  // map the draw-on/off onto the visible part of the path
     const i0=Math.floor((ra+start*(rb2-ra))*(P.length-1)),i1=Math.ceil((ra+end*(rb2-ra))*(P.length-1));
@@ -105,8 +106,11 @@ function makeRibbon(canvas){
 }
 function playRibbon(rb,canvas,name,onSwap,onDone,timeScale=()=>1){
   const DUR=1.9;let t0=null,swapped=false;canvas.style.display='block';
+  // the sweep starts off-screen: map the draw-on/off to the part you can see, so the band appears on the very first frame
+  const W=390,H=844,w=W*.5,m=w*.5,C=walkCentre(BAND_SHAPES.sweep(0),w/2+w*INNER),on=([x,y])=>x>-m&&x<W+m&&y>-m&&y<H+m;
+  let a=C.findIndex(on),z=C.length-1;while(z>0&&!on(C[z]))z--;const range=[Math.max(0,(a-2)/(C.length-1)),Math.min(1,(z+2)/(C.length-1))];
   function f(now){if(t0===null)t0=now;const t=(now-t0)/1000*timeScale(),p=Math.min(1,t/DUR);
-    rb.draw(name,p,t,{shape:'sweep',width:390*.5});   // narrower with the rounder inner bend keeps the arcs on screen
+    rb.draw(name,p,t,{shape:'sweep',width:390*.5,range,easeIn:EASE_ENTER});   // narrower with the rounder inner bend keeps the arcs on screen; drawn over its on-screen part only
     if(!swapped&&p>=.46){swapped=true;onSwap&&onSwap()}
     if(p<1)requestAnimationFrame(f);else{canvas.style.display='none';onDone&&onDone()}}
   requestAnimationFrame(f);
