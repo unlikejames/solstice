@@ -7,3 +7,8 @@ vendor/bundle.js contains:
 - border-beam 1.4.1, MIT License, Copyright (c) 2026 Jakub Antalik
 - metal-fx 2.0.11, MIT License, Copyright (c) Jakub Antalik. Includes the `liquidMetal` shader from Paper Shaders
   (https://github.com/paper-design/shaders), Copyright (c) Paper Design, Inc., Apache License 2.0.
+
+## Bagel Fat One (font, digits subset)
+- Source: Google Fonts via @fontsource/bagel-fat-one 5.3.1
+- Licence: SIL Open Font License 1.1. Copyright The Bagel Fat One Project Authors.
+- Used for the big numbers; subset to 0-9 , . % + and inlined as woff2.
