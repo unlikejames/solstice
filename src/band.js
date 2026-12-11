@@ -62,6 +62,25 @@ function makeRibbon(canvas){
       for(let i=i0;i<=i1;i++){const px=P[i][0]+N[i][0]*off,py=P[i][1]+N[i][1]*off;i===i0?ctx.moveTo(px,py):ctx.lineTo(px,py)}
       ctx.stroke();
     }
+    glass(P,N,i0,i1,width,sw,flip,time);
+  }
+  /* Glass shine, same recipe as the spiral's glass cards (libraries.dev shimmer: 2000ms linear,
+     transparent 40% -> #f5f5f5 50% -> transparent 60%), laid along the band, plus a glossy lit edge
+     and a soft shade on the far edge so it reads as a curved glass strip. Painted 'source-atop' so it stays on the band. */
+  const path=(P,N,i0,i1,off)=>{ctx.beginPath();for(let i=i0;i<=i1;i++){const x=P[i][0]+N[i][0]*off,y=P[i][1]+N[i][1]*off;i===i0?ctx.moveTo(x,y):ctx.lineTo(x,y)}};
+  function glass(P,N,i0,i1,width,sw,flip,time){
+    ctx.save();ctx.globalCompositeOperation='source-atop';ctx.lineJoin='round';ctx.lineCap='butt';
+    const half=width/2;
+    // gloss on the light edge, shade on the dark edge
+    path(P,N,i0,i1,(half-sw*.55)*flip);ctx.strokeStyle='rgba(255,255,255,.34)';ctx.lineWidth=sw*.45;ctx.stroke();
+    path(P,N,i0,i1,(half-sw*1.4)*flip);ctx.strokeStyle='rgba(255,255,255,.12)';ctx.lineWidth=sw*1.2;ctx.stroke();
+    path(P,N,i0,i1,-(half-sw*.5)*flip);ctx.strokeStyle='rgba(0,0,0,.18)';ctx.lineWidth=sw;ctx.stroke();
+    // shimmer: a diagonal light sweep across the band, 2000ms linear, transparent 40% -> #f5f5f5 50% -> transparent 60%
+    const u=(time%2)/2,ang=-24*DEG,dx=Math.cos(ang),dy=Math.sin(ang),span=W+H*.6,cx=-span*.3+u*span*1.6,cy=H*.6,L=260;
+    const g=ctx.createLinearGradient(cx-dx*L/2,cy-dy*L/2,cx+dx*L/2,cy+dy*L/2);
+    g.addColorStop(0,'rgba(245,245,245,0)');g.addColorStop(.4,'rgba(245,245,245,0)');g.addColorStop(.5,'rgba(245,245,245,.5)');g.addColorStop(.6,'rgba(245,245,245,0)');g.addColorStop(1,'rgba(245,245,245,0)');
+    ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+    ctx.restore();
   }
   return{draw};
 }
