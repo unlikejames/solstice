@@ -163,10 +163,12 @@ canvas.full{position:absolute;inset:0;width:100%;height:100%;display:block}
 .slide.opener{justify-content:center;background:var(--dark)}
 .slide.opener .chap{display:none}
 .op-k{position:relative;z-index:1;font:500 11px/1 'Geist Mono',monospace;letter-spacing:.16em;text-transform:uppercase;color:rgba(255,255,255,.5);opacity:0;transition:opacity .5s ease}
-.op-t{position:relative;height:132px;margin:8px -28px 0}
+.op-t{position:relative;z-index:1;height:132px;margin:8px -28px 0}
 .op-t canvas{position:absolute;left:0;top:-64px;width:390px;height:260px}
 .op-sub{position:relative;z-index:1;margin-top:10px;font:500 19px/1.35 Geist,sans-serif;color:rgba(255,255,255,.62)}
 .slide.opener.go .op-k{opacity:1}
+.op-ico{position:relative;z-index:0;height:250px;margin:-40px -28px -14px}
+.op-ico canvas{position:absolute;left:0;top:0;width:390px;height:340px;pointer-events:none}   /* runs on behind the title so the dust can fall past it */
 .prog.on-opener{opacity:0}
 /* Big numbers: liquid metal (metal-fx MetalText, chromatic) */
 /* Big numbers: Bagel Fat One (OFL-1.1), subset to digits, inlined. Rounded, inflated, like the poster's chrome digits. */
@@ -248,6 +250,7 @@ canvas.full{position:absolute;inset:0;width:100%;height:100%;display:block}
 /*GRID*/
 /*DEEPSEA*/
 /*RIBBON*/
+/*ICONS*/
 /*GRADFN*/
 
 const stage=document.getElementById('stage');
@@ -668,7 +671,7 @@ void main(){
   vec2 S=vec2(P.x+w.x,uBase+(P.y-uBase)/s+w.y);
   float v=texture2D(uCov,S/uRes).r,m=4.*v*(1.-v);
   float f=.075*sin(S.x*(.021/uD)-uT*1.1)+.05*sin(S.y*(.034/uD)+S.x*(.013/uD)+uT*.8);
-  gl_FragColor=vec4(texture2D(uLut,vec2(clamp(v+f*m,0.,1.),.5)).rgb,1.);
+  gl_FragColor=vec4(texture2D(uLut,vec2(clamp(v+f*m,0.,1.),.5)).rgb,clamp(v*12.,0.,1.));
 }`;
 function tiltGL(canvas,W,H,LUT){
   const gl=canvas.getContext('webgl',{premultipliedAlpha:false,antialias:false});if(!gl)return null;
@@ -719,7 +722,7 @@ function tiltTitle(canvas,text){
     if(G){G.draw(t,still?0:amt,base,d);return}
     for(let y=0,g=0;y<H;y++)for(let x=0;x<W;x++,g++){const v=cov[g];let u=v;
       if(v>.015&&v<.985)u=v+(.075*Math.sin(x*k1-t*1.1)+.05*Math.sin(y*k2+x*k3+t*.8))*4*v*(1-v);
-      const q=Math.max(0,Math.min(1023,u*1023|0))*3,j=g*4;o[j]=LUT[q];o[j+1]=LUT[q+1];o[j+2]=LUT[q+2];o[j+3]=255}
+      const q=Math.max(0,Math.min(1023,u*1023|0))*3,j=g*4;o[j]=LUT[q];o[j+1]=LUT[q+1];o[j+2]=LUT[q+2];o[j+3]=Math.min(255,v*3060)}
     out.putImageData(img,0,0);
   }
   let raf=0,last=0;const alive=()=>canvas.closest('.slide')?.classList.contains('on');
@@ -740,7 +743,7 @@ function tiltTitle(canvas,text){
    Bands sweep between chapters; inside a chapter cards change with a split slide (the seam from the reference film).
    ===================================================================== */
 let cur=-1,busy=false,replaying=false;
-const CHAPTERS=[{name:'Shipped',color:'green',n:'one',sub:'What you made.'},{name:'Read',color:'blue',n:'two',sub:'What you studied.'},{name:'Learned',color:'purple',n:'three',sub:'What you picked up.'}],CLOSE_COLOR='yellow';
+const CHAPTERS=[{name:'Shipped',icon:'plane',color:'green',n:'one',sub:'What you made.'},{name:'Read',icon:'book',color:'blue',n:'two',sub:'What you studied.'},{name:'Learned',icon:'knight',color:'purple',n:'three',sub:'What you picked up.'}],CLOSE_COLOR='yellow';
 const cardsEl=document.getElementById('cards'),closeCard=document.getElementById('closeCard'),progEl=document.getElementById('prog');
 let slides=[],RECAP=null,recapP=null;
 const esc=t=>String(t??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -773,7 +776,7 @@ const MONTH_INITIALS='JFMAMJJASOND';
 function opener(chap){const c=CHAPTERS[chap],el=document.createElement('section');el.className='slide opener';
   el.style.setProperty('--ink',inkOf(c.color));el.style.setProperty('--peak',peakOf(c.color));el.dataset.chap=chap;el.dataset.opener='1';
   el.style.setProperty('--solid',BAND_PALETTES[c.color][3]);
-  el.innerHTML=`<p class="op-k">Chapter ${c.n}</p><h3 class="op-t" aria-label="${c.name}."><canvas></canvas></h3><p class="op-sub fade">${c.sub}</p>`;
+  el.innerHTML=`<div class="op-ico"></div><p class="op-k">Chapter ${c.n}</p><h3 class="op-t" aria-label="${c.name}."><canvas></canvas></h3><p class="op-sub fade">${c.sub}</p>`;
   return el}
 function buildCards(d){
   cardsEl.innerHTML='';const C=d.cards,out=[];
@@ -817,7 +820,7 @@ function land(el){
   landTimers.forEach(clearTimeout);landTimers=[];const at=(f,ms)=>landTimers.push(setTimeout(f,ms/TS()));
   if(el.dataset.opener){const cv=el.querySelector('.op-t canvas');
     if(!el._tilt)el._tilt=tiltTitle(cv,CHAPTERS[+el.dataset.chap].name+'.');
-    el._tilt.play(1500);el.classList.remove('go');
+    el._tilt.play(1500);SolsticeIcons.show(el.querySelector('.op-ico'),CHAPTERS[+el.dataset.chap].icon);el.classList.remove('go');
     el.querySelector('.op-sub').classList.remove('in');
     void el.offsetWidth;el.classList.add('go');   // same frame as the band's first
     at(()=>el.querySelector('.op-sub').classList.add('in'),1300);

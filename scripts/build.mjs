@@ -6,6 +6,7 @@ const html = r('src/template.html')
   .replace('/*GRID*/', () => r('src/palette.js'))
   .replace('/*DEEPSEA*/', '')
   .replace('/*RIBBON*/', () => r('src/band.js'))
+  .replace('/*ICONS*/', () => r('src/icons.js'))
   .replace('/*GRADFN*/', '')
   .replace('/*VENDOR*/', () => r('vendor/bundle.js'));
 rmSync(new URL('../dist', import.meta.url), { recursive: true, force: true });   // start clean: no stale files ship
