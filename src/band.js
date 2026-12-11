@@ -18,6 +18,7 @@ function riveElasticOut(t,amplitude=1,period=.5){              // rive-cpp Elast
   return amplitude*Math.pow(2,-10*t)*Math.sin((t-s)*2*Math.PI/period)+1;}
 
 const DEG=Math.PI/180;
+const INNER=.7;                                    // innermost stripe's bend radius, as a share of band width (was .42: too tight)
 /* Shapes as turtle moves: ['L',length] straight, ['A',degrees] arc (+ turns right on screen, - turns left).
    Each is a function of time so the band flexes while staying made of true arcs. */
 const BAND_SHAPES={
@@ -47,7 +48,7 @@ function makeRibbon(canvas){
   function draw(name,p,time,o={}){
     if(!o.keep)ctx.clearRect(0,0,W,H);
     const pal=BAND_PALETTES[name],n=pal.length,width=o.width||W*.6,half=width/2,sw=width/n;
-    const R=half+(o.innerMin??width*.42);                      // innermost stripe keeps a radius of at least innerMin
+    const R=half+(o.innerMin??width*INNER);                      // innermost stripe keeps a radius of at least innerMin
     const [mx,my]=o.mirror||BAND_MIRROR[name]||[1,1];
     const {P,N}=build(typeof o.shape==='function'?o.shape(time):BAND_SHAPES[o.shape||'sweep'](time,o.index||0),R,mx,my);
     const hl=o.hold??.38;                                           // hold .5 = the whole visible path is drawn before it starts to leave
@@ -58,30 +59,43 @@ function makeRibbon(canvas){
     ctx.lineJoin='round';ctx.lineCap='butt';
     // mirrored copies flip which side is "inside"; keep light on the same visual side as the green original
     const flip=(mx*my<0)?-1:1;
-    for(let k=n-1;k>=0;k--){
-      const off=((n-1)/2-k)*sw*flip;
-      ctx.strokeStyle=pal[k];ctx.lineWidth=sw+1.2;ctx.beginPath();
-      for(let i=i0;i<=i1;i++){const px=P[i][0]+N[i][0]*off,py=P[i][1]+N[i][1]*off;i===i0?ctx.moveTo(px,py):ctx.lineTo(px,py)}
-      ctx.stroke();
+    // Draw in sections, split every ~200 deg of turning, each section complete (stripes + gloss) before the next,
+    // so where a loop crosses itself the later pass lies wholly on top instead of the stripes interleaving.
+    const segs=[];let a=i0,turn=0;
+    for(let i=i0+1;i<=i1;i++){const [x0,y0]=N[i-1],[x1,y1]=N[i];turn+=Math.abs(Math.atan2(x0*y1-y0*x1,x0*x1+y0*y1));
+      if(turn>200*DEG){segs.push([a,i]);a=i;turn=0}}
+    segs.push([a,i1]);
+    for(const [sa,sb] of segs){
+      for(let k=n-1;k>=0;k--){const off=((n-1)/2-k)*sw*flip;ctx.strokeStyle=pal[k];ctx.lineWidth=sw+1.2;path(P,N,Math.max(i0,sa-3),sb,off);ctx.stroke()}   // opaque stripes overlap the previous section by 3 samples: no hairline seam
+      gloss(P,N,Math.max(i0,sa-3),sb,width,sw,flip);   // same overlap, so the edge highlight carries on unbroken
     }
-    glass(P,N,i0,i1,width,sw,flip,time);
+    if(!o.noShimmer)shimmer(P,N,i0,i1,width,time);
   }
   /* Glass shine, same recipe as the spiral's glass cards (libraries.dev shimmer: 2000ms linear,
      transparent 40% -> #f5f5f5 50% -> transparent 60%), laid along the band, plus a glossy lit edge
      and a soft shade on the far edge so it reads as a curved glass strip. Painted 'source-atop' so it stays on the band. */
   const path=(P,N,i0,i1,off)=>{ctx.beginPath();for(let i=i0;i<=i1;i++){const x=P[i][0]+N[i][0]*off,y=P[i][1]+N[i][1]*off;i===i0?ctx.moveTo(x,y):ctx.lineTo(x,y)}};
-  function glass(P,N,i0,i1,width,sw,flip,time){
-    ctx.save();ctx.globalCompositeOperation='source-atop';ctx.lineJoin='round';ctx.lineCap='butt';
-    const half=width/2;
-    // gloss on the light edge, shade on the dark edge
+  function gloss(P,N,i0,i1,width,sw,flip){
+    ctx.save();ctx.lineJoin='round';ctx.lineCap='butt';const half=width/2;
     path(P,N,i0,i1,(half-sw*.55)*flip);ctx.strokeStyle='rgba(255,255,255,.34)';ctx.lineWidth=sw*.45;ctx.stroke();
     path(P,N,i0,i1,(half-sw*1.4)*flip);ctx.strokeStyle='rgba(255,255,255,.12)';ctx.lineWidth=sw*1.2;ctx.stroke();
     path(P,N,i0,i1,-(half-sw*.5)*flip);ctx.strokeStyle='rgba(0,0,0,.18)';ctx.lineWidth=sw;ctx.stroke();
-    // shimmer: a diagonal light sweep across the band, 2000ms linear, transparent 40% -> #f5f5f5 50% -> transparent 60%
-    const u=(time%2)/2,ang=-24*DEG,dx=Math.cos(ang),dy=Math.sin(ang),span=W+H*.6,cx=-span*.3+u*span*1.6,cy=H*.6,L=260;
-    const g=ctx.createLinearGradient(cx-dx*L/2,cy-dy*L/2,cx+dx*L/2,cy+dy*L/2);
-    g.addColorStop(0,'rgba(245,245,245,0)');g.addColorStop(.4,'rgba(245,245,245,0)');g.addColorStop(.5,'rgba(245,245,245,.5)');g.addColorStop(.6,'rgba(245,245,245,0)');g.addColorStop(1,'rgba(245,245,245,0)');
-    path(P,N,i0,i1,0);ctx.strokeStyle=g;ctx.lineWidth=width+1;ctx.stroke();   // only over this band, so overlapping bands don't double up
+    ctx.restore()}
+  function shimmer(P,N,i0,i1,width,time){
+    ctx.save();ctx.globalCompositeOperation='source-atop';ctx.lineJoin='round';ctx.lineCap='butt';
+    // shimmer travels along this band's own length (so every band always gets it): a glint centred on point Q,
+    // its gradient laid along the tangent at Q, stroked over a short stretch of the band only (one stroke, no seams).
+    // Stops follow the libraries.dev shimmer (transparent -> #f5f5f5 -> transparent); 320px/s along the band.
+    // only over the part of the band that is on screen, so the glint is never spent off-screen
+    const inView=i=>P[i][0]>-20&&P[i][0]<W+20&&P[i][1]>-20&&P[i][1]<H+20;
+    while(i0<i1&&!inView(i0))i0++;while(i1>i0&&!inView(i1))i1--;
+    const STEP=2.5,Lg=150,nL=Math.round(Lg/STEP),len=i1-i0;
+    if(len>4){const cyc=len+nL,q=i0-nL/2+((time*320/STEP)%cyc);
+      const qa=Math.max(i0,Math.floor(q-nL/2)),qb=Math.min(i1,Math.ceil(q+nL/2));
+      if(qb-qa>2){const qi=Math.max(i0,Math.min(i1,Math.round(q))),[nx,ny]=N[qi],tx=ny,ty=-nx,[qx,qy]=P[qi];
+        const g=ctx.createLinearGradient(qx-tx*Lg/2,qy-ty*Lg/2,qx+tx*Lg/2,qy+ty*Lg/2);
+        g.addColorStop(0,'rgba(245,245,245,0)');g.addColorStop(.3,'rgba(245,245,245,0)');g.addColorStop(.5,'rgba(245,245,245,.5)');g.addColorStop(.7,'rgba(245,245,245,0)');g.addColorStop(1,'rgba(245,245,245,0)');
+        path(P,N,qa,qb,0);ctx.strokeStyle=g;ctx.lineWidth=width+1;ctx.stroke()}}
     ctx.restore();
   }
   return{draw};
@@ -89,7 +103,7 @@ function makeRibbon(canvas){
 function playRibbon(rb,canvas,name,onSwap,onDone,timeScale=()=>1){
   const DUR=1.9;let t0=null,swapped=false;canvas.style.display='block';
   function f(now){if(t0===null)t0=now;const t=(now-t0)/1000*timeScale(),p=Math.min(1,t/DUR);
-    rb.draw(name,p,t,{shape:'sweep',width:390*.62});
+    rb.draw(name,p,t,{shape:'sweep',width:390*.5});   // narrower with the rounder inner bend keeps the arcs on screen
     if(!swapped&&p>=.46){swapped=true;onSwap&&onSwap()}
     if(p<1)requestAnimationFrame(f);else{canvas.style.display='none';onDone&&onDone()}}
   requestAnimationFrame(f);
@@ -138,7 +152,7 @@ function walkCentre(shape,R){const P=[];let x=shape.x,y=shape.y,a=shape.heading*
       for(let i=0;i<n;i++){a+=da;x=cx+Math.sin(a)*R*sg;y=cy-Math.cos(a)*R*sg;P.push([x,y])}}}
   return P}
 function randomBand(width){
-  const R=width/2+width*.42,names=Object.keys(BAND_TEMPLATES);
+  const R=width/2+width*INNER,names=Object.keys(BAND_TEMPLATES);
   const order=names.slice().sort(()=>Math.random()-.5);              // pick a curve type first, then find a place it fits
   for(let tries=0;tries<order.length*80;tries++){
     const seed=Math.random,j=()=>seed(),tpl=order[Math.floor(tries/80)];
@@ -149,19 +163,19 @@ function randomBand(width){
     const moves=BAND_TEMPLATES[tpl](j),flip=seed()<.5?1:-1;
     const shape={x,y,heading:h,moves:moves.map(([k,v])=>k==='A'?[k,v*flip]:[k,v])};
     const P=walkCentre(shape,R);let ok=true,seen=0;
-    for(const [px,py] of P){const on=px>-40&&px<430&&py<884;if(on){seen++;if(py-width/2<HEADLINE_FLOOR){ok=false;break}}}
-    if(ok&&seen>60)return{shape,tpl,phase:seed()*6};
+    for(const [px,py] of P){const on=px>-40&&px<430&&py<884;if(on){if(px>0&&px<390&&py+width/2<844)seen++;if(py-width/2<HEADLINE_FLOOR){ok=false;break}}}
+    if(ok&&seen>45)return{shape,tpl,phase:seed()*6};
   }
   return null}
 function acrossBand(width){
-  const R=width/2+width*.42,names=Object.keys(ACROSS_TEMPLATES),order=names.slice().sort(()=>Math.random()-.5);
+  const R=width/2+width*INNER,names=Object.keys(ACROSS_TEMPLATES),order=names.slice().sort(()=>Math.random()-.5);
   for(let tries=0;tries<order.length*80;tries++){
     const seed=Math.random,j=()=>seed(),tpl=order[Math.floor(tries/80)],fromRight=seed()<.5,flip=seed()<.5?1:-1;
     const y=HEADLINE_FLOOR+width*.8+seed()*(844-HEADLINE_FLOOR-width*.8),h=(seed()-.5)*30;
     let shape={x:-width,y,heading:h,moves:ACROSS_TEMPLATES[tpl](j).map(([k,v])=>k==='A'?[k,v*flip]:[k,v])};
     if(fromRight)shape={x:390+width,y,heading:180-h,moves:shape.moves.map(([k,v])=>k==='A'?[k,-v]:[k,v])};
     const P=walkCentre(shape,R);let ok=true,seen=0,crossed=false;
-    for(const [px,py] of P){const on=px>-40&&px<430&&py<884;if(on){if(px>0&&px<390&&py<844-width*.3)seen++;if(py-width/2<HEADLINE_FLOOR){ok=false;break}}
+    for(const [px,py] of P){const on=px>-40&&px<430&&py<884;if(on){if(px>width*.2&&px<390-width*.2&&py+width/2<844)seen++;if(py-width/2<HEADLINE_FLOOR){ok=false;break}}
       if(fromRight?px<-width*.5:px>390+width*.5)crossed=true}
     if(ok&&crossed&&seen>45)return{shape,tpl:'across-'+tpl,phase:seed()*6};
   }
@@ -169,7 +183,7 @@ function acrossBand(width){
 function cycleBands(canvas,names,timeScale=()=>1){
   const rb=makeRibbon(canvas),ctx=canvas.getContext('2d'),DUR=3.2,GAP=.3,HOLD=.5;let t=0,last=0,band=null,ci=0;
   function next(){const width=390*(.26+Math.random()*.12);const r=(Math.random()<.75?acrossBand(width):null)||randomBand(width);if(!r)return null;ci=(ci+1+Math.floor(Math.random()*(names.length-1)))%names.length;
-    const base=r.shape,R=width/2+width*.42,C=walkCentre(base,R),m=width*.6;
+    const base=r.shape,R=width/2+width*INNER,C=walkCentre(base,R),m=width*.6;
     let a=C.findIndex(([x,y])=>x>-m&&x<390+m&&y>-m&&y<844+m),z=C.length-1;while(z>0&&!(C[z][0]>-m&&C[z][0]<390+m&&C[z][1]>-m&&C[z][1]<844+m))z--;
     const range=[Math.max(0,(a-2)/(C.length-1)),Math.min(1,(z+2)/(C.length-1))];
     return{name:names[ci],width,range,shape:tt=>({x:base.x,y:base.y,heading:base.heading+3*Math.sin(tt*1.1+r.phase),
