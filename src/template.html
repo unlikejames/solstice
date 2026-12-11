@@ -531,7 +531,7 @@ againBtn.onclick=e=>{e.stopPropagation();if(replaying)return;replaying=true;w3.u
 
 begin.onclick=()=>goNext();
 /* The start screen's striped band: keeps moving below the headline */
-cycleBands(document.getElementById('dance'),['green','blue','yellow','purple'],TS);
+cycleBands(document.getElementById('dance'),['green','blue','yellow','purple','red','silver','cyan'],TS);
 document.getElementById('replay').onclick=run;
 const sb=document.getElementById('slowbtn');const setSlow=v=>{slow=v;sb.textContent='Slow: '+(v?'4×':'off')};
 sb.onclick=()=>{setSlow(!slow);run()};

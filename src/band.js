@@ -8,7 +8,10 @@ const BAND_PALETTES={
   green: ['#ddf979','#cfed68','#b8e24e','#93cd3c','#71ba49','#4aa64a','#2c8440','#0b5b2e'],   // measured from the reference
   blue:  ['#d6f3ff','#b4e6ff','#86d3ff','#52b8ff','#2f96f5','#1d72e0','#1452b8','#0b3580'],
   yellow:['#fff6b0','#ffee86','#ffe35a','#ffd42e','#ffc01a','#f2a30f','#d4810a','#a85e05'],
-  purple:['#efe0ff','#ddc2ff','#c59cff','#a874ff','#8c55f5','#7038e0','#5424b8','#381582']
+  purple:['#efe0ff','#ddc2ff','#c59cff','#a874ff','#8c55f5','#7038e0','#5424b8','#381582'],
+  red:   ['#ffe1e1','#ffbdbd','#ff8f8f','#ff5a5f','#f5303d','#d81b2c','#ab0f20','#760615'],
+  silver:['#ffffff','#eef1f4','#d9dee3','#bcc3cb','#9aa2ab','#7b838c','#5d656e','#3e454d'],
+  cyan:  ['#e2fdff','#b6f7ff','#7befff','#3fe3fb','#12cdea','#04abc9','#06869f','#065f72']
 };
 const cubicBezier=(x1,y1,x2,y2)=>{const f=(t,a,b)=>3*(1-t)*(1-t)*t*a+3*(1-t)*t*t*b+t*t*t;
   return x=>{if(x<=0)return 0;if(x>=1)return 1;let lo=0,hi=1;for(let i=0;i<22;i++){const m=(lo+hi)/2;f(m,x1,x2)<x?lo=m:hi=m}return f((lo+hi)/2,y1,y2)}};
@@ -182,14 +185,20 @@ function acrossBand(width){
   return null}
 function cycleBands(canvas,names,timeScale=()=>1){
   const rb=makeRibbon(canvas),ctx=canvas.getContext('2d'),DUR=3.2,GAP=.3,HOLD=.5;let t=0,last=0,band=null,ci=0;
-  function next(){const width=390*(.26+Math.random()*.12);const r=(Math.random()<.75?acrossBand(width):null)||randomBand(width);if(!r)return null;ci=(ci+1+Math.floor(Math.random()*(names.length-1)))%names.length;
+  function next(){const width=390*(.26+Math.random()*.12);const r=(Math.random()<.75?acrossBand(width):null)||randomBand(width);if(!r)return null;
+    // colour: not one already on screen, and never a pair (this colour over the last one) we've shown recently
+    const prev=live.length?live[live.length-1].name:null,busy=new Set(live.map(b=>b.name));
+    let pool=names.filter(n=>!busy.has(n)&&!recentPairs.includes(prev+'>'+n)&&!recentPairs.includes(n+'>'+prev));
+    if(!pool.length)pool=names.filter(n=>!busy.has(n));if(!pool.length)pool=names.slice();
+    const pick=pool[Math.floor(Math.random()*pool.length)];ci=names.indexOf(pick);
+    if(prev){recentPairs.push(prev+'>'+pick);if(recentPairs.length>12)recentPairs.shift()}
     const base=r.shape,R=width/2+width*INNER,C=walkCentre(base,R),m=width*.6;
     let a=C.findIndex(([x,y])=>x>-m&&x<390+m&&y>-m&&y<844+m),z=C.length-1;while(z>0&&!(C[z][0]>-m&&C[z][0]<390+m&&C[z][1]>-m&&C[z][1]<844+m))z--;
     const range=[Math.max(0,(a-2)/(C.length-1)),Math.min(1,(z+2)/(C.length-1))];
     return{name:names[ci],width,range,shape:tt=>({x:base.x,y:base.y,heading:base.heading+3*Math.sin(tt*1.1+r.phase),
       moves:base.moves.map(([k,v],i)=>k==='A'?[k,v+Math.sign(v)*6*Math.sin(tt*1.3+i+r.phase)]:[k,v])})}}
   // overlapping: the next band starts drawing in before the current one has left, and is drawn on top of it
-  const OVERLAP=.25;const live=[];   // next band starts when the current one's head is halfway along its on-screen path (with hold .5: EASE_DRAW(p/.5)=.5 at p=.25)
+  const OVERLAP=.25;const live=[],recentPairs=[];   // next band starts when the current one's head is halfway along its on-screen path (with hold .5: EASE_DRAW(p/.5)=.5 at p=.25)
   (function f(now){const dt=Math.min((now-(last||now))/1000,.05)*timeScale();last=now;t+=dt;
     const newest=live[live.length-1];
     if(!newest||(t-newest.t0)/DUR>=OVERLAP){const nb=next();if(nb){nb.t0=t;live.push(nb)}}
