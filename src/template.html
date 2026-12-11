@@ -113,6 +113,24 @@ canvas.full{position:absolute;inset:0;width:100%;height:100%;display:block}
 .chip{display:flex;align-items:center;gap:8px;font:500 13px/1 Geist;color:#9a9a9a}
 .chip .av{width:28px;height:28px;border-radius:50%;overflow:hidden;background:linear-gradient(135deg,var(--g-bright),var(--g-violet));border:1px solid rgba(255,255,255,.12)}
 .chip .av img{display:block;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .3s}.chip .av img.ok{opacity:1}
+/* Username screen: one field, one button, Apple-quiet */
+#ask{z-index:40;background:var(--dark);transition:opacity .45s ease,transform .45s cubic-bezier(.22,1,.36,1)}
+#ask.out{opacity:0;transform:scale(1.04);pointer-events:none}
+.ask-in{position:absolute;left:26px;right:26px;top:118px;display:flex;flex-direction:column}
+.ask-orb{width:64px;height:64px;margin-bottom:30px}
+.ask-title{font:400 44px/1 'Instrument Serif',serif;letter-spacing:-.01em;color:#f5f5f5}
+.ask-sub{margin-top:14px;font:400 16px/1.4 Geist,sans-serif;color:#9a9a9a}
+.ask-field{margin-top:30px;display:flex;align-items:center;gap:2px;height:56px;padding:0 18px;border-radius:18px;background:rgba(255,255,255,.06);
+  border:1px solid rgba(255,255,255,.12);transition:border-color .2s,background .2s}
+.ask-field:focus-within{border-color:rgba(255,255,255,.36);background:rgba(255,255,255,.09)}
+.ask-field.bad{border-color:rgba(255,90,95,.7)}
+.ask-field .at{font:500 17px Geist,sans-serif;color:#6f6f6f}
+.ask-field input{flex:1;min-width:0;height:100%;background:none;border:0;outline:0;color:#f5f5f5;font:500 17px Geist,sans-serif;caret-color:#f5f5f5}
+.ask-field input::placeholder{color:#5a5a5a}
+.ask-err{min-height:20px;margin-top:10px;font:400 13px/1.4 Geist,sans-serif;color:#ff7a7e}
+.ask-go{margin-top:6px;width:100%;transition:opacity .2s}
+.ask-go:disabled{opacity:.35;cursor:default}
+.ask-fine{margin-top:16px;text-align:center;font:400 12px/1.4 Geist,sans-serif;color:#6a6a6a}
 .begin{appearance:none;border:0;cursor:pointer;height:52px;padding:0 26px;border-radius:999px;background:#f5f5f5;color:#121212;font:600 15px/1 Geist}
 .story{position:absolute;inset:0;z-index:10;background:var(--dark);cursor:pointer}
 #storyIn,#storyOut{position:absolute;inset:0;background:var(--dark)}
@@ -130,6 +148,18 @@ canvas.full{position:absolute;inset:0;width:100%;height:100%;display:block}
 </head>
 <body>
 <div class="stage" id="stage">
+  <div class="view" id="ask">
+    <form class="ask-in" id="askForm" novalidate autocomplete="off">
+      <div class="ask-orb" id="askOrb"></div>
+      <h1 class="ask-title">Let&rsquo;s look back<br>at your year.</h1>
+      <p class="ask-sub">Enter your GitHub username.</p>
+      <label class="ask-field" id="askField"><span class="at">@</span>
+        <input id="askInput" name="username" type="text" inputmode="text" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="go" maxlength="39" placeholder="username" aria-label="GitHub username"></label>
+      <p class="ask-err" id="askErr" role="alert" aria-live="polite"></p>
+      <button class="begin ask-go" id="askGo" type="submit" disabled>Continue</button>
+      <p class="ask-fine">Uses your public GitHub activity only.</p>
+    </form>
+  </div>
   <div class="view" id="loader">
     <canvas class="full" id="spiral" data-dw-live></canvas>
     <div class="ld-top" id="ldtop"></div>
@@ -439,7 +469,7 @@ function thinkSet(txt,first){
   requestAnimationFrame(()=>requestAnimationFrame(()=>el.classList.remove('is-enter-start')));
 }
 function thinkOut(){const old=think.querySelector('.think-text:not(.is-exit)');if(old){old.classList.add('is-exit');later(()=>old.remove(),200)}}
-const WORDS=['Reading commits…','Reading books…','Finding lessons…'], HOLD=2000;
+const WORDS=['Reading commits…','Reading your stars…','Finding lessons…'], HOLD=2000;
 
 /* =====================================================================
    Distortion waves (libraries.dev), defaults; palette = measured Grainient colours
@@ -492,13 +522,40 @@ calSet(calBase,0);
 
 /* Account chip: the real GitHub profile picture for the signed-in handle (public avatar endpoint, served with CORS so
    the distortion wave can picture it). Falls back to the gradient disc if it can't load. */
-const GH_USER='unlikejames';
-(function(){const im=document.getElementById('avImg');im.onload=()=>im.classList.add('ok');im.onerror=()=>im.remove();
-  im.src=`https://avatars.githubusercontent.com/${GH_USER}?s=84`;document.getElementById('handle').textContent='@'+GH_USER})();
+let GH_USER='';
+function setUser(u){GH_USER=u;const im=document.getElementById('avImg');im.classList.remove('ok');im.onload=()=>im.classList.add('ok');im.onerror=()=>im.classList.remove('ok');
+  im.src=`https://avatars.githubusercontent.com/${encodeURIComponent(u)}?s=84`;document.getElementById('handle').textContent='@'+u}
 function toCover(){const src={source:centre};
   if(slow)scrubRun(w1,x=>o1(Object.assign({},src,x)),V.duration(V.defaultStyle('center'))*1000,spiralStop);
   else{w1.update(o1(Object.assign({revealed:true},src)));later(spiralStop,2500)}
   typeIn('in three',1100);calFlip(500);}
+
+/* =====================================================================
+   Username screen: checks the name against GitHub's public user lookup, then hands over to the orb
+   ===================================================================== */
+const askEl=document.getElementById('ask'),askForm=document.getElementById('askForm'),askInput=document.getElementById('askInput'),
+  askGo=document.getElementById('askGo'),askErr=document.getElementById('askErr'),askField=document.getElementById('askField');
+const GH_NAME=/^[a-z\d](?:[a-z\d]|-(?=[a-z\d])){0,38}$/i;
+V.mountRing(document.getElementById('askOrb'),{size:64,state:'processing',theme:'dark'});
+function askReady(){const v=askInput.value.trim().replace(/^@/,'');askGo.disabled=!GH_NAME.test(v);askField.classList.remove('bad');askErr.textContent=''}
+askInput.addEventListener('input',askReady);
+try{const last=localStorage.getItem('solstice:user');if(last){askInput.value=last;askReady()}}catch(e){}
+askForm.addEventListener('submit',async e=>{e.preventDefault();const u=askInput.value.trim().replace(/^@/,'');if(!GH_NAME.test(u))return;
+  askGo.disabled=true;askGo.textContent='Checking…';askErr.textContent='';
+  let ok=false,login=u;
+  try{const r=await fetch(`https://api.github.com/users/${encodeURIComponent(u)}`);
+    if(r.ok){const j=await r.json();ok=true;login=j.login||u}
+    else if(r.status===404){askErr.textContent=`We couldn’t find @${u} on GitHub.`}
+    else{ok=true}                                      // rate-limited or offline: let it through, the server checks again
+  }catch(err){ok=true}
+  askGo.textContent='Continue';
+  if(!ok){askField.classList.add('bad');askGo.disabled=false;askInput.focus();return}
+  try{localStorage.setItem('solstice:user',login)}catch(e){}
+  setUser(login);askInput.blur();askEl.classList.add('out');setTimeout(run,350);
+});
+function showAsk(){const q=new URLSearchParams(location.search).get('u');
+  if(q&&GH_NAME.test(q)){setUser(q);askEl.classList.add('out');run();return}   // a shared link names the user already
+  askEl.classList.remove('out');setTimeout(()=>askInput.focus({preventScroll:true}),400)}
 function run(){
   timers.forEach(clearTimeout);timers=[];cancelAnimationFrame(scrubRaf);
   w2.reset();w1.update(o1({revealed:false,scrub:null}));w1.reset();
@@ -543,7 +600,7 @@ sb.onclick=()=>{setSlow(!slow);run()};
 if(new URLSearchParams(location.search).has('slow'))setSlow(true);
 
 Promise.all(['400 80px "Instrument Serif"','600 80px Geist','500 10px "Geist Mono"'].map(f=>document.fonts.load(f))).catch(()=>{}).then(()=>{
-  CARDS=DEFS.map((d,i)=>{const base=baseArt(d,i);const cv=document.createElement('canvas');cv.width=CW;cv.height=CH;return{base,cv,ctx:cv.getContext('2d')}});run()});
+  CARDS=DEFS.map((d,i)=>{const base=baseArt(d,i);const cv=document.createElement('canvas');cv.width=CW;cv.height=CH;return{base,cv,ctx:cv.getContext('2d')}});showAsk()});
 </script>
 </body>
 </html>
