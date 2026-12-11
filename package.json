@@ -1,0 +1,7 @@
+{
+  "name": "solstice",
+  "private": true,
+  "type": "module",
+  "scripts": { "build": "node scripts/build.mjs" },
+  "devDependencies": { "@netlify/functions": "^5.0.0", "typescript": "^5.6.0" }
+}
