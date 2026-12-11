@@ -52,7 +52,8 @@ function makeRibbon(canvas){
     const {P,N}=build(typeof o.shape==='function'?o.shape(time):BAND_SHAPES[o.shape||'sweep'](time,o.index||0),R,mx,my);
     const end=o.trim?o.trim[1]:EASE_DRAW(Math.min(1,p/.62)),start=o.trim?o.trim[0]:EASE_DRAW(Math.max(0,(p-.38)/.62));
     if(end<=start)return;
-    const i0=Math.floor(start*(P.length-1)),i1=Math.ceil(end*(P.length-1));
+    const [ra,rb2]=o.range||[0,1];                                  // map the draw-on/off onto the visible part of the path
+    const i0=Math.floor((ra+start*(rb2-ra))*(P.length-1)),i1=Math.ceil((ra+end*(rb2-ra))*(P.length-1));
     ctx.lineJoin='round';ctx.lineCap='butt';
     // mirrored copies flip which side is "inside"; keep light on the same visual side as the green original
     const flip=(mx*my<0)?-1:1;
@@ -79,7 +80,7 @@ function makeRibbon(canvas){
     const u=(time%2)/2,ang=-24*DEG,dx=Math.cos(ang),dy=Math.sin(ang),span=W+H*.6,cx=-span*.3+u*span*1.6,cy=H*.6,L=260;
     const g=ctx.createLinearGradient(cx-dx*L/2,cy-dy*L/2,cx+dx*L/2,cy+dy*L/2);
     g.addColorStop(0,'rgba(245,245,245,0)');g.addColorStop(.4,'rgba(245,245,245,0)');g.addColorStop(.5,'rgba(245,245,245,.5)');g.addColorStop(.6,'rgba(245,245,245,0)');g.addColorStop(1,'rgba(245,245,245,0)');
-    ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+    path(P,N,i0,i1,0);ctx.strokeStyle=g;ctx.lineWidth=width+1;ctx.stroke();   // only over this band, so overlapping bands don't double up
     ctx.restore();
   }
   return{draw};
@@ -145,15 +146,22 @@ function randomBand(width){
 function cycleBands(canvas,names,timeScale=()=>1){
   const rb=makeRibbon(canvas),ctx=canvas.getContext('2d'),DUR=2.1,GAP=.3;let t=0,last=0,band=null,ci=0;
   function next(){const width=390*(.3+Math.random()*.16);const r=randomBand(width);if(!r)return null;ci=(ci+1+Math.floor(Math.random()*(names.length-1)))%names.length;
-    const base=r.shape;return{name:names[ci],width,shape:tt=>({x:base.x,y:base.y,heading:base.heading+3*Math.sin(tt*1.1+r.phase),
+    const base=r.shape,R=width/2+width*.42,C=walkCentre(base,R),m=width*.6;
+    let a=C.findIndex(([x,y])=>x>-m&&x<390+m&&y>-m&&y<844+m),z=C.length-1;while(z>0&&!(C[z][0]>-m&&C[z][0]<390+m&&C[z][1]>-m&&C[z][1]<844+m))z--;
+    const range=[Math.max(0,(a-2)/(C.length-1)),Math.min(1,(z+2)/(C.length-1))];
+    return{name:names[ci],width,range,shape:tt=>({x:base.x,y:base.y,heading:base.heading+3*Math.sin(tt*1.1+r.phase),
       moves:base.moves.map(([k,v],i)=>k==='A'?[k,v+Math.sign(v)*6*Math.sin(tt*1.3+i+r.phase)]:[k,v])})}}
+  // overlapping: the next band starts drawing in before the current one has left, and is drawn on top of it
+  const OVERLAP=.55;const live=[];
   (function f(now){const dt=Math.min((now-(last||now))/1000,.05)*timeScale();last=now;t+=dt;
-    if(!band||t>DUR+GAP){t=0;band=next()}
-    const p=Math.min(1,t/DUR);
-    if(band&&p<1){rb.draw(band.name,p,t,{shape:band.shape,width:band.width,mirror:[1,1]});
+    const newest=live[live.length-1];
+    if(!newest||(t-newest.t0)/DUR>=OVERLAP){const nb=next();if(nb){nb.t0=t;live.push(nb)}}
+    while(live.length&&(t-live[0].t0)/DUR>=1)live.shift();
+    ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,canvas.width,canvas.height);ctx.restore();
+    for(const bd of live){const lt=t-bd.t0;rb.draw(bd.name,Math.min(1,lt/DUR),lt,{shape:bd.shape,width:bd.width,range:bd.range,mirror:[1,1],keep:true})}   // oldest first, newest on top
+    if(live.length){
       // safety: fade out anything that would reach up toward the headline
       ctx.save();ctx.globalCompositeOperation='destination-out';const gr=ctx.createLinearGradient(0,HEADLINE_FLOOR-40,0,HEADLINE_FLOOR);gr.addColorStop(0,'#000');gr.addColorStop(1,'rgba(0,0,0,0)');
       ctx.fillStyle=gr;ctx.fillRect(0,0,390,HEADLINE_FLOOR);ctx.restore()}
-    else ctx.clearRect(0,0,390,844);
     requestAnimationFrame(f)})(0);
 }
