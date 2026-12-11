@@ -19,17 +19,17 @@ const TOOL = {
   input_schema: {
     type: "object" as const,
     properties: {
-      numberLine: { type: "string", description: `Card 1, under the big commit count. A short phrase that completes it, e.g. "in ten days of work." Max ${LIMITS.numberLine} chars.` },
-      rhythmLine: { type: "string", description: `Card 2, under the busiest day. One short sentence on their rhythm (streak, when they worked). Max ${LIMITS.rhythmLine}.` },
-      workLine: { type: "string", description: `Card 3, under the main repo's name. What it is, in their README's spirit, as one line. Max ${LIMITS.workLine}.` },
-      countLine: { type: "string", description: `Card 4, under the big count and its unit ("repos starred." or "libraries you leaned on."). Don't repeat the unit; add something new. Max ${LIMITS.countLine}.` },
-      theme: { type: "string", description: `Card 5, the thread running through what they read: 1-3 words, e.g. "animation". Max ${LIMITS.theme}.` },
+      numberLine: { type: "string", description: `Card 1, under the big commit count. Lowercase, continuing the sentence "255 commits …", e.g. "across ten days of work." Never repeat the word commits. Max ${LIMITS.numberLine} chars.` },
+      rhythmLine: { type: "string", description: `Card 2, under the busiest day. The card already says "Your busiest day", the date and "N contributions in a single day." One short sentence on their rhythm over the year (streak, when they worked); never repeat the date or that count. Max ${LIMITS.rhythmLine}.` },
+      workLine: { type: "string", description: `Card 3, under "Your main project" and the repo name. What it is, in their README's spirit, as one line. Max ${LIMITS.workLine}.` },
+      countLine: { type: "string", description: `Card 4, under the big count and its unit ("repos starred." or "libraries your code was built on."). Don't repeat the unit; add something new. Max ${LIMITS.countLine}.` },
+      theme: { type: "string", description: `Card 5, completes "Most of them were about …": 1-3 lowercase words, e.g. "motion" or "data tools". Max ${LIMITS.theme}.` },
       themeLine: { type: "string", description: `Card 5, one line about that theme. Max ${LIMITS.themeLine}.` },
       standoutName: { type: "string", description: "Card 6: exactly one name copied from the read list given (a starred repo or a library)." },
-      standoutLine: { type: "string", description: `Card 6: why that one stands out for them. Max ${LIMITS.standoutLine}.` },
-      languagesLine: { type: "string", description: `Card 7, under the count of new languages. Max ${LIMITS.languagesLine}.` },
+      standoutLine: { type: "string", description: `Card 6, under "The standout" and its name: why it stands out for them. Don't start with "The one". Max ${LIMITS.standoutLine}.` },
+      languagesLine: { type: "string", description: `Card 7, under the count and "new languages." (or "languages."). Never repeat the words new or languages; e.g. "Firsts for you this year." Max ${LIMITS.languagesLine}.` },
       quote: { type: "string", description: "Card 8: one of their commit messages, copied exactly from the list given, that best sums up their year." },
-      quoteWhy: { type: "string", description: `Card 8: a short line under the quote. Max ${LIMITS.quoteWhy}.` },
+      quoteWhy: { type: "string", description: `Card 8, under "From your commits" and the quote: a short line on why it sums up the year. Max ${LIMITS.quoteWhy}.` },
       takeaway: { type: "string", description: `Card 9: one sentence on what the year taught them. Max ${LIMITS.takeaway}.` },
       closeLine: { type: "string", description: `Closing card, under "That was your 2026." Max ${LIMITS.closeLine}.` },
     },
@@ -67,11 +67,11 @@ function fallbackWords(f: ReturnType<typeof facts>) {
     numberLine: f.activeDays === 1 ? "in one day of work." : `across ${f.activeDays} days of work.`,
     rhythmLine: f.streak > 1 ? `Your longest run: ${f.streak} days in a row.` : "You worked in bursts.",
     workLine: f.topRepo?.description || "Where most of your year went.",
-    countLine: f.readSource === "stars" ? "What caught your eye this year." : "The ground your code stood on.",
+    countLine: f.readSource === "stars" ? "What caught your eye this year." : "Other people’s work, holding yours up.",
     theme: "", themeLine: "",
     standoutName: f.readItems[0]?.name ?? "", standoutLine: f.readItems[0]?.about ?? "",
-    languagesLine: f.newLanguages.length ? "new to you this year." : "the languages you wrote in.",
-    quote: f.commitMessages[0] ?? "", quoteWhy: "In your own words.",
+    languagesLine: f.newLanguages.length ? "Firsts for you this year." : "What your code was written in.",
+    quote: f.commitMessages[0] ?? "", quoteWhy: "",
     takeaway: "You kept shipping.", closeLine: "See you next year.",
   }
 }
@@ -127,7 +127,7 @@ export default async (req: Request, _context: Context) => {
 
   const cards = {
     shipped: [
-      { kind: "number", value: f.commits, unit: f.commits === 1 ? "commit." : "commits.", line: L("numberLine") },
+      { kind: "number", value: f.commits, unit: f.commits === 1 ? "commit" : "commits", line: L("numberLine") },
       { kind: "rhythm", day: fmtDay(f.busiestDay.date), count: f.busiestDay.count, byMonth: f.byMonth, streak: f.streak, line: L("rhythmLine") },
       { kind: "work", name: f.topRepo?.name ?? "", line: L("workLine") },
     ],

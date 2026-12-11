@@ -753,13 +753,13 @@ const peakOf=color=>BAND_PALETTES[color][3];
 /* Prototype only: when the page isn't on Netlify (this preview), the story uses sample data:
    your real GitHub numbers from /api/year and draw-motion's real dependencies, with sample words in place of the AI's. */
 const SAMPLE={sample:true,ai:false,user:{login:'unlikejames'},year:2026,cards:{
-  shipped:[{kind:'number',value:255,unit:'commits.',line:'in ten days of work.'},
+  shipped:[{kind:'number',value:255,unit:'commits',line:'across ten days of work.'},
     {kind:'rhythm',day:'2 December',count:78,byMonth:[0,0,0,0,0,0,0,0,0,2,101,164],streak:4,line:'You found your rhythm late, then ran with it.'},
     {kind:'work',name:'draw-motion',line:'Flash-style animation, reborn in the browser.'}],
-  read:[{kind:'count',value:9,source:'libraries',line:'The ground your code stood on.'},
+  read:[{kind:'count',value:9,source:'libraries',line:'Other people’s work, holding yours up.'},
     {kind:'theme',theme:'motion',names:['react','distortion-waves','voice-glow','zustand','mp4-muxer','gifenc','figma-squircle','react-dom','@fontsource-variable/inter'],line:'Almost everything you reached for moves.'},
-    {kind:'standout',name:'distortion-waves',about:'Distortion wave transitions.',line:'The one that made your screens breathe.'}],
-  learned:[{kind:'languages',value:5,names:['TypeScript','CSS','HTML','JavaScript','Shell'],isNew:true,line:'new to you this year.'},
+    {kind:'standout',name:'distortion-waves',about:'Distortion wave transitions.',line:'It gave your screens their movement.'}],
+  learned:[{kind:'languages',value:5,names:['TypeScript','CSS','HTML','JavaScript','Shell'],isNew:true,line:'Firsts for you this year.'},
     {kind:'quote',text:'Add orb loader',line:'Where it started.'},
     {kind:'takeaway',line:'You learned to ship in small steps, and to keep going.'}],
   close:{line:'See you in 2027.'}}};
@@ -786,21 +786,21 @@ function buildCards(d){
   const max=Math.max(1,...r.byMonth),peak=r.byMonth.indexOf(Math.max(...r.byMonth));
   out.push(card(0,1,`<div class="bars">${r.byMonth.map((v,i)=>`<span data-h="${Math.max(2,Math.round(v/max*100))}"${i===peak&&v>0?' class="peak"':''}></span>`).join('')}</div>
     <div class="months">${[...MONTH_INITIALS].map(m=>`<span>${m}</span>`).join('')}</div>
-    <div class="big ink" data-type="${esc(r.day)}."></div><p class="sub fade"><b style="color:#f5f5f5;font-weight:500">${esc(r.count.toLocaleString('en-GB'))} contributions.</b> ${esc(r.line)}</p>`));
-  out.push(card(0,2,`<p class="eyebrow fade">Most of your year went into</p><div class="big ink fit" data-type="${esc(w.name)}"></div><p class="sub fade">${esc(w.line)}</p>`));
+    <p class="eyebrow fade">Your busiest day</p><div class="big ink" data-type="${esc(r.day)}."></div><p class="sub fade"><b style="color:#f5f5f5;font-weight:500">${esc(r.count.toLocaleString('en-GB'))} ${r.count===1?'contribution':'contributions'} in a single day.</b> ${esc(r.line)}</p>`));
+  out.push(card(0,2,`<p class="eyebrow fade">Your main project</p><div class="big ink fit" data-type="${esc(w.name)}"></div><p class="sub fade">${esc(w.line)}</p>`));
   // Read
   const [k,t,o]=C.read;
-  out.push(card(1,0,`<div class="hero metal" data-metal="${esc(k.value.toLocaleString('en-GB'))}"></div><div class="unit fade">${k.source==='stars'?'repos starred.':'libraries you leaned on.'}</div><p class="sub fade">${esc(k.line)}</p>`));
+  out.push(card(1,0,`<div class="hero metal" data-metal="${esc(k.value.toLocaleString('en-GB'))}"></div><div class="unit fade">${k.source==='stars'?(k.value===1?'repo starred.':'repos starred.'):(k.value===1?'library your code was built on.':'libraries your code was built on.')}</div><p class="sub fade">${esc(k.line)}</p>`));
   const row=list=>esc((list.concat(list)).join('  ·  '));
   const names=t.names.length?t.names:['…'];
   out.push(card(1,1,`<div class="drift"><div>${row(names)}</div><div>${row(names.slice().reverse())}</div><div>${row(names.slice(2).concat(names.slice(0,2)))}</div></div>
-    <p class="eyebrow fade">Mostly</p><div class="big ink fit" data-type="${esc(t.theme||names[0])}."></div><p class="sub fade">${esc(t.line)}</p>`));
-  out.push(card(1,2,`<p class="eyebrow fade">The one that stood out</p><div class="big ink fit" data-type="${esc(o.name)}"></div>${o.about?`<p class="sub fade" style="font-size:15px;color:#8a8a8a">${esc(o.about)}</p>`:''}<p class="sub fade">${esc(o.line)}</p>`));
+    <p class="eyebrow fade">${t.theme?'Most of them were about':'Among them'}</p><div class="big ink fit" data-type="${esc(t.theme||names[0])}${t.theme?'.':''}"></div><p class="sub fade">${esc(t.line)}</p>`));
+  out.push(card(1,2,`<p class="eyebrow fade">The standout</p><div class="big ink fit" data-type="${esc(o.name)}"></div>${o.about?`<p class="sub fade" style="font-size:15px;color:#8a8a8a">${esc(o.about)}</p>`:''}<p class="sub fade">${esc(o.line)}</p>`));
   // Learned
   const [l,q,tk]=C.learned;
   out.push(card(2,0,`<div class="hero metal" data-metal="${l.value}"></div><div class="unit fade">${l.isNew?(l.value===1?'new language.':'new languages.'):(l.value===1?'language.':'languages.')}</div>
     <div class="chips">${l.names.map(x=>`<span>${esc(x)}</span>`).join('')}</div><p class="sub fade">${esc(l.line)}</p>`));
-  out.push(card(2,1,`<p class="eyebrow fade">In your words</p><div class="quote"><span class="qm">“</span><span data-type="${esc(q.text)}"></span><span class="qm">”</span></div><p class="sub fade">${esc(q.line)}</p>`));
+  out.push(card(2,1,`<p class="eyebrow fade">From your commits</p><div class="quote"><span class="qm">“</span><span data-type="${esc(q.text)}"></span><span class="qm">”</span></div><p class="sub fade">${esc(q.line)}</p>`));
   out.push(card(2,2,`<p class="eyebrow fade">What 2026 taught you</p><div class="take" data-type="${esc(tk.line)}"></div>`));
   out.splice(6,0,opener(2));out.splice(3,0,opener(1));out.unshift(opener(0));   // a reveal page before each chapter
   out.forEach(el=>cardsEl.appendChild(el));

@@ -70,14 +70,14 @@ const SolsticeIcons=(()=>{
 
   // per-icon framing: base yaw, sway, pitch, scale, vertical centre
   const ICONS={
-    plane:{build:plane,yaw:.55,sway:.2,pitch:.05,scale:1.05,cy:0},
+    plane:{build:plane,drift:[.42,.07],yaw:.55,sway:.2,pitch:.05,scale:1.05,cy:0},
     book:{build:book,yaw:-.42,sway:.18,pitch:.95,scale:.98,cy:.15},
     knight:{build:knight,yaw:-.55,sway:.32,pitch:.12,scale:1.0,cy:1.0}
   };
 
   const VS=`precision highp float;
 attribute vec3 aP,aN;attribute vec3 aD;
-uniform float uT,uIn,uYaw,uPitch,uS,uD,uCy,uStill,uCtr;uniform vec2 uRes;
+uniform float uT,uIn,uYaw,uPitch,uS,uD,uCy,uStill,uCtr;uniform vec2 uRes,uSh,uVel;
 varying vec3 vC;varying float vA,vStreak;
 float h1(float s){return fract(sin(s*91.345)*47453.5453);}
 vec3 h3(float s){return vec3(h1(s),h1(s+1.7),h1(s+3.9));}
@@ -114,7 +114,8 @@ void main(){
   float k=clamp(uIn*1.55-h1(s*9.9)*.55,0.,1.),e=1.-pow(1.-k,3.);
   p=mix(p+(h3(s*3.1)-.5)*vec3(2.6,2.2,1.2)+vec3(.35,.5,0.),p,e);a*=k*vis;
   float pz=2.9/(2.9-p.z*.55);
-  vec2 sc=vec2(.5*uRes.x,uCtr*uRes.y)+vec2(p.x,-p.y)*pz*uS;
+  vec2 sh=uSh-uVel*ph*w*1.6;                          // dust is left behind as the object drifts
+  vec2 sc=vec2(.5*uRes.x,uCtr*uRes.y)+(vec2(p.x,-p.y)*pz+vec2(sh.x,-sh.y))*uS;
   gl_Position=vec4(sc/uRes*2.-1.,0.,1.);gl_Position.y=-gl_Position.y;
   vStreak=st;vC=col;vA=a;
   gl_PointSize=st>.5?(12.+22.*h1(s*6.1))*uD:(1.05+.8*h1(s*8.7))*uD*pz;
@@ -138,7 +139,7 @@ void main(){
     const sh=(t,src)=>{const o=gl.createShader(t);gl.shaderSource(o,src);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS)){console.warn(gl.getShaderInfoLog(o));return null}return o};
     const v=sh(gl.VERTEX_SHADER,VS),f=sh(gl.FRAGMENT_SHADER,FS);if(!v||!f)return false;
     prog=gl.createProgram();gl.attachShader(prog,v);gl.attachShader(prog,f);gl.linkProgram(prog);if(!gl.getProgramParameter(prog,gl.LINK_STATUS))return false;
-    gl.useProgram(prog);['uT','uIn','uYaw','uPitch','uS','uD','uCy','uStill','uCtr','uRes'].forEach(k=>U[k]=gl.getUniformLocation(prog,k));
+    gl.useProgram(prog);['uT','uIn','uYaw','uPitch','uS','uD','uCy','uStill','uCtr','uRes','uSh','uVel'].forEach(k=>U[k]=gl.getUniformLocation(prog,k));
     gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.viewport(0,0,W,H);
     still=matchMedia('(prefers-reduced-motion: reduce)').matches;return true}
   function buffer(kind){if(bufs[kind])return bufs[kind];const data=ICONS[kind].build(),b=gl.createBuffer();
@@ -152,6 +153,9 @@ void main(){
     const sway=still?0:Math.sin(t*.45)*ic.sway;
     gl.uniform1f(U.uT,still?4:t);gl.uniform1f(U.uIn,still?1:k);gl.uniform1f(U.uYaw,ic.yaw+sway);gl.uniform1f(U.uPitch,ic.pitch+(still?0:Math.sin(t*.37)*.05));
     gl.uniform1f(U.uS,250*d*.36*ic.scale);gl.uniform1f(U.uCtr,125/340);gl.uniform1f(U.uD,d);gl.uniform1f(U.uCy,ic.cy);gl.uniform1f(U.uStill,still?1:0);gl.uniform2f(U.uRes,W,H);
+    // drift (the plane): glides left to right and back, with a slight rise and fall; velocity lets the dust trail behind
+    const dr=ic.drift||[0,0],m=still?0:1,ws=.55;
+    gl.uniform2f(U.uSh,m*Math.sin(t*ws)*dr[0],m*Math.sin(t*ws*2)*dr[1]);gl.uniform2f(U.uVel,m*Math.cos(t*ws)*dr[0],m*Math.cos(t*ws*2)*dr[1]);
     gl.drawArrays(gl.POINTS,0,B.n)}
   function loop(now){draw(now);if(!still&&host&&host.isConnected&&host.closest('.slide')?.classList.contains('on'))raf=requestAnimationFrame(loop)}
   return{
