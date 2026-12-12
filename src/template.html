@@ -178,7 +178,10 @@ canvas.full{position:absolute;inset:0;width:100%;height:100%;display:block}
 @keyframes ink{from{background-position:0% 0}to{background-position:-300% 0}}
 .chap{overflow:hidden;position:absolute;left:50%;top:80px;z-index:2;transform:translateX(-50%);transition:opacity .3s ease,background-color .3s ease;display:inline-flex;align-items:center;height:26px;padding:0 13px;border-radius:13px;background:var(--peak);font:600 13px/1 Geist,sans-serif;letter-spacing:-.005em;color:#0d0d0f;white-space:nowrap}
 .slide .hint{position:absolute;left:0;right:0;bottom:58px;text-align:center;font:500 13px/1 Geist;color:#6f6f6f}
-.slide.close .again{position:absolute;left:28px;right:28px;bottom:58px}
+.slide.close .again{position:absolute;left:28px;right:28px;bottom:58px;z-index:2}
+.slide.close #closeDance{position:absolute;inset:0;width:390px;height:844px;z-index:0;pointer-events:none}   /* the Begin screen's bands, back for the ending */
+.slide.close>:not(canvas):not(.again):not(.vx-holder){position:relative;z-index:1}
+.slide.close .vx-holder{z-index:2}
 .slide.close .close-t{position:relative;height:150px;margin:0}
 .slide.close .eyebrow{margin-bottom:36px}   /* 22px of air either side of the headline's halo */
 .slide.close .close-t canvas{position:absolute;left:-28px;top:-62px;width:390px;height:300px;pointer-events:none}
@@ -272,7 +275,7 @@ canvas.full{position:absolute;inset:0;width:100%;height:100%;display:block}
     <div class="prog" id="prog" aria-hidden="true"></div>
     <p class="chap" id="chapPill"></p>
     <div id="cards"></div>
-    <section class="slide close" id="closeCard"><p class="eyebrow">2026</p><h2 class="close-t" aria-label="That was your 2026."><canvas></canvas></h2><p class="sub" id="closeLine"></p><button class="begin again" id="again">Replay</button></section>
+    <section class="slide close" id="closeCard"><canvas class="full" id="closeDance" aria-hidden="true"></canvas><p class="eyebrow">2026</p><h2 class="close-t" aria-label="That was your 2026."><canvas></canvas></h2><p class="sub" id="closeLine"></p><button class="begin again" id="again">Replay</button></section>
   </div><div id="storyOut"></div></div>
   <canvas class="full" id="ribbon" style="display:none"></canvas>
 </div>
@@ -1001,6 +1004,7 @@ againBtn.onclick=e=>{e.stopPropagation();if(replaying)return;replaying=true;w3.u
 begin.onclick=toAsk;
 /* The start screen's striped band: keeps moving below the headline */
 cycleBands(document.getElementById('dance'),['green','blue','yellow','purple','red','silver','cyan'],TS);
+cycleBands(document.getElementById('closeDance'),['green','blue','yellow','purple','red','silver','cyan'],TS,()=>!story.hidden&&closeCard.classList.contains('on'));
 document.getElementById('replay').onclick=()=>{typeReset();backToBegin();storyReset()};
 const sb=document.getElementById('slowbtn');const setSlow=v=>{slow=v;sb.textContent='Slow: '+(v?'4×':'off')};
 sb.onclick=()=>{setSlow(!slow);run()};

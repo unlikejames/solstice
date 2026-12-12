@@ -118,7 +118,8 @@ function playRibbon(rb,canvas,name,onSwap,onDone,timeScale=()=>1){
 /* Start screen: the band stays whole and keeps flexing */
 function danceRibbon(canvas,name,path,timeScale=()=>1){
   const rb=makeRibbon(canvas);let t=0,last=0;
-  (function f(now){const dt=Math.min((now-(last||now))/1000,.05)*timeScale();last=now;t+=dt;
+  (function f(now){if(!isOn()){last=now;requestAnimationFrame(f);return}
+    const dt=Math.min((now-(last||now))/1000,.05)*timeScale();last=now;t+=dt;
     rb.draw(name,1,t,{shape:'dance',width:390*.34,trim:[0,1],mirror:[1,1]});
     requestAnimationFrame(f)})(0);
 }
@@ -128,7 +129,8 @@ BAND_SHAPES.many=(t,i)=>{const ph=i*1.9;return{x:-170+i*78+10*Math.sin(t*.5+ph),
   ['L',200+30*Math.sin(t*.61+ph)],['A',165+18*Math.sin(t*.53+.8+ph)],['L',50+30*Math.sin(t*.47+2+ph)],['A',-130-18*Math.sin(t*.58+1.6+ph)],['L',700]]}};
 function danceBands(canvas,names,timeScale=()=>1){
   const rb=makeRibbon(canvas);let t=0,last=0;
-  (function f(now){const dt=Math.min((now-(last||now))/1000,.05)*timeScale();last=now;t+=dt;
+  (function f(now){if(!isOn()){last=now;requestAnimationFrame(f);return}
+    const dt=Math.min((now-(last||now))/1000,.05)*timeScale();last=now;t+=dt;
     names.forEach((name,i)=>rb.draw(name,1,t,{shape:'many',index:i,width:390*.2,trim:[0,1],mirror:[1,1],keep:i>0}));
     requestAnimationFrame(f)})(0);
 }
@@ -187,7 +189,7 @@ function acrossBand(width){
     if(ok&&crossed&&seen>45)return{shape,tpl:'across-'+tpl,phase:seed()*6};
   }
   return null}
-function cycleBands(canvas,names,timeScale=()=>1){
+function cycleBands(canvas,names,timeScale=()=>1,isOn=()=>true){   // isOn: draw only while the screen is showing
   const rb=makeRibbon(canvas),ctx=canvas.getContext('2d'),DUR=3.2,GAP=.3,HOLD=.5;let t=0,last=0,band=null,ci=0;
   function next(){const width=390*(.26+Math.random()*.12);const r=(Math.random()<.75?acrossBand(width):null)||randomBand(width);if(!r)return null;
     // colour: not one already on screen, and never a pair (this colour over the last one) we've shown recently
@@ -203,7 +205,8 @@ function cycleBands(canvas,names,timeScale=()=>1){
       moves:base.moves.map(([k,v],i)=>k==='A'?[k,v+Math.sign(v)*6*Math.sin(tt*1.3+i+r.phase)]:[k,v])})}}
   // overlapping: the next band starts drawing in before the current one has left, and is drawn on top of it
   const OVERLAP=.25;const live=[],recentPairs=[];   // next band starts when the current one's head is halfway along its on-screen path (with hold .5: EASE_DRAW(p/.5)=.5 at p=.25)
-  (function f(now){const dt=Math.min((now-(last||now))/1000,.05)*timeScale();last=now;t+=dt;
+  (function f(now){if(!isOn()){last=now;requestAnimationFrame(f);return}
+    const dt=Math.min((now-(last||now))/1000,.05)*timeScale();last=now;t+=dt;
     const newest=live[live.length-1];
     if(!newest||(t-newest.t0)/DUR>=OVERLAP){const nb=next();if(nb){nb.t0=t;live.push(nb)}}
     while(live.length&&(t-live[0].t0)/DUR>=1)live.shift();
