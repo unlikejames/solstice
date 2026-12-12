@@ -204,8 +204,8 @@ canvas.full{position:absolute;inset:0;width:100%;height:100%;display:block}
 .chap::after{content:'';position:absolute;top:-30%;bottom:-30%;left:0;width:48%;pointer-events:none;
   background:linear-gradient(100deg,transparent 0%,rgba(255,255,255,.25) 28%,rgba(255,255,255,.95) 50%,rgba(255,255,255,.25) 72%,transparent 100%);
   transform:translateX(-140%) skewX(-18deg);opacity:0}
-.chap.shine::after{animation:pill-shine 1.5s cubic-bezier(.45,0,.25,1) .35s 2}
-@keyframes pill-shine{0%{transform:translateX(-140%) skewX(-18deg);opacity:1}55%{transform:translateX(330%) skewX(-18deg);opacity:1}56%,100%{transform:translateX(330%) skewX(-18deg);opacity:0}}
+.chap.shine::after{animation:pill-shine .9s cubic-bezier(.45,0,.25,1) 1}
+@keyframes pill-shine{0%{transform:translateX(-140%) skewX(-18deg);opacity:1}99%{transform:translateX(330%) skewX(-18deg);opacity:1}100%{transform:translateX(330%) skewX(-18deg);opacity:0}}
 @media (prefers-reduced-motion:reduce){.chap.shine::after{animation:none}}
 
 /* Big numbers: liquid metal (metal-fx MetalText, chromatic) */
@@ -936,20 +936,24 @@ function land(el){
    A card stays for its animation + reading time at 238 words a minute (Brysbaert 2019) + 1.2s, kept within 5-10s.
    Chapter pages: 3s. The closing card and error card wait for the reader.
    ===================================================================== */
-const AUTO={el:null,dur:0,left:0,last:0,raf:0,hold:false};
+const AUTO={el:null,dur:0,left:0,last:0,raf:0,hold:false,shone:0};
+// the chapter pill shines twice per card, centred on 1/3 and 2/3 of the card's time (pauses with the card)
+function pillShine(){const p=document.getElementById('chapPill');p.classList.remove('shine');void p.offsetWidth;p.classList.add('shine')}
 function autoStop(){cancelAnimationFrame(AUTO.raf);AUTO.el=null}
-function autoStart(el,dur){autoStop();Object.assign(AUTO,{el,dur,left:dur,last:performance.now()});
+function autoStart(el,dur){autoStop();Object.assign(AUTO,{el,dur,left:dur,last:performance.now(),shone:0});
   const seg=()=>{const k=slides.slice(0,cur+1).filter(x=>!x.dataset.opener&&x!==closeCard).length-1,i=progEl.children[k];return el.dataset.opener?null:i&&i.firstChild};
   const tick=now=>{if(AUTO.el!==el)return;const dt=now-AUTO.last;AUTO.last=now;
     if(!AUTO.hold&&!document.hidden&&!busy)AUTO.left-=dt*TS();
     const b=seg();if(b)b.style.width=(100*(1-Math.max(0,AUTO.left)/AUTO.dur)).toFixed(2)+'%';
+    if(!el.dataset.opener){const done=AUTO.dur-AUTO.left,half=450;   // a sweep lasts 900ms
+      if(AUTO.shone<2&&done>=AUTO.dur*(AUTO.shone+1)/3-half){AUTO.shone++;pillShine()}}
     if(AUTO.left<=0){autoStop();if(slides[cur]===el)goNext();return}
     AUTO.raf=requestAnimationFrame(tick)};
   AUTO.raf=requestAnimationFrame(tick)}
 function readMs(el){const words=(el.textContent+' '+[...el.querySelectorAll('[data-type]')].map(n=>n.dataset.type).join(' ')+' '+[...el.querySelectorAll('[data-num]')].map(()=>'n').join(' '))
   .trim().split(/\s+/).filter(w=>/[\w\d]/.test(w)).length;return words/238*60000}
 function setProg(n){const sl=slides[n],pill=document.getElementById('chapPill'),onCard=!!sl&&!sl.dataset.opener&&sl!==closeCard;
-  if(onCard){const c=CHAPTERS[+sl.dataset.chap];if(pill.textContent!==c.name)pill.textContent=c.name;pill.style.background=peakOf(c.color);if(pill._at!==n){pill._at=n;pill.classList.remove('shine');void pill.offsetWidth;pill.classList.add('shine')}}pill.style.opacity=onCard?1:0;
+  if(onCard){const c=CHAPTERS[+sl.dataset.chap];if(pill.textContent!==c.name)pill.textContent=c.name;pill.style.background=peakOf(c.color)}pill.style.opacity=onCard?1:0;
   const k=slides.slice(0,n+1).filter(x=>!x.dataset.opener&&x!==closeCard).length-1;[...progEl.children].forEach((c,i)=>{c.classList.toggle('done',i<k);if(i>=k)c.firstChild.style.width=''});progEl.classList.toggle('off',n<0||slides[n]===closeCard||!progEl.children.length);progEl.classList.toggle('on-opener',!!(slides[n]&&slides[n].dataset.opener))}
 /* inside a chapter: the next card comes in from the right behind a vertical seam, the old one slides away */
 function splitTo(from,to,done,back){

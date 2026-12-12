@@ -209,9 +209,5 @@ function cycleBands(canvas,names,timeScale=()=>1){
     while(live.length&&(t-live[0].t0)/DUR>=1)live.shift();
     ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,canvas.width,canvas.height);ctx.restore();
     for(const bd of live){const lt=t-bd.t0;rb.draw(bd.name,Math.min(1,lt/DUR),lt,{shape:bd.shape,width:bd.width,range:bd.range,hold:HOLD,mirror:[1,1],keep:true})}   // oldest first, newest on top
-    if(live.length){
-      // safety: fade out anything that would reach up toward the headline
-      ctx.save();ctx.globalCompositeOperation='destination-out';const gr=ctx.createLinearGradient(0,HEADLINE_FLOOR-40,0,HEADLINE_FLOOR);gr.addColorStop(0,'#000');gr.addColorStop(1,'rgba(0,0,0,0)');
-      ctx.fillStyle=gr;ctx.fillRect(0,0,390,HEADLINE_FLOOR);ctx.restore()}
     requestAnimationFrame(f)})(0);
 }
