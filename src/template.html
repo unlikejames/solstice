@@ -352,7 +352,16 @@ canvas.full{position:absolute;inset:0;width:100%;height:100%;display:block}
 /* The orbs must always move. voice-ring freezes its clock when the device asks for reduced motion,
    so the libraries are told that preference is off. (Our own type and icon animations are unaffected.) */
 (function(){const mm=window.matchMedia&&window.matchMedia.bind(window);if(!mm)return;
-  window.matchMedia=q=>/prefers-reduced-motion/.test(q)?{matches:false,media:q,onchange:null,addEventListener(){},removeEventListener(){},addListener(){},removeListener(){},dispatchEvent(){return false}}:mm(q);})();
+  const touch=!mm('(pointer: fine)').matches;   /* phones: metal-fx only lights its buttons for a mouse that hovers */
+  const yes=q=>({matches:true,media:q,onchange:null,addEventListener(){},removeEventListener(){},addListener(){},removeListener(){},dispatchEvent(){return false}});
+  window.matchMedia=q=>/prefers-reduced-motion/.test(q)?{...yes(q),matches:false}:touch&&/\(pointer: ?fine\)|\(hover: ?hover\)/.test(q)?yes(q):mm(q);
+  /* ...so on a touch screen the finger plays the cursor: while it is down, the buttons' light follows it, then fades */
+  if(touch){let up=0;const send=(type,e)=>document.dispatchEvent(new PointerEvent(type,{clientX:e.clientX,clientY:e.clientY,pointerType:'mouse',bubbles:true}));
+    const move=e=>{if(e.pointerType==='mouse'||!e.isTrusted)return;clearTimeout(up);const x={clientX:e.clientX,clientY:e.clientY};setTimeout(()=>send('pointermove',x),0)};   /* after the real touch event, which would hide the light */
+    document.addEventListener('pointerdown',move,{passive:true});document.addEventListener('pointermove',move,{passive:true});
+    const end=e=>{if(e.pointerType==='mouse'||!e.isTrusted)return;clearTimeout(up);up=setTimeout(()=>document.dispatchEvent(new PointerEvent('pointerleave',{pointerType:'mouse'})),450)};
+    document.addEventListener('pointerup',end,{passive:true});document.addEventListener('pointercancel',end,{passive:true})}
+})();
 </script>
 <script>/*VENDOR*/</script>
 <script>
@@ -392,8 +401,8 @@ const DEFS=[
 const rr=(x,X,Y,W,H,r)=>{x.beginPath();x.roundRect(X,Y,W,H,r)};
 const lg=(x,x0,y0,x1,y1,pal)=>{const g=x.createLinearGradient(x0,y0,x1,y1);pal.forEach((c,i)=>g.addColorStop(i/(pal.length-1),c));return g};
 function skel(x,X,Y,W,a=.16){x.fillStyle=`rgba(255,255,255,${a})`;rr(x,X,Y,W,7,4);x.fill()}
-function baseArt(d,seed){
-  const cv=document.createElement('canvas');cv.width=CW;cv.height=CH;const x=cv.getContext('2d');const p=d.pal;
+function baseArt(d,seed,S=1){
+  const cv=document.createElement('canvas');cv.width=Math.round(CW*S);cv.height=Math.round(CH*S);const x=cv.getContext('2d');const p=d.pal;x.scale(S,S);
   x.save();rr(x,0,0,CW,CH,RAD);x.clip();
   x.fillStyle='#0d0d0d';x.fillRect(0,0,CW,CH);
   // soft palette glow behind everything
@@ -444,15 +453,127 @@ function liveCard(c,t,phase){
 }
 
 /* =====================================================================
+   Spiral on the GPU. Same picture as the canvas version below (which stays as the fallback), but the
+   cards are uploaded once as one texture and every strip, shimmer, border beam, glint, edge flare and
+   fringe is drawn in a single WebGL call per frame, so phones keep up at their full screen sharpness.
+   ===================================================================== */
+function spiralGL(canvas){
+  const opts={alpha:true,premultipliedAlpha:true,antialias:true,preserveDrawingBuffer:innerWidth>500};   // desktop's colour backdrop copies this canvas
+  const gl=canvas.getContext('webgl2',opts)||canvas.getContext('webgl',opts);if(!gl)return null;
+  const isGL2=typeof WebGL2RenderingContext!=='undefined'&&gl instanceof WebGL2RenderingContext;
+  const VS=`attribute vec2 aPos;attribute vec2 aUv;attribute vec4 aFx;attribute vec3 aCard;
+    varying vec2 vUv;varying vec4 vFx;varying vec3 vCard;
+    void main(){vUv=aUv;vFx=aFx;vCard=aCard;gl_Position=vec4(aPos.x/195.-1.,1.-aPos.y/422.,0.,1.);}`;
+  const FS=`precision highp float;uniform sampler2D T;uniform vec2 A;uniform vec2 P;uniform float t;uniform vec3 H[7];
+    varying vec2 vUv;varying vec4 vFx;varying vec3 vCard;   /* vCard: cell, phase, kind (0 card, 1 blue fringe, 2 orange fringe) */
+    const vec2 C=vec2(220.,476.);
+    float rr(vec2 p,vec2 b,float r){vec2 q=abs(p)-b+r;return length(max(q,0.))+min(max(q.x,q.y),0.)-r;}
+    vec3 scr(vec3 c,float a,vec3 s,float k){return c+k*(s*a-c*s);}   /* screen, premultiplied */
+    vec4 stop(float x,vec3 h){   /* the border beam's conic stops */
+      vec4 w0=vec4(1.,1.,1.,0.);
+      if(x<.54)return w0;if(x<.57)return mix(w0,vec4(1.,1.,1.,.1),(x-.54)/.03);if(x<.60)return mix(vec4(1.,1.,1.,.1),vec4(1.,1.,1.,.3),(x-.57)/.03);
+      if(x<.63)return mix(vec4(1.,1.,1.,.3),vec4(h,1.),(x-.60)/.03);if(x<.66)return mix(vec4(h,1.),vec4(1.,1.,1.,.75),(x-.63)/.03);
+      if(x<.69)return mix(vec4(1.,1.,1.,.75),vec4(h,1.),(x-.66)/.03);if(x<.72)return mix(vec4(h,1.),vec4(1.,1.,1.,.3),(x-.69)/.03);
+      if(x<.75)return mix(vec4(1.,1.,1.,.3),vec4(1.,1.,1.,.1),(x-.72)/.03);if(x<.78)return mix(vec4(1.,1.,1.,.1),w0,(x-.75)/.03);return w0;}
+    void main(){
+      if(vCard.z>.5){vec3 f=vCard.z>1.5?vec3(1.,.478,.235):vec3(.247,.722,1.);gl_FragColor=vec4(f*vFx.y,0.);return;}   /* fringe: added light */
+      vec2 p=vUv,q=p-C*.5;float cell=vCard.x,ph=vCard.y;
+      vec2 cxy=vec2(mod(cell,A.x),floor(cell/A.x));
+      vec4 b=texture2D(T,(cxy*P.y+P.x+p*(P.y-2.*P.x)/C)/(A*P.y));   /* P: padding, cell size (atlas px) */
+      vec3 c=b.rgb;float a=b.a;
+      /* shimmer: a soft band sweeping diagonally every 2 s */
+      float k=fract(t/2.+ph),W=C.x*4.,off=-W*.5+(1.-k)*W-W*.25,lx=q.x*cos(.42)-q.y*sin(.42)+C.x*.5,f=(lx-off)/W;
+      float sh=f<.4||f>.6?0.:(f<.5?(f-.4)*3.2:(.6-f)*3.2);
+      c=scr(c,a,vec3(.961),sh);
+      /* border beam: a coloured glint travelling round the edge every 1.96 s, with its 10px glow */
+      float ang=(t/1.96+ph)*6.28318,rel=fract((atan(q.y,q.x)-ang)/6.28318);
+      vec3 hue=H[0];int hi=int(mod(floor(t/1.2+ph*7.),7.));
+      for(int i=0;i<7;i++){if(i==hi)hue=H[i];}
+      vec4 s=stop(rel,hue);float d=abs(rr(q,C*.5-1.5,25.)),cov=clamp(2.-d,0.,1.);
+      c=scr(c,a,hue,s.a*.239*exp(-d*d/50.));
+      c=scr(c,a,s.rgb,s.a*cov);
+      /* spiral lighting: back-face shade, glint, edge flare */
+      c=mix(c,vec3(.0706)*a,vFx.y);
+      c=scr(c,a,vec3(1.),vFx.z);c=scr(c,a,vec3(1.),vFx.w);
+      gl_FragColor=vec4(c,a)*vFx.x;}`;
+  const sh=(type,src)=>{const s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(s));return s};
+  const pr=gl.createProgram();gl.attachShader(pr,sh(gl.VERTEX_SHADER,VS));gl.attachShader(pr,sh(gl.FRAGMENT_SHADER,FS));gl.linkProgram(pr);
+  if(!gl.getProgramParameter(pr,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(pr));gl.useProgram(pr);
+  const buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buf);const STRIDE=11*4;
+  [['aPos',2,0],['aUv',2,2],['aFx',4,4],['aCard',3,8]].forEach(([n,sz,o])=>{const l=gl.getAttribLocation(pr,n);gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,sz,gl.FLOAT,false,STRIDE,o*4)});
+  const U=n=>gl.getUniformLocation(pr,n);
+  gl.uniform3fv(U('H'),new Float32Array(BEAM.flatMap(s=>s.match(/\d+/g).map(v=>v/255))));
+  gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
+  let data=new Float32Array(11*6*1200),ready=false,tex=null;
+  function atlas(){   /* every card's art at 1.5x (1x on small GPUs), padded so mipmaps don't bleed */
+    const max=gl.getParameter(gl.MAX_TEXTURE_SIZE),S=max>=4096?1.5:1,pad=8,cw=Math.round(CW*S),ch=Math.round(CH*S),cols=7,rows=Math.ceil(DEFS.length/cols);
+    const cv=document.createElement('canvas');cv.width=cols*(cw+pad*2);cv.height=rows*(ch+pad*2);const x=cv.getContext('2d');
+    DEFS.forEach((d,i)=>x.drawImage(baseArt(d,i,S),(i%cols)*(cw+pad*2)+pad,Math.floor(i/cols)*(ch+pad*2)+pad));
+    tex=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,tex);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true);
+    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,cv);
+    const mips=isGL2;if(mips)gl.generateMipmap(gl.TEXTURE_2D);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,mips?gl.LINEAR_MIPMAP_LINEAR:gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+    const an=gl.getExtension('EXT_texture_filter_anisotropic');if(an)gl.texParameterf(gl.TEXTURE_2D,an.TEXTURE_MAX_ANISOTROPY_EXT,Math.min(8,gl.getParameter(an.MAX_TEXTURE_MAX_ANISOTROPY_EXT)));
+    gl.uniform2f(U('A'),cols,rows);gl.uniform2f(U('P'),pad,cw+pad*2);   /* the shader scales card px to the cell */
+    ready=true}
+  let n=0;
+  function quad(x0,y0,x1,y1,u0,u1,fx,card){   /* two triangles; uv in card px */
+    if(n+66>data.length){const d2=new Float32Array(data.length*2);d2.set(data);data=d2}
+    const v=(x,y,u,w)=>{data.set([x,y,u,w,fx[0],fx[1],fx[2],fx[3],card[0],card[1],card[2]],n);n+=11};
+    v(x0,y0,u0,0);v(x1,y0,u1,0);v(x0,y1,u0,CH);v(x1,y0,u1,0);v(x1,y1,u1,CH);v(x0,y1,u0,CH)}
+  return{
+    size(){gl.viewport(0,0,canvas.width,canvas.height)},
+    clear(){gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT)},
+    draw(t){
+      if(!ready)atlas();
+      const W=390,H=844;n=0;
+      const R=W*.31*(0.82+0.18*spIn);
+      const arc=SF.photoWidth*D2R*R, ch=arc/PHONE, step=SF.photoWidth+SF.gap;
+      const rise=ch*1.62/360;
+      const cnt=Math.ceil(((H+ch*3)/rise)/step), L=cnt*step;
+      const Dc=SF.cameraDistance*R, pitch=SF.tilt*.3;
+      const items=[];for(let i=0;i<cnt;i++){const s=((i*step+spin)%L+L)%L-L/2;items.push({i,s,z:R*Math.cos(s*D2R)})}
+      items.sort((a,b)=>a.z-b.z);
+      const sw=CW/STRIPS;
+      for(const it of items){
+        if(Math.abs(it.s*rise)>H/2+ch)continue;
+        const cell=it.i%DEFS.length,ph=(it.i*.137)%1;
+        for(let j=0;j<STRIPS;j++){
+          const a0=(it.s+(j/STRIPS-.5)*SF.photoWidth)*D2R,a1=(it.s+((j+1)/STRIPS-.5)*SF.photoWidth)*D2R,am=(a0+a1)/2;
+          const z=R*Math.cos(am),pz=Dc/(Dc-z);
+          const X0=W/2+R*Math.sin(a0)*Dc/(Dc-R*Math.cos(a0)),X1=W/2+R*Math.sin(a1)*Dc/(Dc-R*Math.cos(a1));
+          const wave=Math.sin(am*SF.waveFrequency*3+t*1.6)*SF.waveStrength*3;
+          const yc=H/2+(it.s*rise+wave)*pz+z*Math.sin(pitch)*pz,hh=ch*pz;
+          const facing=Math.cos(am);
+          const deg=Math.abs(((am/D2R)%360+540)%360-180),fromEdge=Math.abs(Math.abs(deg-180)-90),e=Math.max(0,1-fromEdge/SF.edgeZone);
+          const w=X1-X0,extra=SF.smear*e*e*18,ov=w>0?1:-1;
+          const dx=X0-(w>0?extra:0),dw=w+(w>0?extra:-extra)+ov,xa=Math.min(dx,dx+dw),xb=Math.max(dx,dx+dw);
+          const u0=j*sw,u1=u0+Math.min(sw+1,CW-j*sw);
+          const front=facing>-0.2,spec=front?Math.pow(Math.max(0,Math.cos(am+0.45)),24):0;
+          quad(xa,yc-hh/2,xb,yc+hh/2,u0,u1,[spIn,facing<0?SF.backFade*2.2:0,spec>.02?spec*.2:0,front&&e>0?SF.edgeFlare*e*e*.45:0],[cell,ph,0]);
+          if(front&&e>0){const fa=SF.fringe*e*.85*spIn,lo=Math.min(X0,X1),hi=Math.max(X0,X1);
+            quad(lo-extra-2,yc-hh/2-1.5,lo-extra+.2,yc+hh/2+1.5,0,0,[1,fa,0,0],[0,0,1]);
+            quad(hi+1,yc-hh/2-1.5,hi+3.2,yc+hh/2+1.5,0,0,[1,fa,0,0],[0,0,2])}
+        }
+      }
+      gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);
+      gl.bufferData(gl.ARRAY_BUFFER,data.subarray(0,n),gl.DYNAMIC_DRAW);
+      gl.uniform1f(U('t'),t);gl.drawArrays(gl.TRIANGLES,0,n/11)}
+  }
+}
+
+/* =====================================================================
    Spiral: HorizonX Spiral Flux edge treatment (flare 1, zone 26°, smear .8, fringe .7,
    tilt .3, back fade .3, wave 1/1). Card shape changed to a phone screen; speed raised.
    ===================================================================== */
 const SF={photoWidth:47,gap:2.5,cameraDistance:4.7,tilt:.3,backFade:.3,edgeFlare:1,edgeZone:26,smear:.8,fringe:.7,waveStrength:1,waveFrequency:1,autoplay:110};
-const sp=document.getElementById('spiral'),sx=sp.getContext('2d');
+const sp=document.getElementById('spiral');let SG=null;try{if(!/spiral2d/.test(location.search))SG=spiralGL(sp)}catch(e){console.warn('spiral GL',e);SG=null}const sx=SG?null:sp.getContext('2d');
 let spin=0,spinSpeed=SF.autoplay,spT=0,spRunning=false,spIn=1;
 const D2R=Math.PI/180,STRIPS=18;
-(function(){const d=Math.min(devicePixelRatio||1,2);sp.width=390*d;sp.height=844*d;sx.setTransform(d,0,0,d,0,0)})();
+(function(){const d=Math.min(devicePixelRatio||1,SG?3:2);sp.width=390*d;sp.height=844*d;if(sx)sx.setTransform(d,0,0,d,0,0);else SG.size()})();
 function drawSpiral(t){
+  if(SG)return SG.draw(t);
   const W=390,H=844;sx.clearRect(0,0,W,H);
   const R=W*.31*(0.82+0.18*spIn);
   const arc=SF.photoWidth*D2R*R, ch=arc/PHONE, step=SF.photoWidth+SF.gap;
@@ -688,7 +809,11 @@ let GH_USER='';
 function setUser(u){GH_USER=u}
 function toResults(){(recapP||Promise.resolve()).then(()=>{goNext();later(spiralStop,2600)})}   // waits for the recap (the spiral keeps turning), then the first band sweeps in chapter one
 function alignCal(){   // centre the calendar on the visible letters of "in three" (baseline to ascender), whatever font the device uses
-  const cal=document.getElementById('cal'),cs=getComputedStyle(typedEl),cx=document.createElement('canvas').getContext('2d');
+  const cal=document.getElementById('cal');
+  /* CSS cap units follow the font the browser really drew. (Measuring on a canvas failed on iPhones, where the
+     canvas can't resolve the system font and measured a different one.) The ink of "in three" is ~1.04 cap tall. */
+  if(CSS.supports('vertical-align','calc(1cap - 1px)')){cal.style.verticalAlign=`calc(.52cap - ${cal.offsetHeight/2}px)`;return}
+  const cs=getComputedStyle(typedEl),cx=document.createElement('canvas').getContext('2d');
   cx.font=`${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;const m=cx.measureText('in three'),inkMid=(m.actualBoundingBoxAscent-m.actualBoundingBoxDescent)/2;
   cal.style.verticalAlign=(inkMid-cal.offsetHeight/2).toFixed(1)+'px'}
 function startBegin(){alignCal();typeIn('in three',700)}
@@ -735,7 +860,7 @@ function toAsk(){const q=SHARED_USER;
   w2.update(o2({revealed:true,source:begin}));setTimeout(()=>askInput.focus({preventScroll:true}),900)}
 function run(){
   timers.forEach(clearTimeout);timers=[];cancelAnimationFrame(scrubRaf);
-  spiralStop();sx.clearRect(0,0,390,844);think.innerHTML='';document.getElementById('ldtop').style.opacity=1;
+  spiralStop();if(sx)sx.clearRect(0,0,390,844);else SG.clear();think.innerHTML='';document.getElementById('ldtop').style.opacity=1;
   orbReset();storyReset();
   WORDS.forEach((w,i)=>later(()=>thinkSet(w),i*HOLD));
   later(()=>{thinkOut();document.getElementById('ldtop').style.opacity=0;
