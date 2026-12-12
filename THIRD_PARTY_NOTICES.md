@@ -11,4 +11,4 @@ vendor/bundle.js contains:
 ## Bagel Fat One (font, digits subset)
 - Source: Google Fonts via @fontsource/bagel-fat-one 5.3.1
 - Licence: SIL Open Font License 1.1. Copyright The Bagel Fat One Project Authors.
-- Used for the big numbers; subset to 0-9 , . % + and inlined as woff2.
+- Used for the big numbers and the summary's stats; subset to basic Latin and inlined as woff2.
