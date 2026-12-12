@@ -134,12 +134,19 @@ async function writeWords(d: any, f: ReturnType<typeof facts>) {
       "Write very little: short lines, plain words, second person, calm and warm, never salesy. " +
       "Never state a number that is not in the data; prefer no number at all in your lines, since the cards already show them. " +
       "If their year was short (for example they started late in the year), say so kindly instead of implying a full year. " +
-      "Only name repos, libraries and commit messages that appear in the data. British spelling.",
-    tools: [TOOL], tool_choice: { type: "tool", name: TOOL.name },
+      "Only name repos, libraries and commit messages that appear in the data. British spelling. " +
+      "Always answer by calling the write_cards tool exactly once, with every field filled; write nothing else.",
+    // this model rejects a forced tool choice ("tool"/"any"), so the tool is offered and the instructions require it
+    tools: [TOOL], tool_choice: { type: "auto" },
     messages: [{ role: "user", content: "Here is their year as JSON. Write the cards.\n\n" + JSON.stringify(brief) }],
   })
   const use = msg.content.find((c: any) => c.type === "tool_use") as any
-  if (!use) throw new Error("no tool_use in reply")
+  if (!use) {   // fallback: the same fields sent back as JSON in plain text
+    const text = msg.content.filter((c: any) => c.type === "text").map((c: any) => c.text).join("")
+    const json = text.slice(text.indexOf("{"), text.lastIndexOf("}") + 1)
+    try { const words = JSON.parse(json); if (words && typeof words === "object") return { words, usage: msg.usage } } catch {}
+    throw new Error("no tool_use in reply")
+  }
   return { words: use.input, usage: msg.usage }
 }
 
