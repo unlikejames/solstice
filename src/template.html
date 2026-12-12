@@ -193,7 +193,7 @@ canvas.full{position:absolute;inset:0;width:100%;height:100%;display:block}
 .slide.close .vx-holder .again{position:static}
 .prog{position:absolute;left:28px;right:28px;top:58px;display:flex;gap:4px;z-index:2;transition:opacity .3s}
 .prog i{flex:1;height:2px;border-radius:2px;background:rgba(255,255,255,.16);overflow:hidden}
-.prog i b{display:block;height:100%;width:0;background:#f5f5f5;transition:width .35s cubic-bezier(.22,1,.36,1)}
+.prog i b{display:block;height:100%;width:0;background:#f5f5f5}
 .prog i.done b{width:100%}
 .prog.off{opacity:0}
 /* Chapter openers: solid chapter colour; the title is solid black with the tilt-shift gradient-map halo (see tiltTitle) */
@@ -859,7 +859,7 @@ function buildCards(d){
   const fmt=v=>esc(Number(v).toLocaleString('en-GB'));
   // Shipped
   const n=K(C.shipped,'number'),r=K(C.shipped,'rhythm'),wd=K(C.shipped,'weekday'),w=K(C.shipped,'work');
-  const shipped=[card(0,0,`<div class="hero num" data-num="${fmt(n.value)}"><canvas></canvas></div><div class="unit fade">${esc(n.unit)}</div><p class="sub fade">${esc(n.line)}</p><p class="hint fade">Tap to continue</p>`)];
+  const shipped=[card(0,0,`<div class="hero num" data-num="${fmt(n.value)}"><canvas></canvas></div><div class="unit fade">${esc(n.unit)}</div><p class="sub fade">${esc(n.line)}</p><p class="hint fade">Tap the sides to move · Hold to pause</p>`)];
   const max=Math.max(1,...r.byMonth),peak=r.byMonth.indexOf(Math.max(...r.byMonth));
   shipped.push(card(0,1,`<div class="bars">${r.byMonth.map((v,i)=>`<span data-h="${Math.max(2,Math.round(v/max*100))}"${i===peak&&v>0?' class="peak"':''}></span>`).join('')}</div>
     <div class="months">${[...MONTH_INITIALS].map(m=>`<span>${m}</span>`).join('')}</div>
@@ -913,14 +913,14 @@ function land(el){
     if(!h._tilt)h._tilt=tiltTitle(h.querySelector('canvas'),'That was your 2026.',{lines:['That was','your 2026.'],weight:600,size:62,track:.04,top:62,h:300,lh:1.12});
     h.style.height=Math.ceil(h._tilt.bottom-62+6)+'px';   // text plus its halo, so the line under it sits close
     h._tilt.play(1500)}
-  landTimers.forEach(clearTimeout);landTimers=[];const at=(f,ms)=>landTimers.push(setTimeout(f,ms/TS()));
+  landTimers.forEach(clearTimeout);landTimers=[];let landEnd=0;const at=(f,ms)=>{landEnd=Math.max(landEnd,ms);landTimers.push(setTimeout(f,ms/TS()))};
   if(el.dataset.opener){const cv=el.querySelector('.op-t canvas');
     if(!el._tilt)el._tilt=tiltTitle(cv,CHAPTERS[+el.dataset.chap].name+'.');
     el._tilt.play(1500);SolsticeIcons.show(el.querySelector('.op-ico'),CHAPTERS[+el.dataset.chap].icon);el.classList.remove('go');
     el.querySelector('.op-sub').classList.remove('in');
     void el.offsetWidth;el.classList.add('go');   // same frame as the band's first
     at(()=>el.querySelector('.op-sub').classList.add('in'),1300);
-    at(()=>{if(slides[cur]===el&&!busy)goNext()},3000);   // moves on by itself; a tap skips ahead
+    autoStart(el,3000);   // a chapter page is just its title: 3s, then on (a tap skips ahead)
     return}
   el.querySelectorAll('.fit').forEach(n=>{n.style.fontSize='';n.textContent=n.dataset.type;const base=parseFloat(getComputedStyle(n).fontSize),avail=el.clientWidth-56,wd=n.scrollWidth;
     if(wd>avail)n.style.fontSize=Math.max(30,Math.floor(base*avail/wd))+'px'});   // names that must fit on one line
@@ -941,13 +941,31 @@ function land(el){
   el.querySelectorAll('.stack i').forEach((s,i)=>at(()=>s.style.width=s.dataset.w+'%',260+i*90));
   el.querySelectorAll('.fade').forEach((n,i)=>at(()=>n.classList.add('in'),t+120+i*140));
   el.querySelectorAll('.chips span').forEach((n,i)=>at(()=>n.classList.add('in'),t+60+i*110));
+  if(!el.dataset.error&&el!==closeCard)autoStart(el,Math.min(10000,Math.max(5000,landEnd+readMs(el)+1200)));   // animation + reading time + a beat
 }
+/* =====================================================================
+   Auto-advance, like stories (Instagram: tap right = next, left = previous, hold = pause).
+   A card stays for its animation + reading time at 238 words a minute (Brysbaert 2019) + 1.2s, kept within 5-10s.
+   Chapter pages: 3s. The closing card and error card wait for the reader.
+   ===================================================================== */
+const AUTO={el:null,dur:0,left:0,last:0,raf:0,hold:false};
+function autoStop(){cancelAnimationFrame(AUTO.raf);AUTO.el=null}
+function autoStart(el,dur){autoStop();Object.assign(AUTO,{el,dur,left:dur,last:performance.now()});
+  const seg=()=>{const k=slides.slice(0,cur+1).filter(x=>!x.dataset.opener&&x!==closeCard).length-1,i=progEl.children[k];return el.dataset.opener?null:i&&i.firstChild};
+  const tick=now=>{if(AUTO.el!==el)return;const dt=now-AUTO.last;AUTO.last=now;
+    if(!AUTO.hold&&!document.hidden&&!busy)AUTO.left-=dt*TS();
+    const b=seg();if(b)b.style.width=(100*(1-Math.max(0,AUTO.left)/AUTO.dur)).toFixed(2)+'%';
+    if(AUTO.left<=0){autoStop();if(slides[cur]===el)goNext();return}
+    AUTO.raf=requestAnimationFrame(tick)};
+  AUTO.raf=requestAnimationFrame(tick)}
+function readMs(el){const words=(el.textContent+' '+[...el.querySelectorAll('[data-type]')].map(n=>n.dataset.type).join(' ')+' '+[...el.querySelectorAll('[data-num]')].map(()=>'n').join(' '))
+  .trim().split(/\s+/).filter(w=>/[\w\d]/.test(w)).length;return words/238*60000}
 function setProg(n){const sl=slides[n],pill=document.getElementById('chapPill'),onCard=!!sl&&!sl.dataset.opener&&sl!==closeCard;
   if(onCard){const c=CHAPTERS[+sl.dataset.chap];if(pill.textContent!==c.name)pill.textContent=c.name;pill.style.background=peakOf(c.color)}pill.style.opacity=onCard?1:0;
-  const k=slides.slice(0,n+1).filter(x=>!x.dataset.opener&&x!==closeCard).length-1;[...progEl.children].forEach((c,i)=>c.classList.toggle('done',i<=k));progEl.classList.toggle('off',n<0||slides[n]===closeCard||!progEl.children.length);progEl.classList.toggle('on-opener',!!(slides[n]&&slides[n].dataset.opener))}
+  const k=slides.slice(0,n+1).filter(x=>!x.dataset.opener&&x!==closeCard).length-1;[...progEl.children].forEach((c,i)=>{c.classList.toggle('done',i<k);if(i>=k)c.firstChild.style.width=''});progEl.classList.toggle('off',n<0||slides[n]===closeCard||!progEl.children.length);progEl.classList.toggle('on-opener',!!(slides[n]&&slides[n].dataset.opener))}
 /* inside a chapter: the next card comes in from the right behind a vertical seam, the old one slides away */
-function splitTo(from,to,done){
-  const D=520/TS(),ease='cubic-bezier(.22,1,.36,1)',ltr=!!from.dataset.opener;   // leaving a chapter page runs left to right; cards inside a chapter run right to left
+function splitTo(from,to,done,back){
+  const D=520/TS(),ease='cubic-bezier(.22,1,.36,1)',ltr=!!from.dataset.opener||!!back;   // back: the previous card comes in from the left   // leaving a chapter page runs left to right; cards inside a chapter run right to left
   to.classList.add('on');land(to);
   to.animate([{clipPath:ltr?'inset(0 100% 0 0)':'inset(0 0 0 100%)',transform:`translateX(${ltr?-22:22}%)`},{clipPath:'inset(0 0 0 0)',transform:'translateX(0)'}],{duration:D,easing:ease});
   const a=from.animate([{transform:'translateX(0)',opacity:1},{transform:`translateX(${ltr?26:-26}%)`,opacity:.25}],{duration:D,easing:ease});
@@ -965,8 +983,23 @@ function goNext(){
     else playRibbon(rb,ribCv,color,show,()=>{busy=false},TS)}
   else{splitTo(from,to,()=>{busy=false});cur=n;setProg(n)}
 }
-function storyReset(){replaying=false;cur=-1;busy=false;story.hidden=true;slides.forEach(s=>s.classList.remove('on'));ribCv.style.display='none';setProg(-1);landTimers.forEach(clearTimeout)}
-story.addEventListener('click',e=>{if(e.target.closest('#again'))return;goNext()});
+function storyReset(){autoStop();replaying=false;cur=-1;busy=false;story.hidden=true;slides.forEach(s=>s.classList.remove('on'));ribCv.style.display='none';setProg(-1);landTimers.forEach(clearTimeout)}
+function goPrev(){   // back to the previous card; chapter pages are skipped (they are intros, not content)
+  if(busy||!slides.length||slides[cur]?.dataset.error)return;
+  let n=cur-1;while(n>=0&&slides[n].dataset.opener)n--;
+  if(n<0){const el=slides[cur];if(el&&!el.dataset.opener)land(el);return}   // first card: start it again
+  busy=true;const from=slides[cur],to=slides[n];splitTo(from,to,()=>{busy=false},true);cur=n;setProg(n)}
+let holdT=0,held=false,downX=0;
+story.addEventListener('pointerdown',e=>{if(e.target.closest('#again'))return;downX=e.clientX;held=false;clearTimeout(holdT);
+  holdT=setTimeout(()=>{held=true;AUTO.hold=true;story.classList.add('held')},220)});   // hold: pause
+const release=()=>{clearTimeout(holdT);if(AUTO.hold){AUTO.hold=false;AUTO.last=performance.now()}story.classList.remove('held')};
+story.addEventListener('pointerup',e=>{if(e.target.closest('#again'))return;release();if(held)return;   // a hold never moves on
+  const r=story.getBoundingClientRect();(downX-r.left<r.width*.3?goPrev:goNext)()});
+story.addEventListener('pointercancel',release);story.addEventListener('pointerleave',()=>{if(AUTO.hold)release()});
+document.addEventListener('keydown',e=>{if(story.hidden)return;
+  if(e.key==='ArrowRight'){e.preventDefault();goNext()}else if(e.key==='ArrowLeft'){e.preventDefault();goPrev()}
+  else if(e.key===' '){e.preventDefault();AUTO.hold=!AUTO.hold;AUTO.last=performance.now();story.classList.toggle('held',AUTO.hold)}});
+document.addEventListener('visibilitychange',()=>{AUTO.last=performance.now()});
 /* Replay: the same vertical distortion wave (libraries.dev) the Begin button used, pulled up from the Replay button */
 const storyIn=document.getElementById('storyIn'),againBtn=document.getElementById('again');
 const w3=new V.WaveController(story,storyIn,document.getElementById('storyOut'));
