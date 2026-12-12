@@ -1114,7 +1114,7 @@ function drawGrid(g,cal,x,y,w,p=1){   // p: how much of the year has filled in, 
 function sumStats(d){const C=d.cards,K=(list,kind)=>list.find(x=>x.kind===kind)||{},n=K(C.shipped,'number'),r=K(C.shipped,'rhythm'),cnt=K(C.read,'count'),l=K(C.learned,'languages');
   const days=(d.cards.calendar?.counts||[]).filter(v=>v>0).length;
   return [[Number(n.value||0).toLocaleString('en-GB'),n.unit||'commits'],[String(r.streak??0),r.streak===1?'day in a row':'days in a row'],[(r.day||'').replace(/ (\w{3})\w*$/,' $1'),'busiest day'],
-    [Number(cnt.value||0).toLocaleString('en-GB'),cnt.source==='stars'?'repos starred':'libraries used'],[String(l.value??0),l.isNew?'new languages':'languages'],[String(days),days===1?'active day':'active days']]}
+    [Number(cnt.value||0).toLocaleString('en-GB'),cnt.source==='stars'?(cnt.value===1?'repo starred':'repos starred'):(cnt.value===1?'library used':'libraries used')],[String(l.value??0),l.isNew?(l.value===1?'new language':'new languages'):(l.value===1?'language':'languages')],[String(days),days===1?'active day':'active days']]}
 const sumView=document.getElementById('sumView'),sumIn=document.getElementById('sumIn'),sumMain=document.getElementById('sumMain'),sumAlt=document.getElementById('sumAlt'),sumX=document.getElementById('sumX');
 let sumTilt=null,sumMode='own';
 function fillSummary(d){const a=d.cards.archetype||{},login=d.user?.login||'';
