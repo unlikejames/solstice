@@ -21,6 +21,12 @@ html,body{height:100%;background:#0a0a0a;color:#fff;font-family:Geist,system-ui,
 body{display:flex;align-items:center;justify-content:center;height:100svh}
 .stage{position:relative;width:390px;height:844px;border-radius:44px;overflow:hidden;background:var(--dark);flex:none;transform-origin:center}
 @media (max-width:500px){.stage{width:100vw;height:100svh;border-radius:0}.dev{display:none!important}}
+/* Desktop: the window takes on the story's colours, like Apple Music's Now Playing. A tiny canvas, blurred and dimmed by CSS */
+#amb{position:fixed;inset:0;width:100%;height:100%;filter:blur(80px) saturate(1.35) brightness(.7);transform:scale(1.2);pointer-events:none}
+.stage{box-shadow:0 40px 120px rgba(0,0,0,.45)}
+@media (max-width:500px){#amb{display:none}.stage{box-shadow:none}}
+/* testing controls: only in the prototype, never on the live site */
+.live .dev{display:none!important}
 .view{position:absolute;inset:0;overflow:hidden}
 canvas.full{position:absolute;inset:0;width:100%;height:100%;display:block}
 #loader{background:var(--dark)}
@@ -291,6 +297,7 @@ canvas.full{position:absolute;inset:0;width:100%;height:100%;display:block}
 </style>
 </head>
 <body>
+<canvas id="amb" aria-hidden="true"></canvas>
 <div class="stage" id="stage">
   <div class="view" id="loader">
     <canvas class="full" id="spiral" data-dw-live></canvas>
@@ -1160,6 +1167,29 @@ if(SHARED_USER&&GH_NAME.test(SHARED_USER)){sumMode='visit';sumView.hidden=false;
 againBtn.onclick=e=>{e.stopPropagation();if(replaying)return;replaying=true;w3.update(o3({revealed:true,source:againBtn}))};
 
 begin.onclick=toAsk;
+if(/netlify\.app$/.test(location.hostname)&&!new URLSearchParams(location.search).has('dev'))document.documentElement.classList.add('live');
+
+/* Ambient backdrop (desktop only). Every few frames: copy what the stage's canvases show into a tiny picture
+   of the stage, add the current chapter's colour, and fade it into the window-sized backdrop. */
+(()=>{const amb=document.getElementById('amb'),stage=document.getElementById('stage');if(!amb)return;
+  const ax=amb.getContext('2d'),s=document.createElement('canvas'),sx=s.getContext('2d');s.width=39;s.height=84;
+  let f=0;const BG=getComputedStyle(stage).backgroundColor||'#111';
+  function tint(){if(!sumView.hidden)return CLOSE_COLOR;if(story.hidden)return null;const sl=slides[cur];if(!sl)return null;
+    if(sl.dataset.chap!=null)return CHAPTERS[+sl.dataset.chap].color;return sl.dataset.reveal||sl===closeCard?CLOSE_COLOR:null}
+  function tick(){requestAnimationFrame(tick);if(document.hidden||innerWidth<=500||(f++%3))return;
+    const W=Math.max(48,Math.round(innerWidth/16)),H=Math.max(27,Math.round(innerHeight/16));if(amb.width!==W||amb.height!==H){amb.width=W;amb.height=H;tick.prev=null}
+    const sr=stage.getBoundingClientRect(),k=s.width/sr.width;
+    sx.clearRect(0,0,s.width,s.height);   // transparent: only colour is added, the dark page never paints over it
+    for(const c of stage.querySelectorAll('canvas')){if(!c.width||!c.offsetParent)continue;const r=c.getBoundingClientRect();if(r.width<40||r.bottom<sr.top||r.top>sr.bottom)continue;
+      let o=1;for(let e=c;e&&e!==stage;e=e.parentElement){const cs=getComputedStyle(e);if(cs.visibility==='hidden'){o=0;break}o*=+cs.opacity}
+      if(o<.05)continue;sx.globalAlpha=o;try{sx.drawImage(c,(r.left-sr.left)*k,(r.top-sr.top)*k,r.width*k,r.height*k)}catch{}}
+    sx.globalAlpha=1;const t=tint();if(t){const g=sx.createRadialGradient(19.5,42,0,19.5,42,40);g.addColorStop(0,peakOf(t)+'99');g.addColorStop(.6,peakOf(t)+'44');g.addColorStop(1,peakOf(t)+'00');sx.fillStyle=g;sx.fillRect(0,0,s.width,s.height)}
+    /* the stage picture, drawn 1.7x larger around the stage's centre so its colours reach the window's edges; blended with last time's for slow fades */
+    const prev=tick.prev;ax.fillStyle='#0a0a0a';ax.fillRect(0,0,W,H);if(prev)ax.drawImage(prev,0,0,W,H);
+    const sc=W/innerWidth,cw=sr.width*sc*1.7,ch=sr.height*sc*1.25,cx=(sr.left+sr.width/2)*sc,cy=(sr.top+sr.height/2)*sc;
+    ax.globalAlpha=prev?.18:1;ax.drawImage(s,cx-cw/2,cy-ch/2,cw,ch);ax.globalAlpha=1;
+    const keep=tick.prev||(tick.prev=document.createElement('canvas'));keep.width=W;keep.height=H;keep.getContext('2d').drawImage(amb,0,0)}
+  requestAnimationFrame(tick)})();
 /* The start screen's striped band: keeps moving below the headline */
 cycleBands(document.getElementById('dance'),['green','blue','yellow','purple','red','silver','cyan'],TS);
 cycleBands(document.getElementById('closeDance'),['green','blue','yellow','purple','red','silver','cyan'],TS,()=>!story.hidden&&closeCard.classList.contains('on'));
