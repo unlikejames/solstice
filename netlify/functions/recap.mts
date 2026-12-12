@@ -80,12 +80,14 @@ function facts(d: any) {
     // The finale: a type picked by rules from the numbers (never by the model), so it is honest and repeatable.
     // Rhythm: steady when the work is spread out (30+ active days or a 7+ day streak), otherwise in bursts.
     // Focus: focused when one repo carries 60%+ of the commits and at most one language is new, otherwise exploring.
-    // Two strong signals win first: 3+ new languages (The Polyglot), a big reading year of 50+ stars (The Scholar).
+    // A very light year is The Seedling before anything else. Then two strong signals win: 3+ new languages (The Polyglot), a big reading year of 50+ stars (The Scholar).
     archetype: (() => {
       const steady = s.activeDays >= 30 || s.longestStreak >= 7
       const top = s.topRepos[0]?.commits ?? 0, all = s.topRepos.reduce((a: number, x: any) => a + x.commits, 0) || 1
       const newN = l.languages.filter((x: any) => x.new).length, focused = top / all >= .6 && newN <= 1
       const how = steady ? "steadily" : "in bursts"
+      // too little to read a pattern from (under 10 commits, or under 3 active days): a gentle type, checked first
+      if ((s.commits ?? 0) < 10 || s.activeDays < 3) return { key: "seedling", name: "The Seedling", icon: "sprout", reason: "A quiet start, with room to grow." }
       if (newN >= 3) return { key: "polyglot", name: "The Polyglot", icon: "globe", reason: `${newN} new languages, ${how}.` }
       if (r.source === "stars" && r.count >= 50) return { key: "scholar", name: "The Scholar", icon: "scroll", reason: `${r.count} repos starred, ${how}.` }
       if (!steady && !focused) return { key: "wizard", name: "The Wizard", icon: "hat", reason: "Big bursts, across many projects." }

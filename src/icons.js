@@ -121,6 +121,17 @@ const SolsticeIcons=(()=>{
     for(const y0 of [.2,1.7]){for(let i=0;i<7000;i++){const x=(R()*2-1)*.82,a=R()*Math.PI*2;c.push([x,y0+.13*Math.sin(a),.13*Math.cos(a)],[0,Math.sin(a),Math.cos(a)],0)}}
     return c.done()}
 
+  // Seedling: a small mound of soil, a curved stem and two leaves
+  function sprout(){rnd=101;const c=new Cloud();
+    lathe(c,[[0,.62],[.06,.58],[.13,.42],[.18,.2],[.2,0]],9000);       // soil
+    for(let i=0;i<7000;i++){const t=R(),a=R()*Math.PI*2,x0=.07*Math.sin(t*2.6),y=.16+t*1.04;c.push([x0+.036*Math.cos(a),y,.036*Math.sin(a)],[Math.cos(a),0,Math.sin(a)],0)}   // stem
+    const top=[.07*Math.sin(2.6),1.2,0];
+    for(const s of [-1,1]){const d=[s*.86,.5],L=s<0?.62:.72;
+      for(let i=0;i<11000;i++){const u=R(),v=R()*2-1,w=.3*Math.sin(Math.PI*Math.pow(u,.8)),lift=.32*u*u;
+        const x=top[0]+d[0]*u*L,y=top[1]+d[1]*u*L+lift-Math.abs(v)*.02,z=v*w,cup=.06*v*v;
+        c.push([x,y+cup,z],nrm([-d[1]*s*.4,1,v*.5]),2)}}
+    return c.done()}
+
   // per-icon framing: base yaw, sway, pitch, scale, vertical centre
   const ICONS={
     plane:{build:plane,drift:[.42,.07],yaw:.55,sway:.2,pitch:.05,scale:1.05,cy:0},
@@ -131,6 +142,7 @@ const SolsticeIcons=(()=>{
     globe:{build:globe,yaw:0,sway:.6,pitch:.18,scale:1.05,cy:.85},
     hammer:{build:hammer,yaw:-.5,sway:.3,pitch:.2,scale:1.0,cy:.85},
     compass:{build:compass,dis:.3,yaw:.2,sway:.35,pitch:.95,scale:1.15,cy:.12},
+    sprout:{build:sprout,yaw:.15,sway:.35,pitch:.22,scale:1.1,cy:.85},
     scroll:{build:scroll,dis:.2,yaw:-.25,sway:.25,pitch:.1,scale:1.0,cy:.95}
   };
 
