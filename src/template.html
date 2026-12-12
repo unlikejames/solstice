@@ -44,7 +44,7 @@ canvas.full{position:absolute;inset:0;width:100%;height:100%;display:block}
 .cv-top{color:#9a9a9a;align-items:center;top:52px}
 .brand{display:flex;align-items:center;gap:9px;font:600 17px/1 Geist;letter-spacing:-.02em;text-transform:none;color:#f5f5f5}
 .mark{width:40px;height:40px;display:block;margin:-8px -4px -8px -9px}
-.cv-title{position:absolute;left:26px;right:26px;top:150px;font:600 56px/1.04 var(--display);font-optical-sizing:auto;letter-spacing:-.04em;color:#f5f5f5}
+.cv-title{position:absolute;left:26px;right:26px;top:150px;font:600 56px/1.14 var(--display);font-optical-sizing:auto;letter-spacing:-.04em;color:#f5f5f5}
 .cv-title em{font-style:normal;color:#9a9a9a}
 /* hidden until it grows into view */
 .cal.off .cal-body{transform:scale(0);opacity:0}
@@ -81,6 +81,11 @@ canvas.full{position:absolute;inset:0;width:100%;height:100%;display:block}
 .cal-ring.l{left:15px}.cal-ring.r{right:15px}
 
 .cv-title em.orb-ink{color:transparent;-webkit-text-fill-color:transparent}
+/* the headline's letters are drawn by the liquid title canvas behind them; the text stays for layout, the caret and screen readers */
+.cv-title #typed0,.cv-title #typed,.cv-title #typed2{color:transparent;-webkit-text-fill-color:transparent}
+.cv-title .tw.glitch{text-shadow:none!important}
+.cv-title{z-index:1}
+#headTilt{position:absolute;left:0;top:90px;width:390px;height:400px;pointer-events:none;z-index:0}
 .cv-title em.orb-ink .tw.glitch{text-shadow:none;animation:none}
 /* Caret: Border beam colourful stops as a vertical gradient; blink + glitch (RGB split, slice jitter, hue drift) */
 .caret{display:inline-block;width:4px;height:62px;margin-left:6px;vertical-align:-8px;border-radius:2px;position:relative;
@@ -459,7 +464,7 @@ const typedEl=document.getElementById('typed'),caret=document.getElementById('ca
    and each letter's intensity follows the ring's brightness at that letter's angle, so every letter breathes on its own. */
 const inkCv=document.createElement('canvas');inkCv.className='full';inkCv.style.pointerEvents='none';inkCv.setAttribute('aria-hidden','true');
 document.getElementById('coverIn').appendChild(inkCv);
-(function orbInk(){
+(function orbInk(){return;   // replaced by the liquid title style on the whole headline (headTilt below)
   const DPR=Math.min(devicePixelRatio||1,2),W=390,H=844;inkCv.width=W*DPR;inkCv.height=H*DPR;
   const g=inkCv.getContext('2d'),glow=document.createElement('canvas'),gx=glow.getContext('2d'),core=document.createElement('canvas'),cx2=core.getContext('2d');
   glow.width=core.width=inkCv.width;glow.height=core.height=inkCv.height;
@@ -613,7 +618,22 @@ function alignCal(){   // centre the calendar on the visible letters of "in thre
   const cal=document.getElementById('cal'),cs=getComputedStyle(typedEl),cx=document.createElement('canvas').getContext('2d');
   cx.font=`${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;const m=cx.measureText('in three'),inkMid=(m.actualBoundingBoxAscent-m.actualBoundingBoxDescent)/2;
   cal.style.verticalAlign=(inkMid-cal.offsetHeight/2).toFixed(1)+'px'}
-function startBegin(){alignCal();typeIn('in three',700)}
+function startBegin(){alignCal();typeIn('in three',700);headOn=true;if(headT)headT.live(()=>headOn)}
+/* Begin headline in the liquid title style: the canvas follows the typed text, wherever the page lays it out */
+const headCv=document.createElement('canvas');headCv.id='headTilt';headCv.setAttribute('aria-hidden','true');
+document.querySelector('#coverIn .cv-title').before(headCv);
+let headT=null,headQ=0,headOn=true;   // headOn: the Begin screen is showing
+function headRuns(){const h1=document.querySelector('#coverIn .cv-title'),cs=getComputedStyle(h1),cr=headCv.getBoundingClientRect(),k=390/(cr.width||390);
+  const mx=document.createElement('canvas').getContext('2d');mx.font=`${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;const fa=mx.measureText('Mg').fontBoundingBoxAscent;
+  return [typed0,typedEl,typed2].map(el=>{const s=el.textContent.replace(/​/g,'');if(!s)return null;
+    const r=document.createRange();r.selectNodeContents(el);const b=r.getClientRects()[0];if(!b)return null;
+    return {t:s,x:(b.left-cr.left)*k,y:(b.top-cr.top)*k+fa}}).filter(Boolean)}
+function headSync(){cancelAnimationFrame(headQ);headQ=requestAnimationFrame(()=>{
+  if(!headT){const cs=getComputedStyle(document.querySelector('#coverIn .cv-title'));
+    headT=tiltTitle(headCv,'chapters.',{family:cs.fontFamily,weight:+cs.fontWeight||600,size:parseFloat(cs.fontSize),track:.04,top:0,h:400});
+    headT.live(()=>headOn)}
+  headT.update(headRuns())})}
+new MutationObserver(headSync).observe(document.querySelector('#coverIn .cv-title'),{subtree:true,childList:true,characterData:true});
 function backToBegin(){                                    // instant, under whatever is covering it
   timers.forEach(clearTimeout);timers=[];spiralStop();w1.update(o1({revealed:false}));w1.reset();w2.update(o2({revealed:false}));w2.reset();
   askReady();startBegin()}
@@ -731,20 +751,21 @@ function tiltTitle(canvas,text,opt={}){
   const lx=[mk(),mk(),mk(),mk()].map(c=>c.getContext('2d',{willReadFrequently:true})),LUT=tiltLUT();
   const G=tiltGL(canvas,W,H,LUT),out=G?null:canvas.getContext('2d'),img=G?null:out.createImageData(W,H),o=img&&img.data;   // no WebGL: the flat 2D path, no stretch
   const fam=opt.family||getComputedStyle(document.body).getPropertyValue('--display'),wt=opt.weight||700,tr=opt.track??.06;let size=opt.size||92;
-  const lines=opt.lines||[text];                 // the close card's headline runs over two lines
+  const lines=opt.lines||[text];let runs=null;      // runs: [{t,x,y}] in CSS px, baselines placed by the page                 // the close card's headline runs over two lines
   sx.font=`${wt} ${size}px ${fam}`;const avail=334,wd=Math.max(...lines.map(s=>sx.measureText(s).width))*(1-tr);if(wd>avail)size=Math.floor(size*avail/wd);
   sx.font=`${wt} ${size}px ${fam}`;const asc=sx.measureText(lines[0]).actualBoundingBoxAscent;const desc=sx.measureText(lines[lines.length-1]).actualBoundingBoxDescent;   // the type's real height (digits have no ascenders)
   const font=`${wt} ${size*d}px ${fam}`,X=28*d,base=opt.size?(opt.top+asc)*d:64*d+size*.96*d,cap=opt.size?asc*d:size*.72*d,bk=size/92,   // bk: blur scales with the type
-    lh=size*(opt.lh||1.04)*d,mids=lines.map((_,j)=>base+j*lh-cap*.5),anchor=base+(lines.length-1)*lh/2;
+    lh=size*(opt.lh||1.04)*d;let mids=lines.map((_,j)=>base+j*lh-cap*.5),anchor=base+(lines.length-1)*lh/2;
   const grain=new Float32Array(W*H);for(let i=0;i<grain.length;i++){const x=Math.sin(i*12.9898+78.233)*43758.5453;grain[i]=x-Math.floor(x)-.5}
   const cov=new Float32Array(W*H),k1=.021/d,k2=.034/d,k3=.013/d;
   const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
   function coverage(p,blurMax){                  // p: letters rising 0..1; blurMax: the tilt-shift's outer blur (device px)
     sx.clearRect(0,0,W,H);sx.font=font;sx.fillStyle='#fff';sx.textBaseline='alphabetic';
-    let n=0;lines.forEach((s,j)=>{const b=base+j*lh;
+    if(runs)runs.forEach(r=>{let x=r.x*d;[...r.t].forEach(ch=>{sx.fillText(ch,x,r.y*d);x+=sx.measureText(ch).width-size*tr*d})});
+    else{let n=0;lines.forEach((s,j)=>{const b=base+j*lh;
       sx.save();sx.beginPath();sx.rect(0,b-lh*.98,W,lh*.98+size*.28*d);sx.clip();   // letters rise from behind their own baseline
       let x=X;[...s].forEach(ch=>{const k=Math.max(0,Math.min(1,p*1.5-(n++)*.07*(lines.length>1?.6:1))),e=1-Math.pow(1-k,3);
-        sx.fillText(ch,x,b+(1-e)*size*1.15*d);x+=sx.measureText(ch).width-size*tr*d});sx.restore()});
+        sx.fillText(ch,x,b+(1-e)*size*1.15*d);x+=sx.measureText(ch).width-size*tr*d});sx.restore()})}
     const data=[0,blurMax/3,blurMax*2/3,blurMax].map((r,i)=>{lx[i].clearRect(0,0,W,H);lx[i].filter=r>0?`blur(${r}px)`:'none';lx[i].drawImage(src,0,0);lx[i].filter='none';return lx[i].getImageData(0,0,W,H).data});
     const band=cap*.12,ramp=cap*.5;
     for(let y=0;y<H;y++){const dy=Math.min(...mids.map(m=>Math.abs(y-m))),w=Math.max(0,Math.min(1,(dy-band)/ramp)),f=w*w*(3-2*w)*3,l0=Math.floor(Math.min(2,f)),t=f-l0,A=data[l0],B=data[l0+1];
@@ -771,6 +792,8 @@ function tiltTitle(canvas,text,opt={}){
         if(k<1||(alive()&&!still))raf=requestAnimationFrame(step)};raf=requestAnimationFrame(step)},
     still(t=0,amt=1){cancelAnimationFrame(raf);coverage(1,13*d*bk);paint(t,amt)},
     stop(){cancelAnimationFrame(raf)},gl:!!G,
+    update(r){runs=r;mids=r.map(x=>x.y*d-cap*.5);anchor=r.length?r.reduce((a,x)=>a+x.y,0)/r.length*d:base;coverage(1,13*d*bk);if(still)paint(0,0)},   // the text changed (typing)
+    live(isOn){cancelAnimationFrame(raf);const t0=performance.now();const step=now=>{paint((now-t0)/1000,1);if(isOn())raf=requestAnimationFrame(step)};if(!still)raf=requestAnimationFrame(step)},
     bottom:(base+(lines.length-1)*lh)/d+desc
   };
 }
@@ -950,7 +973,7 @@ const w3=new V.WaveController(story,storyIn,document.getElementById('storyOut'))
 const o3=x=>Object.assign({type:'vertical',palette:PAL,reducedMotion:'never',onFinish:()=>{if(!replaying)return;typeReset();backToBegin();storyReset();w3.update(o3({revealed:false}));w3.reset()}},x);w3.update(o3({revealed:false}));
 againBtn.onclick=e=>{e.stopPropagation();if(replaying)return;replaying=true;w3.update(o3({revealed:true,source:againBtn}))};
 
-begin.onclick=toAsk;
+begin.onclick=()=>{later(()=>{headOn=false},1600);toAsk()};   // stop the headline's loop once the wave has covered it
 /* The start screen's striped band: keeps moving below the headline */
 cycleBands(document.getElementById('dance'),['green','blue','yellow','purple','red','silver','cyan'],TS);
 document.getElementById('replay').onclick=()=>{typeReset();backToBegin();storyReset()};
