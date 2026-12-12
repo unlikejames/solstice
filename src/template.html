@@ -21,10 +21,12 @@ html,body{height:100%;background:#0a0a0a;color:#fff;font-family:Geist,system-ui,
 body{display:flex;align-items:center;justify-content:center;height:100svh}
 .stage{position:relative;width:390px;height:844px;border-radius:44px;overflow:hidden;background:var(--dark);flex:none;transform-origin:center}
 @media (max-width:500px){.stage{width:100vw;height:100svh;border-radius:0}.dev{display:none!important}}
-/* Desktop: the window takes on the story's colours, like Apple Music's Now Playing. A tiny canvas, blurred and dimmed by CSS */
-#amb{position:fixed;inset:0;width:100%;height:100%;filter:blur(80px) saturate(1.35) brightness(.7);transform:scale(1.2);pointer-events:none}
-.stage{box-shadow:0 40px 120px rgba(0,0,0,.45)}
-@media (max-width:500px){#amb{display:none}.stage{box-shadow:none}}
+/* Desktop: the story sits in a meadow (James's image). A WebGL shader makes a soft breeze roll over the grass;
+   the still picture underneath is the fallback (no WebGL, reduced motion) */
+#meadow{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;background:#fff url(meadow.jpg) center bottom/cover no-repeat}
+#meadow canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.stage{box-shadow:0 30px 90px rgba(20,40,10,.28),0 8px 24px rgba(0,0,0,.18)}
+@media (max-width:500px){#meadow{display:none}.stage{box-shadow:none}}
 /* testing controls: only in the prototype, never on the live site */
 .live .dev{display:none!important}
 .view{position:absolute;inset:0;overflow:hidden}
@@ -297,7 +299,7 @@ canvas.full{position:absolute;inset:0;width:100%;height:100%;display:block}
 </style>
 </head>
 <body>
-<canvas id="amb" aria-hidden="true"></canvas>
+<div id="meadow" aria-hidden="true"></div>
 <div class="stage" id="stage">
   <div class="view" id="loader">
     <canvas class="full" id="spiral" data-dw-live></canvas>
@@ -1169,27 +1171,44 @@ againBtn.onclick=e=>{e.stopPropagation();if(replaying)return;replaying=true;w3.u
 begin.onclick=toAsk;
 if(/netlify\.app$/.test(location.hostname)&&!new URLSearchParams(location.search).has('dev'))document.documentElement.classList.add('live');
 
-/* Ambient backdrop (desktop only). Every few frames: copy what the stage's canvases show into a tiny picture
-   of the stage, add the current chapter's colour, and fade it into the window-sized backdrop. */
-(()=>{const amb=document.getElementById('amb'),stage=document.getElementById('stage');if(!amb)return;
-  const ax=amb.getContext('2d'),s=document.createElement('canvas'),sx=s.getContext('2d');s.width=39;s.height=84;
-  let f=0;const BG=getComputedStyle(stage).backgroundColor||'#111';
-  function tint(){if(!sumView.hidden)return CLOSE_COLOR;if(story.hidden)return null;const sl=slides[cur];if(!sl)return null;
-    if(sl.dataset.chap!=null)return CHAPTERS[+sl.dataset.chap].color;return sl.dataset.reveal||sl===closeCard?CLOSE_COLOR:null}
-  function tick(){requestAnimationFrame(tick);if(document.hidden||innerWidth<=500||(f++%3))return;
-    const W=Math.max(48,Math.round(innerWidth/16)),H=Math.max(27,Math.round(innerHeight/16));if(amb.width!==W||amb.height!==H){amb.width=W;amb.height=H;tick.prev=null}
-    const sr=stage.getBoundingClientRect(),k=s.width/sr.width;
-    sx.clearRect(0,0,s.width,s.height);   // transparent: only colour is added, the dark page never paints over it
-    for(const c of stage.querySelectorAll('canvas')){if(!c.width||!c.offsetParent)continue;const r=c.getBoundingClientRect();if(r.width<40||r.bottom<sr.top||r.top>sr.bottom)continue;
-      let o=1;for(let e=c;e&&e!==stage;e=e.parentElement){const cs=getComputedStyle(e);if(cs.visibility==='hidden'){o=0;break}o*=+cs.opacity}
-      if(o<.05)continue;sx.globalAlpha=o;try{sx.drawImage(c,(r.left-sr.left)*k,(r.top-sr.top)*k,r.width*k,r.height*k)}catch{}}
-    sx.globalAlpha=1;const t=tint();if(t){const g=sx.createRadialGradient(19.5,42,0,19.5,42,40);g.addColorStop(0,peakOf(t)+'99');g.addColorStop(.6,peakOf(t)+'44');g.addColorStop(1,peakOf(t)+'00');sx.fillStyle=g;sx.fillRect(0,0,s.width,s.height)}
-    /* the stage picture, drawn 1.7x larger around the stage's centre so its colours reach the window's edges; blended with last time's for slow fades */
-    const prev=tick.prev;ax.fillStyle='#0a0a0a';ax.fillRect(0,0,W,H);if(prev)ax.drawImage(prev,0,0,W,H);
-    const sc=W/innerWidth,cw=sr.width*sc*1.7,ch=sr.height*sc*1.25,cx=(sr.left+sr.width/2)*sc,cy=(sr.top+sr.height/2)*sc;
-    ax.globalAlpha=prev?.18:1;ax.drawImage(s,cx-cw/2,cy-ch/2,cw,ch);ax.globalAlpha=1;
-    const keep=tick.prev||(tick.prev=document.createElement('canvas'));keep.width=W;keep.height=H;keep.getContext('2d').drawImage(amb,0,0)}
-  requestAnimationFrame(tick)})();
+/* Meadow backdrop (desktop only): the picture drawn through a shader. A broad gust rolls left to right, the grass
+   leans with it and catches a little light, and finer flutter keeps the blades alive. Procedural, so it loops forever
+   with no video file to download. Pauses when the tab is hidden; still picture for reduced motion or no WebGL. */
+(()=>{const box=document.getElementById('meadow');if(!box||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  const img=new Image();img.src='meadow.jpg';img.decode().then(()=>{
+    const cv=document.createElement('canvas'),gl=cv.getContext('webgl',{alpha:false,antialias:false});if(!gl)return;
+    const sh=(t,s)=>{const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);return o},pr=gl.createProgram();
+    gl.attachShader(pr,sh(gl.VERTEX_SHADER,'attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}'));
+    gl.attachShader(pr,sh(gl.FRAGMENT_SHADER,`precision highp float;uniform sampler2D T;uniform vec2 R,S;uniform float t;
+      float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+      float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+1.),f.x),f.y);}
+      void main(){vec2 uv=(gl_FragCoord.xy-vec2((R.x-S.x)*.5,0.))/S;
+        vec3 b=texture2D(T,uv).rgb;float grass=smoothstep(.05,.2,1.-min(b.r,min(b.g,b.b)));
+        float sky=1.-grass;
+        float gust=.5+.5*sin(uv.x*5.5-t*.9+n(vec2(uv.x*1.5-t*.12,uv.y*2.))*4.);       /* the broad wave of wind */
+        gust=gust*(.55+.45*n(vec2(uv.x*2.-t*.3,uv.y*3.5+t*.05)));
+        float fl=sin(t*2.4+n(uv*vec2(38.,52.))*6.283)*.5;                                  /* blade flutter */
+        float depth=.6+.4*(1.-uv.y);                                                        /* nearer grass moves more */
+        vec2 d=vec2(gust*.0042+fl*.0011*(.4+gust),-gust*.0016)*grass*depth;
+        vec3 c=texture2D(T,uv+d).rgb;
+        c=mix(c,b,sky);                                                                      /* the sky never moves */
+        c*=1.+(gust-.45)*.09*grass;                                                          /* bent grass catches the light */
+        gl_FragColor=vec4(c,1.);}`));
+    gl.linkProgram(pr);if(!gl.getProgramParameter(pr,gl.LINK_STATUS))return;gl.useProgram(pr);
+    gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
+    const pa=gl.getAttribLocation(pr,'p');gl.enableVertexAttribArray(pa);gl.vertexAttribPointer(pa,2,gl.FLOAT,false,0,0);
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);const tx=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,tx);
+    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,gl.RGB,gl.UNSIGNED_BYTE,img);
+    for(const [k,v] of [[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D,k,v);
+    const uR=gl.getUniformLocation(pr,'R'),uS=gl.getUniformLocation(pr,'S'),uT=gl.getUniformLocation(pr,'t');
+    box.appendChild(cv);let f=0;const t0=performance.now();
+    function draw(){requestAnimationFrame(draw);if(document.hidden||innerWidth<=500||(f++&1))return;   /* 30 fps is plenty for grass */
+      const dpr=Math.min(devicePixelRatio||1,2),W=Math.round(innerWidth*dpr),H=Math.round(innerHeight*dpr);
+      if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H;gl.viewport(0,0,W,H)}
+      const k=Math.max(W/img.width,H/img.height);                                     /* cover, anchored to the bottom */
+      gl.uniform2f(uR,W,H);gl.uniform2f(uS,img.width*k,img.height*k);gl.uniform1f(uT,((performance.now()-t0)/1000)%600);
+      gl.drawArrays(gl.TRIANGLES,0,3)}
+    draw()}).catch(()=>{})})();
 /* The start screen's striped band: keeps moving below the headline */
 cycleBands(document.getElementById('dance'),['green','blue','yellow','purple','red','silver','cyan'],TS);
 cycleBands(document.getElementById('closeDance'),['green','blue','yellow','purple','red','silver','cyan'],TS,()=>!story.hidden&&closeCard.classList.contains('on'));
