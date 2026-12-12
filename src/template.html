@@ -226,9 +226,6 @@ canvas.full{position:absolute;inset:0;width:100%;height:100%;display:block}
 .slide.close .close-t{position:relative;height:150px;margin:0}
 .slide.arch{justify-content:center}
 .slide.arch .eyebrow{margin:0}
-/* on the personality pages the object sits one title-height (108px) higher, well clear of the name */
-.slide.arch .op-ico canvas{top:-108px}
-.sum .sum-ico canvas{top:-24px;transform:scale(.72);transform-origin:50% 0}   /* summary: smaller and lifted, so the object ends a title-height above the name without crowding the @handle row */
 .slide.arch .sub{margin-top:-20px}   /* 22px under the name's halo, like every liquid title */
 /* the ending sits high, like the Begin headline, so the bands pass below it */
 .slide.close{justify-content:flex-start;padding-top:96px}
@@ -1091,7 +1088,7 @@ async function makeShareImage(d){
   drawAvatar(g,av,login,78,96,76);
   g.fillStyle='#f5f5f5';g.font='600 40px Geist,sans-serif';g.textBaseline='alphabetic';g.fillText('@'+login,174,148);
   g.fillStyle='#8a8a8a';g.font='500 34px "Geist Mono",monospace';g.textAlign='right';g.fillText('2026',W-78,148);g.textAlign='left';
-  if(a.icon){SolsticeIcons.frame(a.icon,4);const ic=SolsticeIcons.canvas;g.drawImage(ic,180,170,W-360,(W-360)*ic.height/ic.width)}   /* smaller and higher, so a title-height of air sits above the name */   // drawn and copied in the same task
+  if(a.icon){SolsticeIcons.frame(a.icon,4);const ic=SolsticeIcons.canvas;g.drawImage(ic,60,150,W-120,(W-120)*ic.height/ic.width)}   // drawn and copied in the same task
   g.fillStyle='#8a8a8a';g.font='500 30px "Geist Mono",monospace';g.fillText('YOU WERE',78,905);
   if(a.name){const tc=document.createElement('canvas');const tt=tiltTitle(tc,a.name+'.');tt.still(4,1);g.drawImage(tc,0,772,W,W*tc.height/tc.width);tt.stop()}   // cap top ~1010, clear of the label
   g.fillStyle='#bdbdbd';g.font='500 42px Geist,sans-serif';if(a.reason)g.fillText(a.reason,78,1280);
