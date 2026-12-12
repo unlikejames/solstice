@@ -5,6 +5,12 @@
 import type { Config, Context } from "@netlify/functions"
 import Anthropic from "@anthropic-ai/sdk"
 import { getYear, LOGIN } from "../lib/year.mts"
+import { getStore } from "@netlify/blobs"
+
+// Netlify Blobs: each written recap is saved under its username, so a shared link (/u/<name>)
+// opens instantly and shows exactly what its owner saw. Saved copies are refreshed after a day.
+const SAVED_FOR = 24 * 3600_000
+const recaps = () => getStore({ name: "recaps", consistency: "strong" })
 
 const MODEL = "claude-sonnet-5-5"   // listed on AI Gateway's live providers endpoint
 
@@ -139,6 +145,11 @@ async function writeWords(d: any, f: ReturnType<typeof facts>) {
 export default async (req: Request, _context: Context) => {
   const u = new URL(req.url).searchParams.get("u")?.trim().replace(/^@/, "") ?? ""
   if (!LOGIN.test(u)) return Response.json({ error: "bad-username" }, { status: 400 })
+  const key = u.toLowerCase()
+  try {
+    const saved: any = await recaps().get(key, { type: "json" })
+    if (saved && Date.now() - saved.savedAt < SAVED_FOR) return Response.json({ ...saved, saved: true })
+  } catch {}
   const token = Netlify.env.get("GITHUB_TOKEN")
   if (!token) return Response.json({ error: "server-not-configured" }, { status: 500 })
 
@@ -181,7 +192,9 @@ export default async (req: Request, _context: Context) => {
     archetype: f.archetype,
     close: { line: L("closeLine") },
   }
-  return Response.json({ user: d.user, year: d.year, cards, ai, model: ai ? MODEL : null, aiError, usage }, {
+  const body = { user: d.user, year: d.year, cards, ai, model: ai ? MODEL : null }
+  if (ai) { try { await recaps().setJSON(key, { ...body, savedAt: Date.now() }) } catch {} }   // only a full, written recap is kept
+  return Response.json({ ...body, aiError, usage }, {
     headers: ai ? {
       // a written recap is kept for a day per username, so repeat views don't cost another model call
       "Netlify-CDN-Cache-Control": "public, durable, max-age=86400, stale-while-revalidate=3600",

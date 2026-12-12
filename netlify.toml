@@ -1,3 +1,9 @@
 [build]
   command = "node scripts/build.mjs"
   publish = "dist"
+
+# a shared year: /u/<login> plays that person's Solstice (the edge function adds the link preview)
+[[redirects]]
+  from = "/u/*"
+  to = "/index.html"
+  status = 200

@@ -3,7 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Solstice: intro</title>
+<title>Solstice · Your year, in three chapters</title>
+<meta name="description" content="Your year on GitHub, in three chapters: what you shipped, read and learned.">
+<meta property="og:type" content="website"><meta property="og:title" content="Solstice · Your year, in three chapters">
+<meta property="og:description" content="Your year on GitHub, in three chapters: what you shipped, read and learned.">
+<meta property="og:image" content="/og.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="/og.png">
+<!--/og-->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..800&family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet" crossorigin>
@@ -178,9 +184,12 @@ canvas.full{position:absolute;inset:0;width:100%;height:100%;display:block}
 @keyframes ink{from{background-position:0% 0}to{background-position:-300% 0}}
 .chap{overflow:hidden;position:absolute;left:50%;top:80px;z-index:2;transform:translateX(-50%);transition:opacity .3s ease,background-color .3s ease;display:inline-flex;align-items:center;height:26px;padding:0 13px;border-radius:13px;background:var(--peak);font:600 13px/1 Geist,sans-serif;letter-spacing:-.005em;color:#0d0d0f;white-space:nowrap}
 .slide .hint{position:absolute;left:0;right:0;bottom:58px;text-align:center;font:500 13px/1 Geist;color:#6f6f6f}
-.slide.close .again{position:absolute;left:28px;right:28px;bottom:58px;z-index:2}
+.slide.close .share{position:absolute;left:28px;right:28px;bottom:84px;z-index:2}
+.slide.close .again-link{position:absolute;left:0;right:0;bottom:30px;z-index:2;background:none;border:0;color:#bdbdbd;font:500 15px/1 Geist,sans-serif;padding:12px;cursor:pointer}
+.slide.close .share-note{position:absolute;left:28px;right:28px;bottom:152px;z-index:2;text-align:center;font:500 14px/1.3 Geist,sans-serif;color:#bdbdbd;opacity:0;transition:opacity .3s}
+.slide.close .share-note.on{opacity:1}
 .slide.close #closeDance{position:absolute;inset:0;width:390px;height:844px;z-index:0;pointer-events:none}   /* the Begin screen's bands, back for the ending */
-.slide.close>:not(canvas):not(.again):not(.vx-holder){position:relative;z-index:1}
+.slide.close>.eyebrow,.slide.close>.close-t,.slide.close>#closeLine{position:relative;z-index:1}
 .slide.close .vx-holder{z-index:2}
 .slide.close .close-t{position:relative;height:150px;margin:0}
 .slide.arch{justify-content:center}
@@ -190,8 +199,8 @@ canvas.full{position:absolute;inset:0;width:100%;height:100%;display:block}
 .slide.close{justify-content:flex-start;padding-top:96px}
 .slide.close .eyebrow{margin-bottom:36px}   /* 22px of air either side of the headline's halo */
 .slide.close .close-t canvas{position:absolute;left:-28px;top:-62px;width:390px;height:300px;pointer-events:none}
-.slide.close .vx-holder{position:absolute;left:28px;right:28px;bottom:58px;width:auto!important}
-.slide.close .vx-holder .again{position:static}
+.slide.close .vx-holder{position:absolute;left:28px;right:28px;bottom:84px;width:auto!important}
+.slide.close .vx-holder .share{position:static}
 .prog{position:absolute;left:28px;right:28px;top:58px;display:flex;gap:4px;z-index:2;transition:opacity .3s}
 .prog i{flex:1;height:2px;border-radius:2px;background:rgba(255,255,255,.16);overflow:hidden}
 .prog i b{display:block;height:100%;width:0;background:#f5f5f5}
@@ -280,7 +289,7 @@ canvas.full{position:absolute;inset:0;width:100%;height:100%;display:block}
     <div class="prog" id="prog" aria-hidden="true"></div>
     <p class="chap" id="chapPill"></p>
     <div id="cards"></div>
-    <section class="slide close" id="closeCard"><canvas class="full" id="closeDance" aria-hidden="true"></canvas><p class="eyebrow">2026</p><h2 class="close-t" aria-label="That was your 2026."><canvas></canvas></h2><p class="sub" id="closeLine"></p><button class="begin again" id="again">Replay</button></section>
+    <section class="slide close" id="closeCard"><canvas class="full" id="closeDance" aria-hidden="true"></canvas><p class="eyebrow">2026</p><h2 class="close-t" aria-label="That was your 2026."><canvas></canvas></h2><p class="sub" id="closeLine"></p><p class="share-note" id="shareNote" aria-live="polite"></p><button class="begin share" id="shareBtn">Share your year</button><button class="again-link" id="again">Replay</button></section>
   </div><div id="storyOut"></div></div>
   <canvas class="full" id="ribbon" style="display:none"></canvas>
 </div>
@@ -648,7 +657,7 @@ askInput.addEventListener('input',askReady);
 V.mountBeam(askField,{borderRadius:18});
 V.mountMetalButton(begin,{height:52,radius:26,width:'100%'});
 V.mountMetalButton(askGo,{height:40,radius:20});
-V.mountMetalButton(document.getElementById('again'),{height:52,radius:26,width:'100%'});
+V.mountMetalButton(document.getElementById('shareBtn'),{height:52,radius:26,width:'100%'});
 askReady();
 
 try{const last=localStorage.getItem('solstice:user');if(last){askInput.value=last;askReady()}}catch(e){}
@@ -667,7 +676,8 @@ askForm.addEventListener('submit',async e=>{e.preventDefault();const u=askInput.
 });
 function toLoader(from){RECAP=null;const u=GH_USER;recapP=fetchRecap(u).then(d=>{RECAP=d;buildCards(d)}).catch(e=>{RECAP={error:true};buildError(u,e.status)});
   w1.update(o1({revealed:true,source:from}));run()}
-function toAsk(){const q=new URLSearchParams(location.search).get('u');
+const SHARED_USER=(location.pathname.match(/^\/u\/([^/?#]+)/)||[])[1]||new URLSearchParams(location.search).get('u');
+function toAsk(){const q=SHARED_USER;
   if(q&&GH_NAME.test(q)){setUser(q);toLoader(begin);return}          // a shared link names the user already
   w2.update(o2({revealed:true,source:begin}));setTimeout(()=>askInput.focus({preventScroll:true}),900)}
 function run(){
@@ -855,7 +865,7 @@ function revealCard(a){   // the finale: "You were The Wizard." with its object,
   const el=document.createElement('section');el.className='slide arch';el.dataset.reveal='1';el.dataset.name=a.name;el.dataset.icon=a.icon;
   el.style.setProperty('--ink',inkOf(CLOSE_COLOR));el.style.setProperty('--peak',peakOf(CLOSE_COLOR));
   el.innerHTML=`<div class="op-ico"></div><p class="eyebrow">You were</p><h3 class="op-t" aria-label="${esc(a.name)}."><canvas></canvas></h3><p class="sub fade">${esc(a.reason||'')}</p>`;return el}
-function buildCards(d){
+function buildCards(d){CUR=d;
   cardsEl.innerHTML='';const C=d.cards,K=(list,kind)=>list.find(x=>x.kind===kind);
   const fmt=v=>esc(Number(v).toLocaleString('en-GB'));
   // Shipped
@@ -998,10 +1008,10 @@ function goPrev(){   // back to the previous card; chapter pages are skipped (th
   if(n<0){const el=slides[cur];if(el&&!el.dataset.opener)land(el);return}   // first card: start it again
   busy=true;const from=slides[cur],to=slides[n];splitTo(from,to,()=>{busy=false},true);cur=n;setProg(n)}
 let holdT=0,held=false,downX=0;
-story.addEventListener('pointerdown',e=>{if(e.target.closest('#again'))return;downX=e.clientX;held=false;clearTimeout(holdT);
+story.addEventListener('pointerdown',e=>{if(e.target.closest('#again,#shareBtn,.vx-holder'))return;downX=e.clientX;held=false;clearTimeout(holdT);
   holdT=setTimeout(()=>{held=true;AUTO.hold=true;story.classList.add('held')},220)});   // hold: pause
 const release=()=>{clearTimeout(holdT);if(AUTO.hold){AUTO.hold=false;AUTO.last=performance.now()}story.classList.remove('held')};
-story.addEventListener('pointerup',e=>{if(e.target.closest('#again'))return;release();if(held)return;   // a hold never moves on
+story.addEventListener('pointerup',e=>{if(e.target.closest('#again,#shareBtn,.vx-holder'))return;release();if(held)return;   // a hold never moves on
   const r=story.getBoundingClientRect();(downX-r.left<r.width*.3?goPrev:goNext)()});
 story.addEventListener('pointercancel',release);story.addEventListener('pointerleave',()=>{if(AUTO.hold)release()});
 document.addEventListener('keydown',e=>{if(story.hidden)return;
@@ -1012,6 +1022,43 @@ document.addEventListener('visibilitychange',()=>{AUTO.last=performance.now()});
 const storyIn=document.getElementById('storyIn'),againBtn=document.getElementById('again');
 const w3=new V.WaveController(story,storyIn,document.getElementById('storyOut'));
 const o3=x=>Object.assign({type:'vertical',palette:PAL,reducedMotion:'never',onFinish:()=>{if(!replaying)return;typeReset();backToBegin();storyReset();w3.update(o3({revealed:false}));w3.reset()}},x);w3.update(o3({revealed:false}));
+/* =====================================================================
+   Share: one summary image (1080x1920, the size of a story) + a link that plays the whole year (/u/<login>).
+   Phones get the share sheet with the image attached; elsewhere the image downloads and the link is copied.
+   ===================================================================== */
+let CUR=null;
+const shareUrl=login=>`${location.hostname.endsWith('netlify.app')?location.origin:'https://yoursolstice.netlify.app'}/u/${encodeURIComponent(login)}`;
+async function makeShareImage(d){
+  const W=1080,H=1920,k=W/390,cv=document.createElement('canvas');cv.width=W;cv.height=H;const g=cv.getContext('2d');
+  await Promise.all(['400 96px Puff','600 40px Geist','700 76px Geist','500 30px "Geist Mono"'].map(f=>document.fonts.load(f).catch(()=>{})));
+  const C=d.cards,a=C.archetype||{},login=d.user?.login||'';
+  g.fillStyle='#121212';g.fillRect(0,0,W,H);
+  g.fillStyle='#f5f5f5';g.font='600 44px Geist,sans-serif';g.textBaseline='alphabetic';g.fillText('Solstice',78,150);
+  g.fillStyle='#8a8a8a';g.font='500 34px "Geist Mono",monospace';g.textAlign='right';g.fillText('2026',W-78,150);g.textAlign='left';
+  if(a.icon){SolsticeIcons.frame(a.icon,4);const ic=SolsticeIcons.canvas;g.drawImage(ic,0,150,W,W*ic.height/ic.width)}   // drawn and copied in the same task
+  g.fillStyle='#8a8a8a';g.font='500 30px "Geist Mono",monospace';g.fillText('YOU WERE',78,1030);
+  if(a.name){const tc=document.createElement('canvas');const tt=tiltTitle(tc,a.name+'.');tt.still(4,1);g.drawImage(tc,0,852,W,W*tc.height/tc.width);tt.stop()}
+  g.fillStyle='#bdbdbd';g.font='500 42px Geist,sans-serif';if(a.reason)g.fillText(a.reason,78,1360);
+  const K=(list,kind)=>list.find(x=>x.kind===kind)||{},n=K(C.shipped,'number'),r=K(C.shipped,'rhythm'),cnt=K(C.read,'count'),l=K(C.learned,'languages');
+  const stats=[[Number(n.value||0).toLocaleString('en-GB'),n.unit||'commits'],[(r.day||'').replace(/ (\w{3})\w*$/,' $1'),'busiest day'],
+    [Number(cnt.value||0).toLocaleString('en-GB'),cnt.source==='stars'?'repos starred':'libraries used'],[String(l.value??0),l.isNew?'new languages':'languages']];
+  g.strokeStyle='rgba(255,255,255,.12)';g.lineWidth=2;g.beginPath();g.moveTo(78,1420);g.lineTo(W-78,1420);g.stroke();
+  stats.forEach(([v,lab],i)=>{const x=78+(i%2)*((W-156)/2),y=1545+Math.floor(i/2)*170;
+    g.fillStyle='#f5f5f5';g.font=/^[\d,.]+$/.test(v)?'400 92px Puff,sans-serif':'700 76px Geist,sans-serif';g.fillText(v,x,y);   /* the rounded face only has digits */g.fillStyle='#8a8a8a';g.font='500 32px Geist,sans-serif';g.fillText(lab,x,y+52)});
+  g.fillStyle='#6a6a6a';g.font='500 28px "Geist Mono",monospace';g.fillText(shareUrl(login).replace(/^https?:\/\//,''),78,H-70);
+  return new Promise(res=>cv.toBlob(res,'image/png'));
+}
+const shareNote=document.getElementById('shareNote');
+function note(t){shareNote.textContent=t;shareNote.classList.add('on');clearTimeout(note.t);note.t=setTimeout(()=>shareNote.classList.remove('on'),2600)}
+document.getElementById('shareBtn').onclick=async e=>{e.stopPropagation();if(!CUR)return;AUTO.hold=true;
+  const login=CUR.user?.login||'',url=shareUrl(login),blob=await makeShareImage(CUR),file=new File([blob],`solstice-2026-${login}.png`,{type:'image/png'});
+  const text=`My 2026 on GitHub, in three chapters. ${url}`;
+  try{
+    if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:'Solstice',text});return}
+    const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=file.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+    try{await navigator.clipboard.writeText(url);note('Image saved. Link copied.')}catch{note('Image saved.')}
+  }catch(err){if(err&&err.name!=='AbortError')note('Couldn’t share. Try again.')}
+  finally{AUTO.hold=false}};
 againBtn.onclick=e=>{e.stopPropagation();if(replaying)return;replaying=true;w3.update(o3({revealed:true,source:againBtn}))};
 
 begin.onclick=toAsk;
