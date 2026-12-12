@@ -44,7 +44,7 @@ canvas.full{position:absolute;inset:0;width:100%;height:100%;display:block}
 .cv-top{color:#9a9a9a;align-items:center;top:52px}
 .brand{display:flex;align-items:center;gap:9px;font:600 17px/1 Geist;letter-spacing:-.02em;text-transform:none;color:#f5f5f5}
 .mark{width:40px;height:40px;display:block;margin:-8px -4px -8px -9px}
-.cv-title{position:absolute;left:26px;right:26px;top:150px;font:600 56px/1.14 var(--display);font-optical-sizing:auto;letter-spacing:-.04em;color:#f5f5f5}
+.cv-title{position:absolute;left:26px;right:26px;top:150px;font:600 56px/1.04 var(--display);font-optical-sizing:auto;letter-spacing:-.04em;color:#f5f5f5}
 .cv-title em{font-style:normal;color:#9a9a9a}
 /* hidden until it grows into view */
 .cal.off .cal-body{transform:scale(0);opacity:0}
@@ -80,14 +80,7 @@ canvas.full{position:absolute;inset:0;width:100%;height:100%;display:block}
   background:linear-gradient(90deg,#7b838c,#f4f6f8 45%,#9aa2ab 70%,#5d656e);box-shadow:0 1px 2px rgba(0,0,0,.5)}
 .cal-ring.l{left:15px}.cal-ring.r{right:15px}
 
-.cv-title em.orb-ink{color:transparent;-webkit-text-fill-color:transparent}
-/* the headline's letters are drawn by the liquid title canvas behind them; the text stays for layout, the caret and screen readers */
-.cv-title #typed0,.cv-title #typed,.cv-title #typed2{color:transparent;-webkit-text-fill-color:transparent}
-.cv-title .tw.glitch{text-shadow:none!important}
-.cv-title{z-index:1}
-#cal{display:none!important}   /* no calendar in the headline */
-#headTilt{position:absolute;left:0;top:90px;width:390px;height:400px;pointer-events:none;z-index:0}
-.cv-title em.orb-ink .tw.glitch{text-shadow:none;animation:none}
+.cv-title em.orb-ink{color:transparent;-webkit-text-fill-color:transparent}.cv-title em.orb-ink .tw.glitch{text-shadow:none;animation:none}
 /* Caret: Border beam colourful stops as a vertical gradient; blink + glitch (RGB split, slice jitter, hue drift) */
 .caret{display:inline-block;width:4px;height:62px;margin-left:6px;vertical-align:-8px;border-radius:2px;position:relative;
   background:linear-gradient(180deg,rgb(255,50,100),rgb(240,50,180),rgb(100,70,255),rgb(40,140,255),rgb(30,185,170),rgb(50,200,80));
@@ -183,7 +176,7 @@ canvas.full{position:absolute;inset:0;width:100%;height:100%;display:block}
 .slide .fit{white-space:nowrap;display:block}
 .ink{background-image:var(--ink);background-size:300% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;animation:ink 6s linear infinite;padding-bottom:.08em}
 @keyframes ink{from{background-position:0% 0}to{background-position:-300% 0}}
-.chap{position:absolute;left:50%;top:80px;z-index:2;transform:translateX(-50%);transition:opacity .3s ease,background-color .3s ease;display:inline-flex;align-items:center;height:26px;padding:0 13px;border-radius:13px;background:var(--peak);font:600 13px/1 Geist,sans-serif;letter-spacing:-.005em;color:#0d0d0f;white-space:nowrap}
+.chap{overflow:hidden;position:absolute;left:50%;top:80px;z-index:2;transform:translateX(-50%);transition:opacity .3s ease,background-color .3s ease;display:inline-flex;align-items:center;height:26px;padding:0 13px;border-radius:13px;background:var(--peak);font:600 13px/1 Geist,sans-serif;letter-spacing:-.005em;color:#0d0d0f;white-space:nowrap}
 .slide .hint{position:absolute;left:0;right:0;bottom:58px;text-align:center;font:500 13px/1 Geist;color:#6f6f6f}
 .slide.close .again{position:absolute;left:28px;right:28px;bottom:58px}
 .slide.close .close-t{position:relative;height:150px;margin:0}
@@ -207,6 +200,14 @@ canvas.full{position:absolute;inset:0;width:100%;height:100%;display:block}
 .op-ico{position:relative;z-index:0;height:250px;margin:-40px -28px -14px}
 .op-ico canvas{position:absolute;left:0;top:0;width:390px;height:340px;pointer-events:none}   /* runs on behind the title so the dust can fall past it */
 .prog.on-opener{opacity:0}
+/* the chapter pill catches the light twice on every card: a glassy diagonal sweep */
+.chap::after{content:'';position:absolute;top:-30%;bottom:-30%;left:0;width:48%;pointer-events:none;
+  background:linear-gradient(100deg,transparent 0%,rgba(255,255,255,.25) 28%,rgba(255,255,255,.95) 50%,rgba(255,255,255,.25) 72%,transparent 100%);
+  transform:translateX(-140%) skewX(-18deg);opacity:0}
+.chap.shine::after{animation:pill-shine 1.5s cubic-bezier(.45,0,.25,1) .35s 2}
+@keyframes pill-shine{0%{transform:translateX(-140%) skewX(-18deg);opacity:1}55%{transform:translateX(330%) skewX(-18deg);opacity:1}56%,100%{transform:translateX(330%) skewX(-18deg);opacity:0}}
+@media (prefers-reduced-motion:reduce){.chap.shine::after{animation:none}}
+
 /* Big numbers: liquid metal (metal-fx MetalText, chromatic) */
 /* Big numbers: Bagel Fat One (OFL-1.1), subset to digits, inlined. Rounded, inflated, like the poster's chrome digits. */
 @font-face{font-family:'Puff';src:url(data:font/woff2;base64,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) format('woff2');font-weight:400;font-display:block}
@@ -466,7 +467,7 @@ const typedEl=document.getElementById('typed'),caret=document.getElementById('ca
    and each letter's intensity follows the ring's brightness at that letter's angle, so every letter breathes on its own. */
 const inkCv=document.createElement('canvas');inkCv.className='full';inkCv.style.pointerEvents='none';inkCv.setAttribute('aria-hidden','true');
 document.getElementById('coverIn').appendChild(inkCv);
-(function orbInk(){return;   // replaced by the liquid title style on the whole headline (headTilt below)
+(function orbInk(){
   const DPR=Math.min(devicePixelRatio||1,2),W=390,H=844;inkCv.width=W*DPR;inkCv.height=H*DPR;
   const g=inkCv.getContext('2d'),glow=document.createElement('canvas'),gx=glow.getContext('2d'),core=document.createElement('canvas'),cx2=core.getContext('2d');
   glow.width=core.width=inkCv.width;glow.height=core.height=inkCv.height;
@@ -532,13 +533,15 @@ const tLater=(f,ms)=>typeTimers.push(setTimeout(f,ms/TS()));
 function typeReset(){typeTimers.forEach(clearTimeout);typeTimers=[];typed0.textContent='\u200b';typedEl.textContent='';typed2.textContent='\u200b';typed0.after(caret);caret.style.visibility='';caret.classList.remove('typing','glitching','rest','done');calHide()}
 function render(base,word,glitch){typedEl.innerHTML=base+(word?`<span class="tw${glitch?' glitch':''}" data-text="${word}">${word}</span>`:'')}
 function typeIn(_,delay){
-  // types the headline straight through: "Your year," -> "in three" -> "chapters."
+  // types the headline straight through: "Your year," -> the calendar grows into view -> "in three" -> "chapters."
   typeReset();let t=delay;const step=i=>(70+((i*37)%5)*14)/2;
   const tl=(f,at)=>tLater(f,delay+(at-delay)/2);   // 2x faster again
   const typeInto=(el,txt,after)=>{tl(()=>{el.textContent='​';el.after(caret);caret.classList.add('typing')},t);
     [...txt].forEach((ch,i)=>{t+=ch===' '?70:ch==='.'||ch===','?80:step(i);tl(()=>{el.textContent=txt.slice(0,i+1)},t)});
     t+=after;tl(()=>caret.classList.remove('typing'),t)};
   typeInto(typed0,'Your year,',260);
+  tl(()=>{caret.style.visibility='hidden';calGrow()},t);t+=520;                 // the calendar grows in, already on DEC
+  tl(()=>caret.style.visibility='',t);
   typeInto(typedEl,'in three',260);
   typeInto(typed2,'chapters.',110);
   tl(()=>caret.classList.add('done'),t);
@@ -618,22 +621,7 @@ function alignCal(){   // centre the calendar on the visible letters of "in thre
   const cal=document.getElementById('cal'),cs=getComputedStyle(typedEl),cx=document.createElement('canvas').getContext('2d');
   cx.font=`${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;const m=cx.measureText('in three'),inkMid=(m.actualBoundingBoxAscent-m.actualBoundingBoxDescent)/2;
   cal.style.verticalAlign=(inkMid-cal.offsetHeight/2).toFixed(1)+'px'}
-function startBegin(){alignCal();typeIn('in three',700);headOn=true;if(headT)headT.live(()=>headOn)}
-/* Begin headline in the liquid title style: the canvas follows the typed text, wherever the page lays it out */
-const headCv=document.createElement('canvas');headCv.id='headTilt';headCv.setAttribute('aria-hidden','true');
-document.querySelector('#coverIn .cv-title').before(headCv);
-let headT=null,headQ=0,headOn=true;   // headOn: the Begin screen is showing
-function headRuns(){const h1=document.querySelector('#coverIn .cv-title'),cs=getComputedStyle(h1),cr=headCv.getBoundingClientRect(),k=390/(cr.width||390);
-  const mx=document.createElement('canvas').getContext('2d');mx.font=`${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;const fa=mx.measureText('Mg').fontBoundingBoxAscent;
-  return [typed0,typedEl,typed2].map(el=>{const s=el.textContent.replace(/​/g,'');if(!s)return null;
-    const r=document.createRange();r.selectNodeContents(el);const b=r.getClientRects()[0];if(!b)return null;
-    return {t:s,x:(b.left-cr.left)*k,y:(b.top-cr.top)*k+fa}}).filter(Boolean)}
-function headSync(){cancelAnimationFrame(headQ);headQ=requestAnimationFrame(()=>{
-  if(!headT){const cs=getComputedStyle(document.querySelector('#coverIn .cv-title'));
-    headT=tiltTitle(headCv,'chapters.',{family:cs.fontFamily,weight:+cs.fontWeight||600,size:parseFloat(cs.fontSize),track:.04,top:0,h:400});
-    headT.live(()=>headOn)}
-  headT.update(headRuns())})}
-new MutationObserver(headSync).observe(document.querySelector('#coverIn .cv-title'),{subtree:true,childList:true,characterData:true});
+function startBegin(){alignCal();typeIn('in three',700)}
 function backToBegin(){                                    // instant, under whatever is covering it
   timers.forEach(clearTimeout);timers=[];spiralStop();w1.update(o1({revealed:false}));w1.reset();w2.update(o2({revealed:false}));w2.reset();
   askReady();startBegin()}
@@ -961,7 +949,7 @@ function autoStart(el,dur){autoStop();Object.assign(AUTO,{el,dur,left:dur,last:p
 function readMs(el){const words=(el.textContent+' '+[...el.querySelectorAll('[data-type]')].map(n=>n.dataset.type).join(' ')+' '+[...el.querySelectorAll('[data-num]')].map(()=>'n').join(' '))
   .trim().split(/\s+/).filter(w=>/[\w\d]/.test(w)).length;return words/238*60000}
 function setProg(n){const sl=slides[n],pill=document.getElementById('chapPill'),onCard=!!sl&&!sl.dataset.opener&&sl!==closeCard;
-  if(onCard){const c=CHAPTERS[+sl.dataset.chap];if(pill.textContent!==c.name)pill.textContent=c.name;pill.style.background=peakOf(c.color)}pill.style.opacity=onCard?1:0;
+  if(onCard){const c=CHAPTERS[+sl.dataset.chap];if(pill.textContent!==c.name)pill.textContent=c.name;pill.style.background=peakOf(c.color);if(pill._at!==n){pill._at=n;pill.classList.remove('shine');void pill.offsetWidth;pill.classList.add('shine')}}pill.style.opacity=onCard?1:0;
   const k=slides.slice(0,n+1).filter(x=>!x.dataset.opener&&x!==closeCard).length-1;[...progEl.children].forEach((c,i)=>{c.classList.toggle('done',i<k);if(i>=k)c.firstChild.style.width=''});progEl.classList.toggle('off',n<0||slides[n]===closeCard||!progEl.children.length);progEl.classList.toggle('on-opener',!!(slides[n]&&slides[n].dataset.opener))}
 /* inside a chapter: the next card comes in from the right behind a vertical seam, the old one slides away */
 function splitTo(from,to,done,back){
@@ -1006,7 +994,7 @@ const w3=new V.WaveController(story,storyIn,document.getElementById('storyOut'))
 const o3=x=>Object.assign({type:'vertical',palette:PAL,reducedMotion:'never',onFinish:()=>{if(!replaying)return;typeReset();backToBegin();storyReset();w3.update(o3({revealed:false}));w3.reset()}},x);w3.update(o3({revealed:false}));
 againBtn.onclick=e=>{e.stopPropagation();if(replaying)return;replaying=true;w3.update(o3({revealed:true,source:againBtn}))};
 
-begin.onclick=()=>{later(()=>{headOn=false},1600);toAsk()};   // stop the headline's loop once the wave has covered it
+begin.onclick=toAsk;
 /* The start screen's striped band: keeps moving below the headline */
 cycleBands(document.getElementById('dance'),['green','blue','yellow','purple','red','silver','cyan'],TS);
 document.getElementById('replay').onclick=()=>{typeReset();backToBegin();storyReset()};
