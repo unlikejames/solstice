@@ -954,7 +954,7 @@ function readMs(el){const words=(el.textContent+' '+[...el.querySelectorAll('[da
   .trim().split(/\s+/).filter(w=>/[\w\d]/.test(w)).length;return words/238*60000}
 function setProg(n){const sl=slides[n],pill=document.getElementById('chapPill'),onCard=!!sl&&!sl.dataset.opener&&sl!==closeCard;
   if(onCard){const c=CHAPTERS[+sl.dataset.chap];if(pill.textContent!==c.name)pill.textContent=c.name;pill.style.background=peakOf(c.color)}pill.style.opacity=onCard?1:0;
-  const k=slides.slice(0,n+1).filter(x=>!x.dataset.opener&&x!==closeCard).length-1;[...progEl.children].forEach((c,i)=>{c.classList.toggle('done',i<k);if(i>=k)c.firstChild.style.width=''});progEl.classList.toggle('off',n<0||slides[n]===closeCard||!progEl.children.length);progEl.classList.toggle('on-opener',!!(slides[n]&&slides[n].dataset.opener))}
+  const k=slides.slice(0,n+1).filter(x=>!x.dataset.opener&&x!==closeCard).length-1;[...progEl.children].forEach((c,i)=>{c.classList.toggle('done',i<k);c.firstChild.style.width=i<k?'100%':'0%'});/* before: full; this one and after: empty (the timer fills this one) */progEl.classList.toggle('off',n<0||slides[n]===closeCard||!progEl.children.length);progEl.classList.toggle('on-opener',!!(slides[n]&&slides[n].dataset.opener))}
 /* inside a chapter: the next card comes in from the right behind a vertical seam, the old one slides away */
 function splitTo(from,to,done,back){
   const D=520/TS(),ease='cubic-bezier(.22,1,.36,1)',ltr=!!from.dataset.opener||!!back;   // back: the previous card comes in from the left   // leaving a chapter page runs left to right; cards inside a chapter run right to left
