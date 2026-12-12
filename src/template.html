@@ -150,7 +150,7 @@ canvas.full{position:absolute;inset:0;width:100%;height:100%;display:block}
 .wk{display:flex;justify-content:space-between;align-items:center;height:96px;margin:4px 0 6px;max-width:334px}
 .wk i{display:flex;align-items:center;justify-content:center;width:42px;height:96px}
 .wk i b{display:block;border-radius:50%;background:rgba(255,255,255,.12);transform:scale(0);transition:transform .8s cubic-bezier(.34,1.56,.64,1)}
-.wk i.peak b{background:var(--peak);box-shadow:0 0 26px var(--peak)}
+.wk i.peak b{background:var(--peak)}
 .wk.in i b{transform:none}
 .wkl{display:flex;justify-content:space-between;max-width:334px;margin-bottom:26px;font:500 10px/1 'Geist Mono',monospace;color:#6a6a6a}
 .wkl span{width:42px;text-align:center}
@@ -158,7 +158,7 @@ canvas.full{position:absolute;inset:0;width:100%;height:100%;display:block}
 /* constant: one square per project, filled where the library is used */
 .proj{display:flex;flex-wrap:wrap;gap:6px;margin:2px 0 22px;max-width:334px}
 .proj i{width:22px;height:22px;border-radius:6px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.18);opacity:0;transform:scale(.6);transition:opacity .3s,transform .6s cubic-bezier(.34,1.56,.64,1)}
-.proj i.on{background:var(--peak);box-shadow:0 0 16px color-mix(in srgb,var(--peak) 50%,transparent)}
+.proj i.on{background:var(--peak);box-shadow:none}
 .proj.in i{opacity:1;transform:none}
 /* what you wrote most: one bar split by language, with a legend */
 .stack{display:flex;height:14px;border-radius:7px;overflow:hidden;max-width:334px;margin:22px 0 14px;background:rgba(255,255,255,.06)}
@@ -225,7 +225,7 @@ canvas.full{position:absolute;inset:0;width:100%;height:100%;display:block}
 /* card 2: the months */
 .bars{display:flex;align-items:flex-end;gap:6px;height:150px;margin-bottom:34px}
 .bars span{flex:1;border-radius:3px;background:rgba(255,255,255,.1);height:2%;transform-origin:bottom;transition:height .9s cubic-bezier(.22,1,.36,1)}
-.bars span.peak{background:var(--peak);box-shadow:0 0 24px var(--peak)}
+.bars span.peak{background:var(--peak)}
 .months{display:flex;gap:6px;margin:-26px 0 30px;font:500 9px/1 'Geist Mono',monospace;color:#6a6a6a}
 .months span{flex:1;text-align:center}
 /* card 5: the names drifting behind */
