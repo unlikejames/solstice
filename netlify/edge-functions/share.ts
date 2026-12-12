@@ -2,6 +2,8 @@
 // naming them and their type, read from the recap saved in Netlify Database when they watched it.
 import type { Config, Context } from "@netlify/edge-functions"
 import { getDatabase } from "@netlify/database"
+// same cut-off as /api/recap: older saved recaps may carry a type from before the Seedling rule
+const RULES_SINCE = Date.parse("2026-12-12T18:30:00Z")
 
 let db: ReturnType<typeof getDatabase> | null | undefined
 const DB = () => { if (db === undefined) { try { db = getDatabase() } catch { db = null } } return db }
@@ -15,7 +17,7 @@ export default async (req: Request, context: Context) => {
   if (!LOGIN.test(login) || !(res.headers.get("content-type") ?? "").includes("text/html")) return res
   let title = `@${login}'s 2026, in three chapters`, desc = "A year on GitHub: what they shipped, read and learned."
   try {
-    const d = DB(), [row]: any[] = d ? await d.sql`SELECT body FROM recaps WHERE login = ${login.toLowerCase()}` : []
+    const d = DB(), [row]: any[] = d ? await d.sql`SELECT body FROM recaps WHERE login = ${login.toLowerCase()} AND saved_at >= ${new Date(RULES_SINCE).toISOString()}::timestamptz` : []
     const a = row?.body?.cards?.archetype
     if (a?.name) { title = `@${login} was ${a.name} in 2026`; desc = a.reason || desc }
   } catch {}

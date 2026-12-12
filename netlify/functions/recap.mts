@@ -10,6 +10,8 @@ import { getDatabase } from "@netlify/database"
 // Netlify Database: each written recap is saved under its username (table "recaps"), so a shared link
 // (/u/<name>) opens instantly and shows exactly what its owner saw. Saved copies are refreshed after a day.
 const SAVED_FOR = 24 * 3600_000
+// Saved recaps from before the last change to the type rules (The Seedling, 12 Dec 2026) are ignored, so nobody keeps an old type
+export const RULES_SINCE = Date.parse("2026-12-12T18:30:00Z")
 let db: ReturnType<typeof getDatabase> | null | undefined   // one client per instance, made on first use
 const DB = () => { if (db === undefined) { try { db = getDatabase() } catch { db = null } } return db }
 
@@ -158,7 +160,8 @@ export default async (req: Request, _context: Context) => {
   const key = u.toLowerCase()
   try {
     const d = DB(), [row]: any[] = d ? await d.sql`SELECT body, saved_at FROM recaps WHERE login = ${key}` : []
-    if (row && Date.now() - new Date(row.saved_at).getTime() < SAVED_FOR) return Response.json({ ...row.body, saved: true })
+    const at = row ? new Date(row.saved_at).getTime() : 0
+    if (row && at >= RULES_SINCE && Date.now() - at < SAVED_FOR) return Response.json({ ...row.body, saved: true })
   } catch {}
   const token = Netlify.env.get("GITHUB_TOKEN")
   if (!token) return Response.json({ error: "server-not-configured" }, { status: 500 })
