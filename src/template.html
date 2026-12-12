@@ -183,6 +183,10 @@ canvas.full{position:absolute;inset:0;width:100%;height:100%;display:block}
 .slide.close>:not(canvas):not(.again):not(.vx-holder){position:relative;z-index:1}
 .slide.close .vx-holder{z-index:2}
 .slide.close .close-t{position:relative;height:150px;margin:0}
+.slide.arch{justify-content:center}
+.slide.arch .tag{margin:0}
+.slide.arch .chips{margin-top:0}
+.slide.arch .sub{margin-top:18px}
 .slide.close .eyebrow{margin-bottom:36px}   /* 22px of air either side of the headline's halo */
 .slide.close .close-t canvas{position:absolute;left:-28px;top:-62px;width:390px;height:300px;pointer-events:none}
 .slide.close .vx-holder{position:absolute;left:28px;right:28px;bottom:58px;width:auto!important}
@@ -815,6 +819,7 @@ const SAMPLE={sample:true,ai:false,user:{login:'unlikejames'},year:2026,cards:{
     {kind:'mainlang',shares:[{name:'TypeScript',pct:71},{name:'CSS',pct:17},{name:'HTML',pct:8},{name:'JavaScript',pct:3},{name:'Shell',pct:1}],line:'Types kept the moving parts honest.'},   // illustrative shares
     {kind:'quote',text:'Add orb loader',line:'Where it started.'},
     {kind:'takeaway',line:'You learned to ship in small steps, and to keep going.'}],
+  archetype:{key:'polyglot',name:'The Polyglot',icon:'globe',traits:['5 new languages','In bursts'],line:'New tools, picked up fast and put straight to work.'},   // what the rules give the sample's numbers
   close:{line:'See you in 2027.'}}};
 const onNetlify=/\.netlify\.app$/.test(location.hostname)||/(^|\.)yoursolstice\./.test(location.hostname);
 function fetchRecap(u){
@@ -845,6 +850,11 @@ const ICON={
 };
 const tag=(icon,text)=>`<p class="tag"><svg viewBox="0 0 24 24" aria-hidden="true">${ICON[icon]}</svg>${esc(text)}</p>`;
 const WEEKDAYS=['Mondays','Tuesdays','Wednesdays','Thursdays','Fridays','Saturdays','Sundays'];
+function revealCard(a){   // the finale: "You were The Wizard." with its object, two reasons, and a line
+  const el=document.createElement('section');el.className='slide arch';el.dataset.reveal='1';el.dataset.name=a.name;el.dataset.icon=a.icon;
+  el.style.setProperty('--ink',inkOf(CLOSE_COLOR));el.style.setProperty('--peak',peakOf(CLOSE_COLOR));
+  el.innerHTML=`<div class="op-ico"></div>${tag('sparkle','You were')}<h3 class="op-t" aria-label="${esc(a.name)}."><canvas></canvas></h3>
+    <div class="chips">${(a.traits||[]).map(x=>`<span>${esc(x)}</span>`).join('')}</div><p class="sub fade">${esc(a.line||'')}</p>`;return el}
 function buildCards(d){
   cardsEl.innerHTML='';const C=d.cards,K=(list,kind)=>list.find(x=>x.kind===kind);
   const fmt=v=>esc(Number(v).toLocaleString('en-GB'));
@@ -885,12 +895,12 @@ function buildCards(d){
       <p class="sub fade">${esc(ml.line)}</p>`))}
   learned.push(card(2,2,`${tag('commit','From your commits')}<div class="quote"><span class="qm">“</span><span data-type="${esc(q.text)}"></span><span class="qm">”</span></div><p class="sub fade">${esc(q.line)}</p>`));
   learned.push(card(2,3,`${tag('bulb','What 2026 taught you')}<div class="take" data-type="${esc(tk.line)}"></div>`));
-  const out=[opener(0),...shipped,opener(1),...read,opener(2),...learned];   // a reveal page before each chapter
+  const out=[opener(0),...shipped,opener(1),...read,opener(2),...learned,...(C.archetype&&C.archetype.name?[revealCard(C.archetype)]:[])];   // a reveal page before each chapter
   out.forEach(el=>cardsEl.appendChild(el));
   closeCard.style.setProperty('--ink',inkOf(CLOSE_COLOR));closeCard.style.setProperty('--peak',peakOf(CLOSE_COLOR));
   document.getElementById('closeLine').textContent=C.close.line||'';
   slides=[...out,closeCard];
-  progEl.innerHTML=out.filter(el=>!el.dataset.opener).map(()=>'<i><b></b></i>').join('');
+  progEl.innerHTML=out.filter(el=>!el.dataset.opener&&!el.dataset.reveal).map(()=>'<i><b></b></i>').join('');
 }
 function buildError(u,status){
   cardsEl.innerHTML='';const el=card(0,0,`<div class="big">${status===404?'No GitHub account called':'Couldn’t load'}</div><div class="big ink fit" data-type="@${esc(u)}${status===404?'.':'’s year.'}"></div>
@@ -913,6 +923,9 @@ function land(el){
     at(()=>el.querySelector('.op-sub').classList.add('in'),1300);
     autoStart(el,3000);   // a chapter page is just its title: 3s, then on (a tap skips ahead)
     return}
+  if(el.dataset.reveal){const h=el.querySelector('.op-t');
+    if(!h._tilt)h._tilt=tiltTitle(h.querySelector('canvas'),el.dataset.name+'.');
+    h._tilt.play(1500);SolsticeIcons.show(el.querySelector('.op-ico'),el.dataset.icon)}
   el.querySelectorAll('.fit').forEach(n=>{n.style.fontSize='';n.textContent=n.dataset.type;const base=parseFloat(getComputedStyle(n).fontSize),avail=el.clientWidth-56,wd=n.scrollWidth;
     if(wd>avail)n.style.fontSize=Math.max(30,Math.floor(base*avail/wd))+'px'});   // names that must fit on one line
   el.querySelectorAll('[data-num]').forEach(n=>{   // the chapter-title effect on the rounded digits: they rise in, then stay liquid
@@ -944,20 +957,20 @@ const AUTO={el:null,dur:0,left:0,last:0,raf:0,hold:false,shone:0};
 function pillShine(){const p=document.getElementById('chapPill');p.classList.remove('shine');void p.offsetWidth;p.classList.add('shine')}
 function autoStop(){cancelAnimationFrame(AUTO.raf);AUTO.el=null}
 function autoStart(el,dur){autoStop();Object.assign(AUTO,{el,dur,left:dur,last:performance.now(),shone:0});
-  const seg=()=>{const k=slides.slice(0,cur+1).filter(x=>!x.dataset.opener&&x!==closeCard).length-1,i=progEl.children[k];return el.dataset.opener?null:i&&i.firstChild};
+  const seg=()=>{const k=slides.slice(0,cur+1).filter(x=>!x.dataset.opener&&!x.dataset.reveal&&x!==closeCard).length-1,i=progEl.children[k];return el.dataset.opener||el.dataset.reveal?null:i&&i.firstChild};
   const tick=now=>{if(AUTO.el!==el)return;const dt=now-AUTO.last;AUTO.last=now;
     if(!AUTO.hold&&!document.hidden&&!busy)AUTO.left-=dt*TS();
     const b=seg();if(b)b.style.width=(100*(1-Math.max(0,AUTO.left)/AUTO.dur)).toFixed(2)+'%';
-    if(!el.dataset.opener){const done=AUTO.dur-AUTO.left,half=450;   // a sweep lasts 900ms
+    if(!el.dataset.opener&&!el.dataset.reveal){const done=AUTO.dur-AUTO.left,half=450;   // a sweep lasts 900ms
       if(AUTO.shone<2&&done>=AUTO.dur*(AUTO.shone+1)/3-half){AUTO.shone++;pillShine()}}
     if(AUTO.left<=0){autoStop();if(slides[cur]===el)goNext();return}
     AUTO.raf=requestAnimationFrame(tick)};
   AUTO.raf=requestAnimationFrame(tick)}
 function readMs(el){const words=(el.textContent+' '+[...el.querySelectorAll('[data-type]')].map(n=>n.dataset.type).join(' ')+' '+[...el.querySelectorAll('[data-num]')].map(()=>'n').join(' '))
   .trim().split(/\s+/).filter(w=>/[\w\d]/.test(w)).length;return words/238*60000}
-function setProg(n){const sl=slides[n],pill=document.getElementById('chapPill'),onCard=!!sl&&!sl.dataset.opener&&sl!==closeCard;
+function setProg(n){const sl=slides[n],pill=document.getElementById('chapPill'),onCard=!!sl&&!sl.dataset.opener&&!sl.dataset.reveal&&sl!==closeCard;
   if(onCard){const c=CHAPTERS[+sl.dataset.chap];if(pill.textContent!==c.name)pill.textContent=c.name;pill.style.background=peakOf(c.color)}pill.style.opacity=onCard?1:0;
-  const k=slides.slice(0,n+1).filter(x=>!x.dataset.opener&&x!==closeCard).length-1;[...progEl.children].forEach((c,i)=>{c.classList.toggle('done',i<k);c.firstChild.style.width=i<k?'100%':'0%'});/* before: full; this one and after: empty (the timer fills this one) */progEl.classList.toggle('off',n<0||slides[n]===closeCard||!progEl.children.length);progEl.classList.toggle('on-opener',!!(slides[n]&&slides[n].dataset.opener))}
+  const k=slides.slice(0,n+1).filter(x=>!x.dataset.opener&&!x.dataset.reveal&&x!==closeCard).length-1;[...progEl.children].forEach((c,i)=>{c.classList.toggle('done',i<k);c.firstChild.style.width=i<k?'100%':'0%'});/* before: full; this one and after: empty (the timer fills this one) */progEl.classList.toggle('off',n<0||slides[n]===closeCard||!!(slides[n]&&slides[n].dataset.reveal)||!progEl.children.length);progEl.classList.toggle('on-opener',!!(slides[n]&&slides[n].dataset.opener))}
 /* inside a chapter: the next card comes in from the right behind a vertical seam, the old one slides away */
 function splitTo(from,to,done,back){
   const D=520/TS(),ease='cubic-bezier(.22,1,.36,1)',ltr=!!from.dataset.opener||!!back;   // back: the previous card comes in from the left   // leaving a chapter page runs left to right; cards inside a chapter run right to left
@@ -970,8 +983,8 @@ function goNext(){
   if(busy||!slides.length)return;
   if(slides[cur]&&slides[cur].dataset.error){typeReset();backToBegin();storyReset();return}
   if(cur>=slides.length-1)return;busy=true;const n=cur+1,from=slides[cur],to=slides[n];
-  const chapterStart=!!to.dataset.opener||to===closeCard;
-  if(chapterStart){const color=to===closeCard?CLOSE_COLOR:CHAPTERS[+to.dataset.chap].color;
+  const chapterStart=!!to.dataset.opener||!!to.dataset.reveal||(to===closeCard&&!from.dataset.reveal);
+  if(chapterStart){const color=to===closeCard||to.dataset.reveal?CLOSE_COLOR:CHAPTERS[+to.dataset.chap].color;
     const show=()=>{if(story.hidden){story.hidden=false;story.animate([{opacity:0},{opacity:1}],{duration:380/TS(),easing:'ease-out'})}
       slides.forEach(s=>s.classList.remove('on'));to.classList.add('on');land(to);cur=n;setProg(n)};
     if(to.dataset.opener){show();playRibbon(rb,ribCv,color,null,()=>{busy=false},TS)}   // the chapter name rises as the band comes in

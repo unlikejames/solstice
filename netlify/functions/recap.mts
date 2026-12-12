@@ -11,7 +11,7 @@ const MODEL = "claude-sonnet-5-5"   // listed on AI Gateway's live providers end
 const LIMITS = {
   numberLine: 40, rhythmLine: 60, workLine: 90, countLine: 50, theme: 24, themeLine: 70,
   standoutLine: 90, languagesLine: 60, quoteWhy: 60, takeaway: 110, closeLine: 60,
-  weekdayLine: 60, constantLine: 70, mainLanguageLine: 70,
+  weekdayLine: 60, constantLine: 70, mainLanguageLine: 70, archetypeLine: 80,
 } as const
 
 const TOOL = {
@@ -32,12 +32,13 @@ const TOOL = {
       constantLine: { type: "string", description: `Card 4 of Read. With libraries: under "Your constant", the library used in the most of their projects and "In N of your M projects.". With stars: under "The crowd favourite", the most-starred repo they starred and its star count. One line on it; never repeat the name or numbers. Max ${LIMITS.constantLine}.` },
       languagesLine: { type: "string", description: `Card 7, under the count and "new languages." (or "languages."). Never repeat the words new or languages; e.g. "Firsts for you this year." Max ${LIMITS.languagesLine}.` },
       mainLanguageLine: { type: "string", description: `Learned, card 2: under "What you wrote most", the language name and a bar of language shares. One line on it; never repeat the name or percentages. Max ${LIMITS.mainLanguageLine}.` },
+      archetypeLine: { type: "string", description: `The finale: under "You were", their type (given in the data as archetype, chosen by rules from their numbers; never change or rename it) and its two trait chips. One warm line on why it fits them; never repeat the type's name or the traits. Max ${LIMITS.archetypeLine}.` },
       quote: { type: "string", description: "Card 8: one of their commit messages, copied exactly from the list given, that best sums up their year." },
       quoteWhy: { type: "string", description: `Card 8, under "From your commits" and the quote: a short line on why it sums up the year. Max ${LIMITS.quoteWhy}.` },
       takeaway: { type: "string", description: `Card 9: one sentence on what the year taught them. Max ${LIMITS.takeaway}.` },
       closeLine: { type: "string", description: `Closing card, under "That was your 2026." Max ${LIMITS.closeLine}.` },
     },
-    required: ["numberLine", "rhythmLine", "workLine", "countLine", "theme", "themeLine", "standoutName", "standoutLine", "languagesLine", "quote", "weekdayLine", "constantLine", "mainLanguageLine", "quoteWhy", "takeaway", "closeLine"],
+    required: ["numberLine", "rhythmLine", "workLine", "countLine", "theme", "themeLine", "standoutName", "standoutLine", "languagesLine", "quote", "weekdayLine", "constantLine", "mainLanguageLine", "archetypeLine", "quoteWhy", "takeaway", "closeLine"],
   },
 }
 
@@ -70,6 +71,22 @@ function facts(d: any) {
       ? (() => { const t = [...r.stars].sort((a: any, b: any) => b.stars - a.stars)[0]; return t ? { mode: "stars", name: t.name.split("/").pop(), full: t.name, stars: t.stars } : null })()
       : (() => { const t = [...r.libraries].sort((a: any, b: any) => b.repos.length - a.repos.length || Number(a.dev) - Number(b.dev))[0];
           const of = new Set(r.libraries.flatMap((x: any) => x.repos)).size; return t ? { mode: "libraries", name: t.name, repos: t.repos.length, of } : null })(),
+    // The finale: a type picked by rules from the numbers (never by the model), so it is honest and repeatable.
+    // Rhythm: steady when the work is spread out (30+ active days or a 7+ day streak), otherwise in bursts.
+    // Focus: focused when one repo carries 60%+ of the commits and at most one language is new, otherwise exploring.
+    // Two strong signals win first: 3+ new languages (The Polyglot), a big reading year of 50+ stars (The Scholar).
+    archetype: (() => {
+      const steady = s.activeDays >= 30 || s.longestStreak >= 7
+      const top = s.topRepos[0]?.commits ?? 0, all = s.topRepos.reduce((a: number, x: any) => a + x.commits, 0) || 1
+      const newN = l.languages.filter((x: any) => x.new).length, focused = top / all >= .6 && newN <= 1
+      const rhythm = steady ? "Steady" : "In bursts"
+      if (newN >= 3) return { key: "polyglot", name: "The Polyglot", icon: "globe", traits: [`${newN} new languages`, rhythm] }
+      if (r.source === "stars" && r.count >= 50) return { key: "scholar", name: "The Scholar", icon: "scroll", traits: [`${r.count} repos starred`, rhythm] }
+      if (!steady && !focused) return { key: "wizard", name: "The Wizard", icon: "hat", traits: ["In bursts", "Exploring"] }
+      if (!steady && focused) return { key: "rocketeer", name: "The Rocketeer", icon: "rocket", traits: ["In bursts", "Focused"] }
+      if (steady && focused) return { key: "craftsperson", name: "The Craftsperson", icon: "hammer", traits: ["Steady", "Focused"] }
+      return { key: "explorer", name: "The Explorer", icon: "compass", traits: ["Steady", "Exploring"] }
+    })(),
     // Learned card 2: language shares by bytes in this year's repos
     languageShares: (() => { const tot = l.languages.reduce((a: number, x: any) => a + x.bytes, 0) || 1
       return l.languages.slice(0, 5).map((x: any) => ({ name: x.name, pct: Math.round(x.bytes / tot * 1000) / 10 })) })(),
@@ -90,6 +107,7 @@ function fallbackWords(f: ReturnType<typeof facts>) {
     weekdayLine: "The day you most often sat down to build.",
     constantLine: f.constant?.mode === "stars" ? "A lot of people agree with you." : "The one you kept coming back to.",
     mainLanguageLine: "The language most of your code was written in.",
+    archetypeLine: "Going by how your year actually went.",
   }
 }
 
@@ -102,7 +120,7 @@ async function writeWords(d: any, f: ReturnType<typeof facts>) {
       mainRepo: f.topRepo, newRepos: d.shipped.newRepos, pullRequests: d.shipped.pullRequestsList.slice(0, 12) },
     read: { source: f.readSource, count: f.readCount, items: f.readItems },
     learned: { newLanguages: f.newLanguages, languages: f.allLanguages, languageShares: f.languageShares, commitMessages: f.commitMessages },
-    weekday: { contributionsMonToSun: f.byWeekday }, constant: f.constant,
+    weekday: { contributionsMonToSun: f.byWeekday }, constant: f.constant, archetype: f.archetype,
     readmes: d.readmes,
   }
   const msg = await anthropic.messages.create({
@@ -162,6 +180,7 @@ export default async (req: Request, _context: Context) => {
       { kind: "quote", text: clipTo(quote, 120), line: L("quoteWhy") },
       { kind: "takeaway", line: L("takeaway") },
     ],
+    archetype: { ...f.archetype, line: L("archetypeLine") },
     close: { line: L("closeLine") },
   }
   return Response.json({ user: d.user, year: d.year, cards, ai, model: ai ? MODEL : null, aiError, usage }, {

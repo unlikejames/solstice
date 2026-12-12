@@ -68,16 +68,75 @@ const SolsticeIcons=(()=>{
       for(const s of [1,-1])c.push([x,y,s*z],nrm([-gx,-gy,s]),0)}   // outward normals: (-gx,-gy,1) on the near face, (-gx,-gy,-1) on the far one
     return c.done()}
 
+  // ---------- the finale's objects (one per type) ----------
+  // a turned surface from a profile [[y,r],…]; bend(y) can push points sideways (the hat's drooping tip)
+  function lathe(c,prof,n,bend){const segs=[];let tot=0;
+    for(let i=0;i<prof.length-1;i++){const [y0,r0]=prof[i],[y1,r1]=prof[i+1],w=Math.hypot(y1-y0,r1-r0)*(r0+r1+.02);segs.push([y0,r0,y1,r1,w]);tot+=w}
+    for(let i=0;i<n;i++){let q=R()*tot,g=segs[0];for(const x of segs){if(q<x[4]){g=x;break}q-=x[4]}
+      const k=R(),y=g[0]+(g[2]-g[0])*k,r=g[1]+(g[3]-g[1])*k,ph=R()*Math.PI*2,dy=g[2]-g[0],dr=g[3]-g[1],l=Math.hypot(dy,dr)||1,nr=dy/l,ny=-dr/l,b=bend?bend(y):0;
+      c.push([r*Math.cos(ph)+b,y,r*Math.sin(ph)],[nr*Math.cos(ph),ny,nr*Math.sin(ph)],0)}}
+  function box(c,x0,x1,y0,y1,z0,z1,n){const F=[[0,x0,[-1,0,0]],[0,x1,[1,0,0]],[1,y0,[0,-1,0]],[1,y1,[0,1,0]],[2,z0,[0,0,-1]],[2,z1,[0,0,1]]],L=[x1-x0,y1-y0,z1-z0];
+    const A=F.map(([ax])=>L[(ax+1)%3]*L[(ax+2)%3]),T=A.reduce((a,b)=>a+b,0);
+    F.forEach(([ax,v,nv],i)=>{const m=Math.round(n*A[i]/T);for(let j=0;j<m;j++){const p=[x0+R()*L[0],y0+R()*L[1],z0+R()*L[2]];p[ax]=v;c.push(p,nv,0)}})}
+  // Wizard: a tall pointed hat with a wide brim, its tip drooping to one side
+  function hat(){rnd=41;const c=new Cloud();
+    lathe(c,[[0,.98],[.025,.99],[.05,.96],[.07,.5],[.12,.48],[.5,.38],[.9,.24],[1.25,.11],[1.55,.02],[1.62,0]],26000,y=>y>.75?.42*((y-.75)/.87)**2:0);
+    lathe(c,[[0,.98],[-.02,.9],[-.01,.5],[0,.47]],5000);    // brim underside
+    lathe(c,[[.07,.505],[.16,.49]],3000);                  // hat band
+    return c.done()}
+  // Rocketeer: a rocket with three fins, nose up
+  function rocket(){rnd=53;const c=new Cloud();
+    lathe(c,[[.12,.2],[.2,.3],[.35,.33],[1.0,.33],[1.25,.26],[1.45,.15],[1.6,.04],[1.64,0]],24000);
+    lathe(c,[[.12,.2],[.02,.14],[0,.1]],2500);              // nozzle
+    for(let k=0;k<3;k++){const a=k*Math.PI*2/3,P=(r,y)=>[r*Math.cos(a),y,r*Math.sin(a)];c.tri(P(.31,.62),P(.31,.14),P(.66,-.04),16000)}
+    lathe(c,[[1.02,.335],[1.06,.34],[1.1,.335]],2500);      // a ring near the nose
+    return c.done()}
+  // Polyglot: a globe with an equator ring and a meridian
+  function globe(){rnd=67;const c=new Cloud();
+    for(let i=0;i<26000;i++){const u=R()*2-1,ph=R()*Math.PI*2,q=Math.sqrt(1-u*u),n=[q*Math.cos(ph),u,q*Math.sin(ph)];c.push([n[0]*.82,n[1]*.82+.95,n[2]*.82],n,0)}
+    lathe(c,[[.93,1.02],[.97,1.04],[1.01,1.02]],4000);      // equator ring
+    for(let i=0;i<3500;i++){const a=R()*Math.PI*2,r=.9;c.push([r*Math.cos(a)*.08,r*Math.sin(a)+.95,r*Math.cos(a)],[0,Math.sin(a),Math.cos(a)],0)}   // meridian
+    lathe(c,[[0,.42],[.05,.42],[.08,.12],[.13,.06]],3000);  // stand
+    return c.done()}
+  // Craftsperson: a hammer, head and handle
+  function hammer(){rnd=79;const c=new Cloud();
+    box(c,-.62,.5,1.28,1.6,-.17,.17,15000);                // head
+    lathe(c,[[1.34,.17],[1.44,.18],[1.54,.17]],0);
+    for(let i=0;i<5000;i++){const t=R(),y=1.3+t*.26,x=.5+t*.32,z=(R()*2-1)*.17*(1-t*.5);c.push([x,y,z],nrm([.4,-1,0]),0)}   // claw
+    lathe(c,[[0,.085],[.05,.1],[1.3,.075]],9000);          // handle
+    return c.done()}
+  // Explorer: a compass, face up, with its needle
+  function compass(){rnd=83;const c=new Cloud();
+    for(let i=0;i<13000;i++){const r=Math.sqrt(R())*.86,a=R()*Math.PI*2;c.push([r*Math.cos(a),.16,r*Math.sin(a)],[0,1,0],0)}   // face
+    lathe(c,[[0,.9],[.12,.95],[.2,.92],[.17,.87]],12000);   // rim
+    for(let i=0;i<5000;i++){const r=Math.sqrt(R())*.9,a=R()*Math.PI*2;c.push([r*Math.cos(a),0,r*Math.sin(a)],[0,-1,0],0)}
+    c.tri([0,.19,-.72],[.09,.19,0],[-.09,.19,0],30000);c.tri([0,.19,.72],[-.09,.19,0],[.09,.19,0],30000);   // needle
+    for(let k=0;k<4;k++){const a=k*Math.PI/2;for(let i=0;i<500;i++){const r=.7+R()*.12;c.push([r*Math.cos(a)+(R()-.5)*.03,.17,r*Math.sin(a)+(R()-.5)*.03],[0,1,0],0)}}   // N E S W ticks
+    lathe(c,[[.2,.07],[.32,.07],[.32,0]],1200);             // the bow at the top
+    return c.done()}
+  // Scholar: an open scroll, rolled at top and bottom
+  function scroll(){rnd=97;const c=new Cloud();
+    for(let i=0;i<17000;i++){const x=(R()*2-1)*.7,y=.25+R()*1.4,z=.06*Math.sin((y-.25)*4.2);c.push([x,y,z],nrm([0,-.06*4.2*Math.cos((y-.25)*4.2),1]),2)}
+    for(let i=0;i<1600;i++){const k=Math.floor(R()*7),y=.48+k*.16,x=(R()*2-1)*(k%3===2?.4:.55);c.push([x,y,.06*Math.sin((y-.25)*4.2)+.01],[0,0,1],2)}   // lines of text
+    for(const y0 of [.2,1.7]){for(let i=0;i<7000;i++){const x=(R()*2-1)*.82,a=R()*Math.PI*2;c.push([x,y0+.13*Math.sin(a),.13*Math.cos(a)],[0,Math.sin(a),Math.cos(a)],0)}}
+    return c.done()}
+
   // per-icon framing: base yaw, sway, pitch, scale, vertical centre
   const ICONS={
     plane:{build:plane,drift:[.42,.07],yaw:.55,sway:.2,pitch:.05,scale:1.05,cy:0},
     book:{build:book,yaw:-.42,sway:.18,pitch:.95,scale:.98,cy:.15},
-    knight:{build:knight,yaw:-.55,sway:.32,pitch:.12,scale:1.0,cy:1.0}
+    knight:{build:knight,yaw:-.55,sway:.32,pitch:.12,scale:1.0,cy:1.0},
+    hat:{build:hat,dis:.1,yaw:-.3,sway:.35,pitch:.28,scale:1.05,cy:.78},
+    rocket:{build:rocket,drift:[.05,.1],yaw:.2,sway:.3,pitch:.12,scale:1.0,cy:.8},
+    globe:{build:globe,yaw:0,sway:.6,pitch:.18,scale:1.05,cy:.85},
+    hammer:{build:hammer,yaw:-.5,sway:.3,pitch:.2,scale:1.0,cy:.85},
+    compass:{build:compass,dis:.3,yaw:.2,sway:.35,pitch:.95,scale:1.15,cy:.12},
+    scroll:{build:scroll,dis:.2,yaw:-.25,sway:.25,pitch:.1,scale:1.0,cy:.95}
   };
 
   const VS=`precision highp float;
 attribute vec3 aP,aN;attribute vec3 aD;
-uniform float uT,uIn,uYaw,uPitch,uS,uD,uCy,uStill,uCtr;uniform vec2 uRes,uSh,uVel;
+uniform float uT,uIn,uYaw,uPitch,uS,uD,uCy,uStill,uCtr,uDis;uniform vec2 uRes,uSh,uVel;
 varying vec3 vC;varying float vA,vStreak;
 float h1(float s){return fract(sin(s*91.345)*47453.5453);}
 vec3 h3(float s){return vec3(h1(s),h1(s+1.7),h1(s+3.9));}
@@ -105,7 +164,7 @@ void main(){
   float a=mix(.07,.78,max(dk,rim));
   col*=.78+.44*h1(s*7.3);                              // grain in the points themselves
   // dissolve: the lower part and the rim shed dust that drifts down and away
-  float w=smoothstep(.4,.0,h+(s-.5)*.3)+rim*.22*step(.6,h1(s*5.1));w=clamp(w,0.,1.)*(1.-uStill);
+  float w=smoothstep(uDis,.0,h+(s-.5)*.3)+rim*.22*step(.6,h1(s*5.1));w=clamp(w,0.,1.)*(1.-uStill);
   float ph=fract(uT*.085+h1(s*13.7)),st=step(.955,h1(s*2.3))*step(.25,w);
   vec3 dir=normalize(h3(s*4.1)-.5)*.55+vec3(.22,-1.,0.);
   vec3 off=st>.5?vec3(0.,-1.35,0.):(dir+n*.25)*.95;
@@ -139,7 +198,7 @@ void main(){
     const sh=(t,src)=>{const o=gl.createShader(t);gl.shaderSource(o,src);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS)){console.warn(gl.getShaderInfoLog(o));return null}return o};
     const v=sh(gl.VERTEX_SHADER,VS),f=sh(gl.FRAGMENT_SHADER,FS);if(!v||!f)return false;
     prog=gl.createProgram();gl.attachShader(prog,v);gl.attachShader(prog,f);gl.linkProgram(prog);if(!gl.getProgramParameter(prog,gl.LINK_STATUS))return false;
-    gl.useProgram(prog);['uT','uIn','uYaw','uPitch','uS','uD','uCy','uStill','uCtr','uRes','uSh','uVel'].forEach(k=>U[k]=gl.getUniformLocation(prog,k));
+    gl.useProgram(prog);['uT','uIn','uYaw','uPitch','uS','uD','uCy','uStill','uCtr','uRes','uSh','uVel','uDis'].forEach(k=>U[k]=gl.getUniformLocation(prog,k));
     gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.viewport(0,0,W,H);
     still=matchMedia('(prefers-reduced-motion: reduce)').matches;return true}
   function buffer(kind){if(bufs[kind])return bufs[kind];const data=ICONS[kind].build(),b=gl.createBuffer();
@@ -152,7 +211,7 @@ void main(){
     [['aP',3,0],['aN',3,12],['aD',3,24]].forEach(([n,s,o])=>{const l=A(n);gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,s,gl.FLOAT,false,st,o)});
     const sway=still?0:Math.sin(t*.45)*ic.sway;
     gl.uniform1f(U.uT,still?4:t);gl.uniform1f(U.uIn,still?1:k);gl.uniform1f(U.uYaw,ic.yaw+sway);gl.uniform1f(U.uPitch,ic.pitch+(still?0:Math.sin(t*.37)*.05));
-    gl.uniform1f(U.uS,250*d*.36*ic.scale);gl.uniform1f(U.uCtr,125/340);gl.uniform1f(U.uD,d);gl.uniform1f(U.uCy,ic.cy);gl.uniform1f(U.uStill,still?1:0);gl.uniform2f(U.uRes,W,H);
+    gl.uniform1f(U.uS,250*d*.36*ic.scale);gl.uniform1f(U.uCtr,125/340);gl.uniform1f(U.uDis,ic.dis??.4);/* how much of the lower part turns to dust */gl.uniform1f(U.uD,d);gl.uniform1f(U.uCy,ic.cy);gl.uniform1f(U.uStill,still?1:0);gl.uniform2f(U.uRes,W,H);
     // drift (the plane): glides left to right and back, with a slight rise and fall; velocity lets the dust trail behind
     const dr=ic.drift||[0,0],m=still?0:1,ws=.55;
     gl.uniform2f(U.uSh,m*Math.sin(t*ws)*dr[0],m*Math.sin(t*ws*2)*dr[1]);gl.uniform2f(U.uVel,m*Math.cos(t*ws)*dr[0],m*Math.cos(t*ws*2)*dr[1]);
