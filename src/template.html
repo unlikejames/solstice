@@ -859,7 +859,7 @@ function buildCards(d){
   const fmt=v=>esc(Number(v).toLocaleString('en-GB'));
   // Shipped
   const n=K(C.shipped,'number'),r=K(C.shipped,'rhythm'),wd=K(C.shipped,'weekday'),w=K(C.shipped,'work');
-  const shipped=[card(0,0,`<div class="hero num" data-num="${fmt(n.value)}"><canvas></canvas></div><div class="unit fade">${esc(n.unit)}</div><p class="sub fade">${esc(n.line)}</p><p class="hint fade">Tap the sides to move · Hold to pause</p>`)];
+  const shipped=[card(0,0,`<div class="hero num" data-num="${fmt(n.value)}"><canvas></canvas></div><div class="unit fade">${esc(n.unit)}</div><p class="sub fade">${esc(n.line)}</p>`)];
   const max=Math.max(1,...r.byMonth),peak=r.byMonth.indexOf(Math.max(...r.byMonth));
   shipped.push(card(0,1,`<div class="bars">${r.byMonth.map((v,i)=>`<span data-h="${Math.max(2,Math.round(v/max*100))}"${i===peak&&v>0?' class="peak"':''}></span>`).join('')}</div>
     <div class="months">${[...MONTH_INITIALS].map(m=>`<span>${m}</span>`).join('')}</div>
