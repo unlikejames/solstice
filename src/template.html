@@ -184,9 +184,10 @@ canvas.full{position:absolute;inset:0;width:100%;height:100%;display:block}
 .slide.close .vx-holder{z-index:2}
 .slide.close .close-t{position:relative;height:150px;margin:0}
 .slide.arch{justify-content:center}
-.slide.arch .tag{margin:0}
-.slide.arch .chips{margin-top:0}
-.slide.arch .sub{margin-top:18px}
+.slide.arch .eyebrow{margin:0}
+.slide.arch .sub{margin-top:-20px}   /* 22px under the name's halo, like every liquid title */
+/* the ending sits high, like the Begin headline, so the bands pass below it */
+.slide.close{justify-content:flex-start;padding-top:150px}
 .slide.close .eyebrow{margin-bottom:36px}   /* 22px of air either side of the headline's halo */
 .slide.close .close-t canvas{position:absolute;left:-28px;top:-62px;width:390px;height:300px;pointer-events:none}
 .slide.close .vx-holder{position:absolute;left:28px;right:28px;bottom:58px;width:auto!important}
@@ -819,7 +820,7 @@ const SAMPLE={sample:true,ai:false,user:{login:'unlikejames'},year:2026,cards:{
     {kind:'mainlang',shares:[{name:'TypeScript',pct:71},{name:'CSS',pct:17},{name:'HTML',pct:8},{name:'JavaScript',pct:3},{name:'Shell',pct:1}],line:'Types kept the moving parts honest.'},   // illustrative shares
     {kind:'quote',text:'Add orb loader',line:'Where it started.'},
     {kind:'takeaway',line:'You learned to ship in small steps, and to keep going.'}],
-  archetype:{key:'polyglot',name:'The Polyglot',icon:'globe',traits:['5 new languages','In bursts'],line:'New tools, picked up fast and put straight to work.'},   // what the rules give the sample's numbers
+  archetype:{key:'polyglot',name:'The Polyglot',icon:'globe',reason:'5 new languages, in bursts.'},   // what the rules give the sample's numbers
   close:{line:'See you in 2027.'}}};
 const onNetlify=/\.netlify\.app$/.test(location.hostname)||/(^|\.)yoursolstice\./.test(location.hostname);
 function fetchRecap(u){
@@ -853,8 +854,7 @@ const WEEKDAYS=['Mondays','Tuesdays','Wednesdays','Thursdays','Fridays','Saturda
 function revealCard(a){   // the finale: "You were The Wizard." with its object, two reasons, and a line
   const el=document.createElement('section');el.className='slide arch';el.dataset.reveal='1';el.dataset.name=a.name;el.dataset.icon=a.icon;
   el.style.setProperty('--ink',inkOf(CLOSE_COLOR));el.style.setProperty('--peak',peakOf(CLOSE_COLOR));
-  el.innerHTML=`<div class="op-ico"></div>${tag('sparkle','You were')}<h3 class="op-t" aria-label="${esc(a.name)}."><canvas></canvas></h3>
-    <div class="chips">${(a.traits||[]).map(x=>`<span>${esc(x)}</span>`).join('')}</div><p class="sub fade">${esc(a.line||'')}</p>`;return el}
+  el.innerHTML=`<div class="op-ico"></div><p class="eyebrow">You were</p><h3 class="op-t" aria-label="${esc(a.name)}."><canvas></canvas></h3><p class="sub fade">${esc(a.reason||'')}</p>`;return el}
 function buildCards(d){
   cardsEl.innerHTML='';const C=d.cards,K=(list,kind)=>list.find(x=>x.kind===kind);
   const fmt=v=>esc(Number(v).toLocaleString('en-GB'));
