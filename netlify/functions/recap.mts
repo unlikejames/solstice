@@ -5,12 +5,13 @@
 import type { Config, Context } from "@netlify/functions"
 import Anthropic from "@anthropic-ai/sdk"
 import { getYear, LOGIN } from "../lib/year.mts"
-import { getStore } from "@netlify/blobs"
+import { getDatabase } from "@netlify/database"
 
-// Netlify Blobs: each written recap is saved under its username, so a shared link (/u/<name>)
-// opens instantly and shows exactly what its owner saw. Saved copies are refreshed after a day.
+// Netlify Database: each written recap is saved under its username (table "recaps"), so a shared link
+// (/u/<name>) opens instantly and shows exactly what its owner saw. Saved copies are refreshed after a day.
 const SAVED_FOR = 24 * 3600_000
-const recaps = () => getStore({ name: "recaps", consistency: "strong" })
+let db: ReturnType<typeof getDatabase> | null | undefined   // one client per instance, made on first use
+const DB = () => { if (db === undefined) { try { db = getDatabase() } catch { db = null } } return db }
 
 const MODEL = "claude-sonnet-5-5"   // listed on AI Gateway's live providers endpoint
 
@@ -147,8 +148,8 @@ export default async (req: Request, _context: Context) => {
   if (!LOGIN.test(u)) return Response.json({ error: "bad-username" }, { status: 400 })
   const key = u.toLowerCase()
   try {
-    const saved: any = await recaps().get(key, { type: "json" })
-    if (saved && Date.now() - saved.savedAt < SAVED_FOR) return Response.json({ ...saved, saved: true })
+    const d = DB(), [row]: any[] = d ? await d.sql`SELECT body, saved_at FROM recaps WHERE login = ${key}` : []
+    if (row && Date.now() - new Date(row.saved_at).getTime() < SAVED_FOR) return Response.json({ ...row.body, saved: true })
   } catch {}
   const token = Netlify.env.get("GITHUB_TOKEN")
   if (!token) return Response.json({ error: "server-not-configured" }, { status: 500 })
@@ -193,7 +194,10 @@ export default async (req: Request, _context: Context) => {
     close: { line: L("closeLine") },
   }
   const body = { user: d.user, year: d.year, cards, ai, model: ai ? MODEL : null }
-  if (ai) { try { await recaps().setJSON(key, { ...body, savedAt: Date.now() }) } catch {} }   // only a full, written recap is kept
+  if (ai) {   // only a full, written recap is kept
+    try { const d = DB(); if (d) await d.sql`INSERT INTO recaps (login, body, saved_at) VALUES (${key}, ${JSON.stringify(body)}::jsonb, NOW())
+      ON CONFLICT (login) DO UPDATE SET body = EXCLUDED.body, saved_at = NOW()` } catch {}
+  }
   return Response.json({ ...body, aiError, usage }, {
     headers: ai ? {
       // a written recap is kept for a day per username, so repeat views don't cost another model call

@@ -1,7 +1,10 @@
 // /u/<github login>: a shared Solstice. Serves the app (which plays that person's year) with a link preview
-// naming them and their type, read from the recap saved in Netlify Blobs when they watched it.
+// naming them and their type, read from the recap saved in Netlify Database when they watched it.
 import type { Config, Context } from "@netlify/edge-functions"
-import { getStore } from "@netlify/blobs"
+import { getDatabase } from "@netlify/database"
+
+let db: ReturnType<typeof getDatabase> | null | undefined
+const DB = () => { if (db === undefined) { try { db = getDatabase() } catch { db = null } } return db }
 
 const LOGIN = /^[A-Za-z0-9](?:[A-Za-z0-9]|-(?=[A-Za-z0-9])){0,38}$/
 const esc = (s: string) => s.replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]!))
@@ -12,8 +15,8 @@ export default async (req: Request, context: Context) => {
   if (!LOGIN.test(login) || !(res.headers.get("content-type") ?? "").includes("text/html")) return res
   let title = `@${login}'s 2026, in three chapters`, desc = "A year on GitHub: what they shipped, read and learned."
   try {
-    const saved: any = await getStore({ name: "recaps", consistency: "strong" }).get(login.toLowerCase(), { type: "json" })
-    const a = saved?.cards?.archetype
+    const d = DB(), [row]: any[] = d ? await d.sql`SELECT body FROM recaps WHERE login = ${login.toLowerCase()}` : []
+    const a = row?.body?.cards?.archetype
     if (a?.name) { title = `@${login} was ${a.name} in 2026`; desc = a.reason || desc }
   } catch {}
   const origin = new URL(req.url).origin, url = `${origin}/u/${login}`
