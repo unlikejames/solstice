@@ -151,6 +151,7 @@ export async function getYear(u: string, token: string): Promise<YearResult> {
       commits: cc.totalCommitContributions, pullRequests: cc.totalPullRequestContributions, reviews: cc.totalPullRequestReviewContributions,
       issues: cc.totalIssueContributions, reposContributedTo: cc.totalRepositoriesWithContributedCommits, privateContributions: cc.restrictedContributionsCount,
       activeDays: active.length, longestStreak: streak, busiestDay, byMonth, byWeekday,
+      calendar: { start: days[0]?.date ?? "", counts: days.map(d => d.count) },   // every day of the year, for the contribution grid
       topRepos, pullRequestsList: prs, newRepos: newRepos.map((r: any) => ({ name: r.name, description: clip(r.description, 160), language: r.primaryLanguage?.name ?? null, created: r.createdAt })),
     },
     read: { source: stars.length >= 3 ? "stars" : "libraries", count: stars.length, byMonth: starsByMonth, stars: stars.slice(0, 60), libraries },

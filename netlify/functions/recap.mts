@@ -191,6 +191,7 @@ export default async (req: Request, _context: Context) => {
       { kind: "takeaway", line: L("takeaway") },
     ],
     archetype: f.archetype,
+    calendar: d.shipped.calendar ?? null,   // daily counts for the contribution grid (numbers only, straight from GitHub)
     close: { line: L("closeLine") },
   }
   const body = { user: d.user, year: d.year, cards, ai, model: ai ? MODEL : null }

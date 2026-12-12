@@ -198,16 +198,18 @@ canvas.full{position:absolute;inset:0;width:100%;height:100%;display:block}
 .sum-x[hidden]{display:none}
 .sum-brand{font:600 16px/1 Geist,sans-serif;color:#f5f5f5;flex:1}
 .sum-year{font:500 12px/1 'Geist Mono',monospace;color:#8a8a8a}
-.sum .sum-ico{height:206px;margin:-34px -28px -4px;pointer-events:none}
+.sum .sum-ico{height:188px;margin:-40px -28px -4px;pointer-events:none}
 .sum-top{position:relative;z-index:2}
 .sum .sum-who{margin:0}
 .sum .sum-t{margin-top:12px}
 .sum .sum-why{margin-top:-20px;font-size:17px}
-.sum-stats{display:grid;grid-template-columns:1fr 1fr;gap:16px 18px;margin-top:22px;padding-top:20px;border-top:1px solid rgba(255,255,255,.1)}
-.sum-stats b{display:block;font:400 40px/1 Puff,sans-serif;color:#f5f5f5}
-.sum-stats b.word{font:700 32px/1.25 Geist,sans-serif}
-.sum-stats span{display:block;margin-top:6px;font:500 13px/1 Geist,sans-serif;color:#8a8a8a}
-.sum-url{margin-top:20px;font:500 12px/1 'Geist Mono',monospace;color:#6a6a6a}
+.sum-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:14px 12px;margin-top:20px;padding-top:18px;border-top:1px solid rgba(255,255,255,.1)}
+.sum-stats b{display:block;font:400 32px/1 Puff,sans-serif;color:#f5f5f5}
+.sum-stats b.word{font:700 25px/1.28 Geist,sans-serif}
+.sum-grid{display:block;width:334px;height:52px;margin-top:16px}
+.sum-av{width:28px;height:28px;border-radius:50%;object-fit:cover;background:#2a2a2e}
+.sum-stats span{display:block;margin-top:6px;font:500 12px/1 Geist,sans-serif;color:#8a8a8a}
+.sum-url{margin-top:14px;font:500 12px/1 'Geist Mono',monospace;color:#6a6a6a}
 .sum-act{position:absolute;left:28px;right:28px;bottom:26px;display:flex;flex-direction:column;align-items:stretch;gap:2px}
 .sum-main{height:52px;border:0;border-radius:26px;background:#f5f5f5;color:#111;font:600 16px/1 Geist,sans-serif;cursor:pointer}
 .sum .sum-alt{position:static;padding:14px;background:none;border:0;color:#bdbdbd;font:500 15px/1 Geist,sans-serif;cursor:pointer}
@@ -319,12 +321,13 @@ canvas.full{position:absolute;inset:0;width:100%;height:100%;display:block}
   <canvas class="full" id="ribbon" style="display:none"></canvas>
   <section class="view sum" id="sumView" hidden aria-label="Your year, summarised">
     <div class="slide sum-in" id="sumIn">
-      <div class="sum-top"><button class="sum-x" id="sumX" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button><span class="sum-brand">Solstice</span><span class="sum-year">2026</span></div>
+      <div class="sum-top"><button class="sum-x" id="sumX" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button><img class="sum-av" alt="" hidden><span class="sum-brand"></span><span class="sum-year">2026</span></div>
       <div class="op-ico sum-ico"></div>
       <p class="eyebrow sum-who">You were</p>
       <h3 class="op-t sum-t"><canvas></canvas></h3>
       <p class="sub sum-why"></p>
       <div class="sum-stats"></div>
+      <canvas class="sum-grid" aria-label="Contributions, every day of 2026"></canvas>
       <p class="sum-url"></p>
       <div class="sum-act"><button class="sum-main" id="sumMain"></button><button class="again-link sum-alt" id="sumAlt"></button></div>
     </div>
@@ -869,6 +872,8 @@ const SAMPLE={sample:true,ai:false,user:{login:'unlikejames'},year:2026,cards:{
     {kind:'takeaway',line:'You learned to ship in small steps, and to keep going.'}],
   archetype:{key:'polyglot',name:'The Polyglot',icon:'globe',reason:'5 new languages, in bursts.'},   // what the rules give the sample's numbers
   close:{line:'See you in 2027.'}}};
+SAMPLE.cards.calendar=(()=>{const start='2026-01-01',days={'2026-10-22':2,'2026-11-18':33,'2026-11-19':38,'2026-11-27':30,'2026-12-01':20,'2026-12-02':78,'2026-12-03':30,'2026-12-04':16,'2026-12-09':8,'2026-12-10':12};
+  const counts=[];for(let d=new Date(start+'T00:00:00Z');d<=new Date('2026-12-12T00:00:00Z');d.setUTCDate(d.getUTCDate()+1))counts.push(days[d.toISOString().slice(0,10)]||0);return{start,counts}})();   // illustrative spread of the sample's real totals
 const onNetlify=/\.netlify\.app$/.test(location.hostname)||/(^|\.)yoursolstice\./.test(location.hostname);
 function fetchRecap(u){
   if(!onNetlify)return new Promise(r=>setTimeout(()=>r({...SAMPLE,user:{login:u}}),600));
@@ -1065,34 +1070,54 @@ const o3=x=>Object.assign({type:'vertical',palette:PAL,reducedMotion:'never',onF
    ===================================================================== */
 let CUR=null;
 const shareUrl=login=>`${location.hostname.endsWith('netlify.app')?location.origin:'https://yoursolstice.netlify.app'}/u/${encodeURIComponent(login)}`;
+function loadAvatar(url){return new Promise(res=>{if(!url)return res(null);const im=new Image();im.crossOrigin='anonymous';im.onload=()=>res(im);im.onerror=()=>res(null);im.src=url+(url.includes('?')?'&':'?')+'s=160'})}
+function drawAvatar(g,im,login,x,y,s){g.save();g.beginPath();g.arc(x+s/2,y+s/2,s/2,0,Math.PI*2);g.clip();
+  if(im)g.drawImage(im,x,y,s,s);else{g.fillStyle='#2a2a2e';g.fillRect(x,y,s,s);g.fillStyle='#f5f5f5';g.font=`600 ${s*.46}px Geist,sans-serif`;g.textAlign='center';g.textBaseline='middle';g.fillText((login[0]||'?').toUpperCase(),x+s/2,y+s/2+1);g.textAlign='left';g.textBaseline='alphabetic'}
+  g.restore()}
 async function makeShareImage(d){
   const W=1080,H=1920,k=W/390,cv=document.createElement('canvas');cv.width=W;cv.height=H;const g=cv.getContext('2d');
   await Promise.all(['400 96px Puff','600 40px Geist','700 76px Geist','500 30px "Geist Mono"'].map(f=>document.fonts.load(f).catch(()=>{})));
-  const C=d.cards,a=C.archetype||{},login=d.user?.login||'';
+  const C=d.cards,a=C.archetype||{},login=d.user?.login||'',av=await loadAvatar(d.user?.avatar);
   g.fillStyle='#121212';g.fillRect(0,0,W,H);
-  g.fillStyle='#f5f5f5';g.font='600 44px Geist,sans-serif';g.textBaseline='alphabetic';g.fillText('Solstice',78,150);
-  g.fillStyle='#8a8a8a';g.font='500 34px "Geist Mono",monospace';g.textAlign='right';g.fillText('2026',W-78,150);g.textAlign='left';
-  if(a.icon){SolsticeIcons.frame(a.icon,4);const ic=SolsticeIcons.canvas;g.drawImage(ic,0,150,W,W*ic.height/ic.width)}   // drawn and copied in the same task
-  g.fillStyle='#8a8a8a';g.font='500 30px "Geist Mono",monospace';g.fillText('YOU WERE',78,1030);
-  if(a.name){const tc=document.createElement('canvas');const tt=tiltTitle(tc,a.name+'.');tt.still(4,1);g.drawImage(tc,0,852,W,W*tc.height/tc.width);tt.stop()}
-  g.fillStyle='#bdbdbd';g.font='500 42px Geist,sans-serif';if(a.reason)g.fillText(a.reason,78,1360);
-  const K=(list,kind)=>list.find(x=>x.kind===kind)||{},n=K(C.shipped,'number'),r=K(C.shipped,'rhythm'),cnt=K(C.read,'count'),l=K(C.learned,'languages');
-  const stats=[[Number(n.value||0).toLocaleString('en-GB'),n.unit||'commits'],[(r.day||'').replace(/ (\w{3})\w*$/,' $1'),'busiest day'],
-    [Number(cnt.value||0).toLocaleString('en-GB'),cnt.source==='stars'?'repos starred':'libraries used'],[String(l.value??0),l.isNew?'new languages':'languages']];
-  g.strokeStyle='rgba(255,255,255,.12)';g.lineWidth=2;g.beginPath();g.moveTo(78,1420);g.lineTo(W-78,1420);g.stroke();
-  stats.forEach(([v,lab],i)=>{const x=78+(i%2)*((W-156)/2),y=1545+Math.floor(i/2)*170;
-    g.fillStyle='#f5f5f5';g.font=/^[\d,.]+$/.test(v)?'400 92px Puff,sans-serif':'700 76px Geist,sans-serif';g.fillText(v,x,y);   /* the rounded face only has digits */g.fillStyle='#8a8a8a';g.font='500 32px Geist,sans-serif';g.fillText(lab,x,y+52)});
+  drawAvatar(g,av,login,78,96,76);
+  g.fillStyle='#f5f5f5';g.font='600 40px Geist,sans-serif';g.textBaseline='alphabetic';g.fillText('@'+login,174,148);
+  g.fillStyle='#8a8a8a';g.font='500 34px "Geist Mono",monospace';g.textAlign='right';g.fillText('2026',W-78,148);g.textAlign='left';
+  if(a.icon){SolsticeIcons.frame(a.icon,4);const ic=SolsticeIcons.canvas;g.drawImage(ic,60,150,W-120,(W-120)*ic.height/ic.width)}   // drawn and copied in the same task
+  g.fillStyle='#8a8a8a';g.font='500 30px "Geist Mono",monospace';g.fillText('YOU WERE',78,905);
+  if(a.name){const tc=document.createElement('canvas');const tt=tiltTitle(tc,a.name+'.');tt.still(4,1);g.drawImage(tc,0,772,W,W*tc.height/tc.width);tt.stop()}   // cap top ~1010, clear of the label
+  g.fillStyle='#bdbdbd';g.font='500 42px Geist,sans-serif';if(a.reason)g.fillText(a.reason,78,1280);
+  g.strokeStyle='rgba(255,255,255,.12)';g.lineWidth=2;g.beginPath();g.moveTo(78,1334);g.lineTo(W-78,1334);g.stroke();
+  sumStats(d).forEach(([v,lab],i)=>{const x=78+(i%3)*((W-156)/3),y=1438+Math.floor(i/3)*150;
+    g.fillStyle='#f5f5f5';g.font=/^[\d,.]+$/.test(v)?'400 84px Puff,sans-serif':'700 64px Geist,sans-serif';g.fillText(v,x,y);   /* the rounded face only has digits */
+    g.fillStyle='#8a8a8a';g.font='500 30px Geist,sans-serif';g.fillText(lab,x,y+48)});
+  drawGrid(g,C.calendar,78,1686,W-156,1);
   g.fillStyle='#6a6a6a';g.font='500 28px "Geist Mono",monospace';g.fillText(shareUrl(login).replace(/^https?:\/\//,''),78,H-70);
   return new Promise(res=>cv.toBlob(res,'image/png'));
 }
 const shareNote=document.getElementById('shareNote');
 function note(t){shareNote.textContent=t;shareNote.classList.add('on');clearTimeout(note.t);note.t=setTimeout(()=>shareNote.classList.remove('on'),2600)}
+/* The contribution grid in Solstice's colours: empty days faint; busier days climb the liquid halo's ramp
+   (violet, magenta, orange, gold); the busiest day is the warm white of the letters' core. No glow. */
+const GRID_RAMP=['#6f32b9','#e23dd7','#d77c2d','#e4b311'],GRID_PEAK='#fff6d6';
+function drawGrid(g,cal,x,y,w,p=1){   // p: how much of the year has filled in, left to right
+  if(!cal||!cal.counts||!cal.counts.length)return 0;
+  const dow=new Date(cal.start+'T00:00:00Z').getUTCDay(),n=cal.counts.length,weeks=Math.ceil((n+dow)/7),gap=w/weeks*.22,cell=(w-gap*(weeks-1))/weeks,r=Math.min(cell*.3,2.5);
+  const max=Math.max(...cal.counts),shown=Math.floor(weeks*p);
+  for(let i=0;i<n;i++){const k=i+dow,col=Math.floor(k/7),row=k%7;if(col>=shown&&p<1)continue;const v=cal.counts[i];
+    g.fillStyle=!v?'rgba(255,255,255,.07)':v===max?GRID_PEAK:GRID_RAMP[Math.min(3,Math.floor(v/max*4))];
+    g.beginPath();g.roundRect(x+col*(cell+gap),y+row*(cell+gap),cell,cell,r);g.fill()}
+  return 7*cell+6*gap}
 function sumStats(d){const C=d.cards,K=(list,kind)=>list.find(x=>x.kind===kind)||{},n=K(C.shipped,'number'),r=K(C.shipped,'rhythm'),cnt=K(C.read,'count'),l=K(C.learned,'languages');
-  return [[Number(n.value||0).toLocaleString('en-GB'),n.unit||'commits'],[(r.day||'').replace(/ (\w{3})\w*$/,' $1'),'busiest day'],
-    [Number(cnt.value||0).toLocaleString('en-GB'),cnt.source==='stars'?'repos starred':'libraries used'],[String(l.value??0),l.isNew?'new languages':'languages']]}
+  const days=(d.cards.calendar?.counts||[]).filter(v=>v>0).length;
+  return [[Number(n.value||0).toLocaleString('en-GB'),n.unit||'commits'],[String(r.streak??0),r.streak===1?'day in a row':'days in a row'],[(r.day||'').replace(/ (\w{3})\w*$/,' $1'),'busiest day'],
+    [Number(cnt.value||0).toLocaleString('en-GB'),cnt.source==='stars'?'repos starred':'libraries used'],[String(l.value??0),l.isNew?'new languages':'languages'],[String(days),days===1?'active day':'active days']]}
 const sumView=document.getElementById('sumView'),sumIn=document.getElementById('sumIn'),sumMain=document.getElementById('sumMain'),sumAlt=document.getElementById('sumAlt'),sumX=document.getElementById('sumX');
 let sumTilt=null,sumMode='own';
 function fillSummary(d){const a=d.cards.archetype||{},login=d.user?.login||'';
+  const av=sumView.querySelector('.sum-av');av.hidden=!d.user?.avatar;if(d.user?.avatar)av.src=d.user.avatar+(d.user.avatar.includes('?')?'&':'?')+'s=96';
+  sumView.querySelector('.sum-brand').textContent='@'+login;
+  const gc=sumView.querySelector('.sum-grid'),dpr=Math.min(devicePixelRatio||1,2);gc.width=334*dpr;gc.height=52*dpr;const gg=gc.getContext('2d');gg.scale(dpr,dpr);
+  const t0=performance.now();(function grow(now){const p=Math.min(1,(now-t0)/1100*TS());gg.clearRect(0,0,334,52);drawGrid(gg,d.cards.calendar,0,0,334,p<1?1-Math.pow(1-p,3):1);if(p<1&&!sumView.hidden)requestAnimationFrame(grow)})(t0);   // the year fills in, week by week
   sumView.querySelector('.sum-why').textContent=a.reason||'';
   sumView.querySelector('.sum-who').textContent=sumMode==='own'?'You were':`@${login} was`;
   sumView.querySelector('.sum-stats').innerHTML=sumStats(d).map(([v,lab])=>`<div><b${/^[\d,.]+$/.test(v)?'':' class="word"'}>${esc(v)}</b><span>${esc(lab)}</span></div>`).join('');
