@@ -142,7 +142,7 @@ canvas.full{position:absolute;inset:0;width:100%;height:100%;display:block}
 .slide .eyebrow{font:500 11px/1 'Geist Mono',monospace;letter-spacing:.14em;text-transform:uppercase;color:#8a8a8a;margin-bottom:18px}
 /* card labels as chips (Clubhouse recap pill, Fitbit tinted status pills, BeReal icon chips): tinted in the chapter colour, an icon to scan by, sentence case */
 .slide .tag{align-self:flex-start;display:inline-flex;align-items:center;gap:7px;height:30px;padding:0 13px 0 10px;margin-bottom:18px;border-radius:15px;
-  background:color-mix(in srgb,var(--peak) 17%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--peak) 42%,transparent),0 0 22px color-mix(in srgb,var(--peak) 16%,transparent);
+  background:color-mix(in srgb,var(--peak) 17%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--peak) 42%,transparent);
   color:color-mix(in srgb,var(--peak) 62%,#fff);font:500 14px/1 Geist,sans-serif;letter-spacing:-.005em;white-space:nowrap;
   opacity:0;transform:scale(.72) translateY(4px);transform-origin:left center;transition:opacity .25s ease,transform .7s cubic-bezier(.34,1.56,.64,1)}
 .slide .tag.in{opacity:1;transform:none}
@@ -177,10 +177,10 @@ canvas.full{position:absolute;inset:0;width:100%;height:100%;display:block}
 .slide .fit{white-space:nowrap;display:block}
 .ink{background-image:var(--ink);background-size:300% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;animation:ink 6s linear infinite;padding-bottom:.08em}
 @keyframes ink{from{background-position:0% 0}to{background-position:-300% 0}}
-.slide .chap{position:absolute;left:50%;top:80px;transform:translateX(-50%);display:inline-flex;align-items:center;height:26px;padding:0 13px;border-radius:13px;background:var(--peak);font:600 13px/1 Geist,sans-serif;letter-spacing:-.005em;color:#0d0d0f;white-space:nowrap}
+.chap{position:absolute;left:50%;top:80px;z-index:2;transform:translateX(-50%);transition:opacity .3s ease,background-color .3s ease;display:inline-flex;align-items:center;height:26px;padding:0 13px;border-radius:13px;background:var(--peak);font:600 13px/1 Geist,sans-serif;letter-spacing:-.005em;color:#0d0d0f;white-space:nowrap}
 .slide .hint{position:absolute;left:0;right:0;bottom:58px;text-align:center;font:500 13px/1 Geist;color:#6f6f6f}
 .slide.close .again{position:absolute;left:28px;right:28px;bottom:58px}
-.slide.close .close-t{position:relative;height:150px;margin:0 0 6px}
+.slide.close .close-t{position:relative;height:150px;margin:0}
 .slide.close .close-t canvas{position:absolute;left:-28px;top:-62px;width:390px;height:300px;pointer-events:none}
 .slide.close .vx-holder{position:absolute;left:28px;right:28px;bottom:58px;width:auto!important}
 .slide.close .vx-holder .again{position:static}
@@ -262,6 +262,7 @@ canvas.full{position:absolute;inset:0;width:100%;height:100%;display:block}
   </div>
   <div class="story" id="story" hidden><div id="storyIn">
     <div class="prog" id="prog" aria-hidden="true"></div>
+    <p class="chap" id="chapPill"></p>
     <div id="cards"></div>
     <section class="slide close" id="closeCard"><p class="eyebrow">2026</p><h2 class="close-t" aria-label="That was your 2026."><canvas></canvas></h2><p class="sub" id="closeLine"></p><button class="begin again" id="again">Replay</button></section>
   </div><div id="storyOut"></div></div>
@@ -732,7 +733,7 @@ function tiltTitle(canvas,text,opt={}){
   const fam=opt.family||getComputedStyle(document.body).getPropertyValue('--display'),wt=opt.weight||700,tr=opt.track??.06;let size=opt.size||92;
   const lines=opt.lines||[text];                 // the close card's headline runs over two lines
   sx.font=`${wt} ${size}px ${fam}`;const avail=334,wd=Math.max(...lines.map(s=>sx.measureText(s).width))*(1-tr);if(wd>avail)size=Math.floor(size*avail/wd);
-  sx.font=`${wt} ${size}px ${fam}`;const asc=sx.measureText(lines[0]).actualBoundingBoxAscent;   // the type's real height (digits have no ascenders)
+  sx.font=`${wt} ${size}px ${fam}`;const asc=sx.measureText(lines[0]).actualBoundingBoxAscent;const desc=sx.measureText(lines[lines.length-1]).actualBoundingBoxDescent;   // the type's real height (digits have no ascenders)
   const font=`${wt} ${size*d}px ${fam}`,X=28*d,base=opt.size?(opt.top+asc)*d:64*d+size*.96*d,cap=opt.size?asc*d:size*.72*d,bk=size/92,   // bk: blur scales with the type
     lh=size*(opt.lh||1.04)*d,mids=lines.map((_,j)=>base+j*lh-cap*.5),anchor=base+(lines.length-1)*lh/2;
   const grain=new Float32Array(W*H);for(let i=0;i<grain.length;i++){const x=Math.sin(i*12.9898+78.233)*43758.5453;grain[i]=x-Math.floor(x)-.5}
@@ -769,7 +770,8 @@ function tiltTitle(canvas,text,opt={}){
           if(G)paint(tt,1);else if(now-last>=33){paint(tt,1);last=now}}   // GPU: every frame; 2D fallback: 30fps colour flow only
         if(k<1||(alive()&&!still))raf=requestAnimationFrame(step)};raf=requestAnimationFrame(step)},
     still(t=0,amt=1){cancelAnimationFrame(raf);coverage(1,13*d*bk);paint(t,amt)},
-    stop(){cancelAnimationFrame(raf)},gl:!!G
+    stop(){cancelAnimationFrame(raf)},gl:!!G,
+    bottom:(base+(lines.length-1)*lh)/d+desc
   };
 }
 /* =====================================================================
@@ -808,7 +810,7 @@ function fetchRecap(u){
 
 function card(chap,i,inner){const c=CHAPTERS[chap],el=document.createElement('section');el.className='slide';
   el.style.setProperty('--ink',inkOf(c.color));el.style.setProperty('--peak',peakOf(c.color));el.dataset.chap=chap;
-  el.innerHTML=`<p class="chap">${c.name}</p>`+inner;return el}
+  el.innerHTML=inner;return el}
 const MONTH_INITIALS='JFMAMJJASOND';
 function opener(chap){const c=CHAPTERS[chap],el=document.createElement('section');el.className='slide opener';
   el.style.setProperty('--ink',inkOf(c.color));el.style.setProperty('--peak',peakOf(c.color));el.dataset.chap=chap;el.dataset.opener='1';
@@ -885,7 +887,8 @@ function buildError(u,status){
 let landTimers=[];
 function land(el){
   if(el===closeCard){const h=el.querySelector('.close-t');   // the same liquid, rising, flowing-halo type as the numbers and chapter titles
-    if(!h._tilt)h._tilt=tiltTitle(h.querySelector('canvas'),'That was your 2026.',{lines:['That was','your 2026.'],weight:600,size:62,track:.04,top:62,h:300,lh:1.06});
+    if(!h._tilt)h._tilt=tiltTitle(h.querySelector('canvas'),'That was your 2026.',{lines:['That was','your 2026.'],weight:600,size:62,track:.04,top:62,h:300,lh:1.12});
+    h.style.height=Math.ceil(h._tilt.bottom-62+6)+'px';   // text plus its halo, so the line under it sits close
     h._tilt.play(1500)}
   landTimers.forEach(clearTimeout);landTimers=[];const at=(f,ms)=>landTimers.push(setTimeout(f,ms/TS()));
   if(el.dataset.opener){const cv=el.querySelector('.op-t canvas');
@@ -916,7 +919,9 @@ function land(el){
   el.querySelectorAll('.fade').forEach((n,i)=>at(()=>n.classList.add('in'),t+120+i*140));
   el.querySelectorAll('.chips span').forEach((n,i)=>at(()=>n.classList.add('in'),t+60+i*110));
 }
-function setProg(n){const k=slides.slice(0,n+1).filter(x=>!x.dataset.opener&&x!==closeCard).length-1;[...progEl.children].forEach((c,i)=>c.classList.toggle('done',i<=k));progEl.classList.toggle('off',n<0||slides[n]===closeCard||!progEl.children.length);progEl.classList.toggle('on-opener',!!(slides[n]&&slides[n].dataset.opener))}
+function setProg(n){const sl=slides[n],pill=document.getElementById('chapPill'),onCard=!!sl&&!sl.dataset.opener&&sl!==closeCard;
+  if(onCard){const c=CHAPTERS[+sl.dataset.chap];if(pill.textContent!==c.name)pill.textContent=c.name;pill.style.background=peakOf(c.color)}pill.style.opacity=onCard?1:0;
+  const k=slides.slice(0,n+1).filter(x=>!x.dataset.opener&&x!==closeCard).length-1;[...progEl.children].forEach((c,i)=>c.classList.toggle('done',i<=k));progEl.classList.toggle('off',n<0||slides[n]===closeCard||!progEl.children.length);progEl.classList.toggle('on-opener',!!(slides[n]&&slides[n].dataset.opener))}
 /* inside a chapter: the next card comes in from the right behind a vertical seam, the old one slides away */
 function splitTo(from,to,done){
   const D=520/TS(),ease='cubic-bezier(.22,1,.36,1)',ltr=!!from.dataset.opener;   // leaving a chapter page runs left to right; cards inside a chapter run right to left
