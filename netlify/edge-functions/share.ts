@@ -3,7 +3,7 @@
 import type { Config, Context } from "@netlify/edge-functions"
 import { getDatabase } from "@netlify/database"
 // same cut-off as /api/recap: older saved recaps may carry a type from before the Seedling rule
-const RULES_SINCE = Date.parse("2026-12-12T18:30:00Z")
+const RULES_SINCE = Date.parse("2026-12-12T20:38:00Z")
 
 let db: ReturnType<typeof getDatabase> | null | undefined
 const DB = () => { if (db === undefined) { try { db = getDatabase() } catch { db = null } } return db }

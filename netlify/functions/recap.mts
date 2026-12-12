@@ -10,8 +10,8 @@ import { getDatabase } from "@netlify/database"
 // Netlify Database: each written recap is saved under its username (table "recaps"), so a shared link
 // (/u/<name>) opens instantly and shows exactly what its owner saw. Saved copies are refreshed after a day.
 const SAVED_FOR = 24 * 3600_000
-// Saved recaps from before the last change to the type rules (The Seedling, 12 Dec 2026) are ignored, so nobody keeps an old type
-export const RULES_SINCE = Date.parse("2026-12-12T18:30:00Z")
+// Saved recaps from before the last change to the type rules (The Seedling, 12 Dec 2026) or to the AI reply length (cut short before 20:38 UTC) are ignored, so nobody keeps an old type
+export const RULES_SINCE = Date.parse("2026-12-12T20:38:00Z")
 let db: ReturnType<typeof getDatabase> | null | undefined   // one client per instance, made on first use
 const DB = () => { if (db === undefined) { try { db = getDatabase() } catch { db = null } } return db }
 
@@ -113,7 +113,7 @@ function fallbackWords(f: ReturnType<typeof facts>) {
     standoutName: f.readItems[0]?.name ?? "", standoutLine: f.readItems[0]?.about ?? "",
     languagesLine: f.newLanguages.length ? "Firsts for you this year." : "What your code was written in.",
     quote: f.commitMessages[0] ?? "", quoteWhy: "",
-    takeaway: "You kept shipping.", closeLine: "See you next year.",
+    takeaway: f.commits < 10 ? "You started something." : "You kept shipping.", closeLine: "See you next year.",
     weekdayLine: "The day you most often sat down to build.",
     constantLine: f.constant?.mode === "stars" ? "A lot of people agree with you." : "The one you kept coming back to.",
     mainLanguageLine: "The language most of your code was written in.",
@@ -133,7 +133,7 @@ async function writeWords(d: any, f: ReturnType<typeof facts>) {
     readmes: d.readmes,
   }
   const msg = await anthropic.messages.create({
-    model: MODEL, max_tokens: 1200,
+    model: MODEL, max_tokens: 3000,   // 1200 cut the reply short: the later cards fell back to stock lines
     system: "You write the words for Solstice, a quiet, Apple-like year-in-review of someone's 2026 on GitHub. " +
       "Write very little: short lines, plain words, second person, calm and warm, never salesy. " +
       "Never state a number that is not in the data; prefer no number at all in your lines, since the cards already show them. " +
@@ -193,7 +193,8 @@ export default async (req: Request, _context: Context) => {
     read: [
       { kind: "count", value: f.readCount, source: f.readSource, line: L("countLine") },
       { kind: "theme", theme: L("theme"), names: names.slice(0, 14), line: L("themeLine") },
-      { kind: "standout", name: standout, about: clipTo(standoutItem?.about, 120), line: L("standoutLine") },
+      // if the AI named this standout but wrote no line for it, say nothing rather than borrow another item's description
+      { kind: "standout", name: standout, about: clipTo(standoutItem?.about, 120), line: w.standoutName === standout || standout === f.readItems[0]?.name ? L("standoutLine") : "" },
       { kind: "constant", ...(f.constant ?? { mode: "libraries", name: "", repos: 0, of: 0 }), line: L("constantLine") },
     ],
     learned: [

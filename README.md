@@ -1,22 +1,71 @@
 # Solstice
 
-Your year, in three chapters: **Shipped**, **Read** and **Learned**, told across twelve story cards.
-Built for Netlify Unwrapped (Week 2: work tools / year in review).
+Your GitHub year, told as a short story in three chapters: **Shipped**, **Read** and **Learned**.
 
-- **AI Gateway** writes the recap.
-- **Netlify Database** stores share links.
+Live: https://yoursolstice.netlify.app
 
-## Data sources (planned)
-- **Shipped:** GitHub activity for the year.
-- **Read:** Goodreads library export (CSV), or a public Open Library reading log; covers from the Open Library Covers API.
-- **Learned:** commit messages and README files, summarised by the AI.
+Built for Netlify Unwrapped, Track 2 (year in review).
 
-## Build
+## What it does
+
+1. You type a GitHub username.
+2. Solstice reads that person's public 2026 activity: commits and contributions, the libraries their projects use (or the repos they starred), and the languages they wrote.
+3. It plays the year back as a story, one card at a time.
+   - **Shipped:** total commits, busiest day, go-to weekday and main project.
+   - **Read:** libraries used or repos starred, what they had in common, the standout, and the one they kept coming back to.
+   - **Learned:** new languages, the language they wrote most, a line from their own commits, and what the year taught them.
+4. It ends by naming the kind of year it was: The Polyglot, The Scholar, The Wizard, The Rocketeer, The Craftsperson, The Explorer or The Seedling.
+5. Each person gets a summary page and a 1080×1920 share image, plus a link (`/u/<username>`) that shows their summary to anyone they send it to.
+
+## Netlify primitives
+
+**Netlify AI Gateway writes the words.**
+- `netlify/functions/recap.mts` sends the year's numbers and names to Claude through AI Gateway.
+- The model fills in one line per card, with a length limit for each.
+- Every name the model picks (a library, a commit message) is checked against the real data before it is shown.
+- If the AI is unavailable, every card falls back to a plain line written from the numbers.
+
+**Netlify Database keeps each recap.**
+- A finished, AI-written recap is saved to the `recaps` table (`netlify/database/migrations/`) for 24 hours.
+  - Watching the story again, or opening a share link, reads the saved copy instead of calling the AI again.
+- The edge function `netlify/edge-functions/share.ts` reads the same table to give each `/u/<username>` link its own preview title, for example "@name was The Polyglot in 2026".
+
+**Also used:** Netlify Functions (`/api/year`, `/api/recap`), an Edge Function for share links, and the function rate limit (12 requests a minute per visitor).
+
+## How the type is chosen
+
+The final type is picked by fixed rules from the numbers, never by the AI, so the same year always gets the same type:
+
+1. Under 10 commits or under 3 active days: **The Seedling**.
+2. 3 or more new languages: **The Polyglot**.
+3. 50 or more starred repos: **The Scholar**.
+4. Otherwise, two measures decide:
+   - **Rhythm:** steady means 30+ active days or a 7+ day streak.
+   - **Focus:** focused means one repo holds 60%+ of commits and at most one new language.
+
+| | Focused | Exploring |
+|---|---|---|
+| **In bursts** | The Rocketeer | The Wizard |
+| **Steady** | The Craftsperson | The Explorer |
+
+## Run it
+
+```sh
+npm install
+node scripts/build.mjs        # writes dist/index.html
+netlify dev                   # functions, edge function and database locally
 ```
-node scripts/build.mjs   # writes dist/index.html
+
+Environment variables:
+- `GITHUB_TOKEN`: a read-only token for the GitHub API.
+- AI Gateway supplies `ANTHROPIC_API_KEY` and `ANTHROPIC_BASE_URL` on Netlify.
+
+`vendor/bundle.js` is built from `vendor/entry.js` with esbuild:
+
+```sh
+npx esbuild entry.js --bundle --format=iife --minify
 ```
-`vendor/bundle.js` is built from `vendor/entry.js` with esbuild (`cd vendor && npm i && npx esbuild entry.js --bundle --minify --format=iife`).
 
 ## Credits
-- distortion-waves and voice-ring by Jakub Antalik (Libraries.dev), MIT.
-- React 18, MIT, Meta Platforms.
+
+See `THIRD_PARTY_NOTICES.md` for the open-source libraries and the font used, with their licences.
