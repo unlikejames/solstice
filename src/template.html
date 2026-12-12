@@ -85,6 +85,7 @@ canvas.full{position:absolute;inset:0;width:100%;height:100%;display:block}
 .cv-title #typed0,.cv-title #typed,.cv-title #typed2{color:transparent;-webkit-text-fill-color:transparent}
 .cv-title .tw.glitch{text-shadow:none!important}
 .cv-title{z-index:1}
+#cal{display:none!important}   /* no calendar in the headline */
 #headTilt{position:absolute;left:0;top:90px;width:390px;height:400px;pointer-events:none;z-index:0}
 .cv-title em.orb-ink .tw.glitch{text-shadow:none;animation:none}
 /* Caret: Border beam colourful stops as a vertical gradient; blink + glitch (RGB split, slice jitter, hue drift) */
@@ -531,15 +532,13 @@ const tLater=(f,ms)=>typeTimers.push(setTimeout(f,ms/TS()));
 function typeReset(){typeTimers.forEach(clearTimeout);typeTimers=[];typed0.textContent='\u200b';typedEl.textContent='';typed2.textContent='\u200b';typed0.after(caret);caret.style.visibility='';caret.classList.remove('typing','glitching','rest','done');calHide()}
 function render(base,word,glitch){typedEl.innerHTML=base+(word?`<span class="tw${glitch?' glitch':''}" data-text="${word}">${word}</span>`:'')}
 function typeIn(_,delay){
-  // types the headline straight through: "Your year," -> the calendar grows into view -> "in three" -> "chapters."
+  // types the headline straight through: "Your year," -> "in three" -> "chapters."
   typeReset();let t=delay;const step=i=>(70+((i*37)%5)*14)/2;
   const tl=(f,at)=>tLater(f,delay+(at-delay)/2);   // 2x faster again
   const typeInto=(el,txt,after)=>{tl(()=>{el.textContent='​';el.after(caret);caret.classList.add('typing')},t);
     [...txt].forEach((ch,i)=>{t+=ch===' '?70:ch==='.'||ch===','?80:step(i);tl(()=>{el.textContent=txt.slice(0,i+1)},t)});
     t+=after;tl(()=>caret.classList.remove('typing'),t)};
   typeInto(typed0,'Your year,',260);
-  tl(()=>{caret.style.visibility='hidden';calGrow()},t);t+=520;                 // the calendar grows in, already on DEC
-  tl(()=>caret.style.visibility='',t);
   typeInto(typedEl,'in three',260);
   typeInto(typed2,'chapters.',110);
   tl(()=>caret.classList.add('done'),t);
