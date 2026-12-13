@@ -5,7 +5,7 @@
    one never gets a radius below INNER_MIN, the same idea as Apple's concentric(minimum:) corners.
    Motion comes from flexing the arc angles and run lengths over time, which keeps every bend a true arc. */
 const BAND_PALETTES={
-  green: ['#ddf979','#cfed68','#b8e24e','#93cd3c','#71ba49','#4aa64a','#2c8440','#0b5b2e'],   // measured from the reference
+  green: ['#ddf979','#cfed68','#b8e24e','#93cd3c','#71ba49','#4aa64a','#2cSTAGE_H0','#0b5b2e'],   // measured from the reference
   blue:  ['#d6f3ff','#b4e6ff','#86d3ff','#52b8ff','#2f96f5','#1d72e0','#1452b8','#0b3580'],
   yellow:['#fff6b0','#ffee86','#ffe35a','#ffd42e','#ffc01a','#f2a30f','#d4810a','#a85e05'],
   purple:['#efe0ff','#ddc2ff','#c59cff','#a874ff','#8c55f5','#7038e0','#5424b8','#381582'],
@@ -34,7 +34,7 @@ const BAND_SHAPES={
 const BAND_MIRROR={green:[1,1],blue:[-1,1],yellow:[1,-1],purple:[-1,-1]};
 
 function makeRibbon(canvas){
-  const W=390,H=844,ctx=canvas.getContext('2d');
+  const W=390,H=STAGE_H,ctx=canvas.getContext('2d');
   const d=Math.min(devicePixelRatio||1,2);canvas.width=W*d;canvas.height=H*d;ctx.setTransform(d,0,0,d,0,0);
   /* walk the moves, sampling every STEP px; normals are exact (from the heading), not estimated */
   function build(shape,R,mx,my){
@@ -107,7 +107,7 @@ function makeRibbon(canvas){
 function playRibbon(rb,canvas,name,onSwap,onDone,timeScale=()=>1){
   const DUR=1.9;let t0=null,swapped=false;canvas.style.display='block';
   // the sweep starts off-screen: map the draw-on/off to the part you can see, so the band appears on the very first frame
-  const W=390,H=844,w=W*.5,m=w*.5,C=walkCentre(BAND_SHAPES.sweep(0),w/2+w*INNER),on=([x,y])=>x>-m&&x<W+m&&y>-m&&y<H+m;
+  const W=390,H=STAGE_H,w=W*.5,m=w*.5,C=walkCentre(BAND_SHAPES.sweep(0),w/2+w*INNER),on=([x,y])=>x>-m&&x<W+m&&y>-m&&y<H+m;
   let a=C.findIndex(on),z=C.length-1;while(z>0&&!on(C[z]))z--;const range=[Math.max(0,(a-2)/(C.length-1)),Math.min(1,(z+2)/(C.length-1))];
   function f(now){if(t0===null)t0=now;const t=(now-t0)/1000*timeScale(),p=Math.min(1,t/DUR);
     rb.draw(name,p,t,{shape:'sweep',width:390*.5,range,easeIn:EASE_ENTER});   // narrower with the rounder inner bend keeps the arcs on screen; drawn over its on-screen part only
@@ -166,13 +166,13 @@ function randomBand(width){
   for(let tries=0;tries<order.length*80;tries++){
     const seed=Math.random,j=()=>seed(),tpl=order[Math.floor(tries/80)];
     const edge=Math.floor(seed()*3);let x,y,h;                          // 0 bottom, 1 left, 2 right
-    if(edge===0){x=40+seed()*310;y=844+width;h=-90+(seed()-.5)*70}
-    else if(edge===1){x=-width;y=HEADLINE_FLOOR+width+seed()*(844-HEADLINE_FLOOR-width);h=(seed()-.5)*80}
-    else{x=390+width;y=HEADLINE_FLOOR+width+seed()*(844-HEADLINE_FLOOR-width);h=180+(seed()-.5)*80}
+    if(edge===0){x=40+seed()*310;y=STAGE_H+width;h=-90+(seed()-.5)*70}
+    else if(edge===1){x=-width;y=HEADLINE_FLOOR+width+seed()*(STAGE_H-HEADLINE_FLOOR-width);h=(seed()-.5)*80}
+    else{x=390+width;y=HEADLINE_FLOOR+width+seed()*(STAGE_H-HEADLINE_FLOOR-width);h=180+(seed()-.5)*80}
     const moves=BAND_TEMPLATES[tpl](j),flip=seed()<.5?1:-1;
     const shape={x,y,heading:h,moves:moves.map(([k,v])=>k==='A'?[k,v*flip]:[k,v])};
     const P=walkCentre(shape,R);let ok=true,seen=0;
-    for(const [px,py] of P){const on=px>-40&&px<430&&py<884;if(on){if(px>0&&px<390&&py+width/2<844)seen++;if(py-width/2<HEADLINE_FLOOR){ok=false;break}}}
+    for(const [px,py] of P){const on=px>-40&&px<430&&py<(STAGE_H+40);if(on){if(px>0&&px<390&&py+width/2<STAGE_H)seen++;if(py-width/2<HEADLINE_FLOOR){ok=false;break}}}
     if(ok&&seen>45)return{shape,tpl,phase:seed()*6};
   }
   return null}
@@ -180,11 +180,11 @@ function acrossBand(width){
   const R=width/2+width*INNER,names=Object.keys(ACROSS_TEMPLATES),order=names.slice().sort(()=>Math.random()-.5);
   for(let tries=0;tries<order.length*80;tries++){
     const seed=Math.random,j=()=>seed(),tpl=order[Math.floor(tries/80)],fromRight=seed()<.5,flip=seed()<.5?1:-1;
-    const y=HEADLINE_FLOOR+width*.8+seed()*(844-HEADLINE_FLOOR-width*.8),h=(seed()-.5)*30;
+    const y=HEADLINE_FLOOR+width*.8+seed()*(STAGE_H-HEADLINE_FLOOR-width*.8),h=(seed()-.5)*30;
     let shape={x:-width,y,heading:h,moves:ACROSS_TEMPLATES[tpl](j).map(([k,v])=>k==='A'?[k,v*flip]:[k,v])};
     if(fromRight)shape={x:390+width,y,heading:180-h,moves:shape.moves.map(([k,v])=>k==='A'?[k,-v]:[k,v])};
     const P=walkCentre(shape,R);let ok=true,seen=0,crossed=false;
-    for(const [px,py] of P){const on=px>-40&&px<430&&py<884;if(on){if(px>width*.2&&px<390-width*.2&&py+width/2<844)seen++;if(py-width/2<HEADLINE_FLOOR){ok=false;break}}
+    for(const [px,py] of P){const on=px>-40&&px<430&&py<(STAGE_H+40);if(on){if(px>width*.2&&px<390-width*.2&&py+width/2<STAGE_H)seen++;if(py-width/2<HEADLINE_FLOOR){ok=false;break}}
       if(fromRight?px<-width*.5:px>390+width*.5)crossed=true}
     if(ok&&crossed&&seen>45)return{shape,tpl:'across-'+tpl,phase:seed()*6};
   }
@@ -199,7 +199,7 @@ function cycleBands(canvas,names,timeScale=()=>1,isOn=()=>true){   // isOn: draw
     const pick=pool[Math.floor(Math.random()*pool.length)];ci=names.indexOf(pick);
     if(prev){recentPairs.push(prev+'>'+pick);if(recentPairs.length>12)recentPairs.shift()}
     const base=r.shape,R=width/2+width*INNER,C=walkCentre(base,R),m=width*.6;
-    let a=C.findIndex(([x,y])=>x>-m&&x<390+m&&y>-m&&y<844+m),z=C.length-1;while(z>0&&!(C[z][0]>-m&&C[z][0]<390+m&&C[z][1]>-m&&C[z][1]<844+m))z--;
+    let a=C.findIndex(([x,y])=>x>-m&&x<390+m&&y>-m&&y<STAGE_H+m),z=C.length-1;while(z>0&&!(C[z][0]>-m&&C[z][0]<390+m&&C[z][1]>-m&&C[z][1]<STAGE_H+m))z--;
     const range=[Math.max(0,(a-2)/(C.length-1)),Math.min(1,(z+2)/(C.length-1))];
     return{name:names[ci],width,range,shape:tt=>({x:base.x,y:base.y,heading:base.heading+3*Math.sin(tt*1.1+r.phase),
       moves:base.moves.map(([k,v],i)=>k==='A'?[k,v+Math.sign(v)*6*Math.sin(tt*1.3+i+r.phase)]:[k,v])})}}

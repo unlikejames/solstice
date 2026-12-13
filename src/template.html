@@ -20,7 +20,7 @@
 html,body{height:100%;background:#0a0a0a;color:#fff;font-family:Geist,system-ui,sans-serif;-webkit-font-smoothing:antialiased;overflow:hidden}
 body{display:flex;align-items:center;justify-content:center;height:100svh}
 .stage{position:relative;width:390px;height:844px;border-radius:44px;overflow:hidden;background:var(--dark);flex:none;transform-origin:center}
-@media (max-width:500px){.stage{width:100vw;height:100svh;border-radius:0}.dev{display:none!important}}
+@media (max-width:500px){html,body{background:var(--dark)}body{display:block}.stage{width:390px;height:var(--sh);border-radius:0;position:fixed;left:0;top:0;transform-origin:0 0}.dev{display:none!important}}
 /* Desktop: the window takes on the story's colours, like Apple Music's Now Playing. A tiny canvas, blurred and dimmed by CSS */
 #amb{position:fixed;inset:0;width:100%;height:100%;filter:blur(80px) saturate(1.35) brightness(.7);transform:scale(1.2);pointer-events:none}
 .stage{box-shadow:0 40px 120px rgba(0,0,0,.45)}
@@ -61,7 +61,10 @@ canvas.full{position:absolute;inset:0;width:100%;height:100%;display:block}
 /* hidden until it grows into view */
 .cal.off .cal-body{transform:scale(0);opacity:0}
 /* Calendar: chrome body, dark glass pages, a vibrant header per month; each page flips up over the top like a book page */
-.cal{display:inline-block;position:relative;width:54px;height:58px;margin-right:12px;vertical-align:middle;perspective:150px;perspective-origin:50% 60%}
+/* the calendar and "in three" are one row, centred on each other by flexbox, so every font and phone lines them up the same */
+.calrow{display:flex;align-items:center;white-space:nowrap;height:1.04em}
+.calrow>em{display:block}
+.cal{flex:none;display:inline-block;position:relative;width:54px;height:58px;margin-right:12px;perspective:150px;perspective-origin:50% 60%}
 .cal-body{position:absolute;inset:0;border-radius:15px;transform-origin:50% 60%;transform-style:preserve-3d;
   background:linear-gradient(155deg,#fbfcfd 0%,#aab2bb 18%,#eef1f4 34%,#6b737c 52%,#d9dee3 70%,#8c949d 86%,#f2f4f6 100%);
   box-shadow:inset 0 1px 0 rgba(255,255,255,.9),inset 0 -2px 3px rgba(0,0,0,.35),0 10px 22px rgba(0,0,0,.55),0 0 18px var(--calGlow,rgba(100,70,255,.2));transition:box-shadow .5s}
@@ -205,6 +208,8 @@ canvas.full{position:absolute;inset:0;width:100%;height:100%;display:block}
 .sum-brand{font:600 16px/1 Geist,sans-serif;color:#f5f5f5;flex:1}
 .sum-year{font:500 12px/1 'Geist Mono',monospace;color:#8a8a8a}
 .sum .sum-ico{height:188px;margin:-40px -28px -4px;pointer-events:none}
+/* short phones: the object gives up height first, so the stats, grid and buttons never collide */
+.short .sum .sum-ico{height:140px;margin-top:-40px}.short .sum .sum-ico canvas{transform:scale(.74);transform-origin:50% 22%}
 .sum-top{position:relative;z-index:2}
 /* everything between the username and the buttons sits in the middle of that space */
 .sum-body{flex:1;display:flex;flex-direction:column;justify-content:center;padding-bottom:var(--sum-act,103px)}
@@ -226,7 +231,7 @@ canvas.full{position:absolute;inset:0;width:100%;height:100%;display:block}
 .sum .sum-alt{position:static;padding:14px;background:none;border:0;color:#bdbdbd;font:500 15px/1 Geist,sans-serif;cursor:pointer}
 .sum-loading .sum-in>*:not(.sum-top){visibility:hidden}
 
-.slide.close #closeDance{position:absolute;inset:0;width:390px;height:844px;z-index:0;pointer-events:none}   /* the Begin screen's bands, back for the ending */
+.slide.close #closeDance{position:absolute;inset:0;width:390px;height:100%;z-index:0;pointer-events:none}   /* the Begin screen's bands, back for the ending */
 .slide.close>.eyebrow,.slide.close>.close-t,.slide.close>#closeLine{position:relative;z-index:1}
 .slide.close .vx-holder{z-index:2}
 .slide.close .close-t{position:relative;height:150px;margin:0}
@@ -309,7 +314,7 @@ canvas.full{position:absolute;inset:0;width:100%;height:100%;display:block}
     <canvas class="full" id="dance"></canvas>
     
     <div class="cv-top"><div class="brand"><span class="mark" id="mark"></span>Solstice</div><span>2026</span></div>
-    <h1 class="cv-title" aria-label="Your year, in three chapters."><span id="typed0">&#8203;</span><br><span class="cal" id="cal" aria-hidden="true"><span class="cal-body"><span class="cal-face" id="calBase"><span class="cal-page"><span class="cal-m">JAN</span></span><span class="cal-shadow"></span></span><span class="cal-leaf" id="calLeaf"><span class="cal-sheet" id="calFrontSheet"><span class="cal-face" id="calFront"><span class="cal-page"><span class="cal-m">JAN</span></span></span><span class="cal-shade"></span></span><span class="cal-sheet cal-sheet-back" id="calBackSheet"><span class="cal-face cal-back"></span><span class="cal-shade"></span></span></span><span class="cal-ring l"></span><span class="cal-ring r"></span></span></span><em id="typed" aria-label="in three"></em><span class="caret" id="caret" aria-hidden="true"></span><br><span id="typed2" aria-label="chapters.">&#8203;</span></h1>
+    <h1 class="cv-title" aria-label="Your year, in three chapters."><span id="typed0">&#8203;</span><span class="calrow"><span class="cal" id="cal" aria-hidden="true"><span class="cal-body"><span class="cal-face" id="calBase"><span class="cal-page"><span class="cal-m">JAN</span></span><span class="cal-shadow"></span></span><span class="cal-leaf" id="calLeaf"><span class="cal-sheet" id="calFrontSheet"><span class="cal-face" id="calFront"><span class="cal-page"><span class="cal-m">JAN</span></span></span><span class="cal-shade"></span></span><span class="cal-sheet cal-sheet-back" id="calBackSheet"><span class="cal-face cal-back"></span><span class="cal-shade"></span></span></span><span class="cal-ring l"></span><span class="cal-ring r"></span></span></span><em id="typed" aria-label="in three"></em><span class="caret" id="caret" aria-hidden="true"></span></span><span id="typed2" aria-label="chapters.">&#8203;</span></h1>
     <div class="cv-foot"><button class="begin" id="begin">Begin</button></div>
   </div>
   <div class="view" id="ask">
@@ -349,6 +354,10 @@ canvas.full{position:absolute;inset:0;width:100%;height:100%;display:block}
 <div class="dev"><button id="replay">Replay</button><button id="slowbtn">Slow: off</button></div>
 
 <script>
+/* Phones: the stage keeps its 390px design width and is scaled to the screen's width; its height is whatever the
+   screen leaves at that scale, so layouts and canvases fit the phone's real height instead of a fixed 844. */
+window.STAGE_H=innerWidth<=500?Math.max(600,Math.min(1000,Math.round(390*innerHeight/innerWidth))):844;
+document.documentElement.style.setProperty('--sh',STAGE_H+'px');if(STAGE_H<780)document.documentElement.classList.add('short');
 /* The orbs must always move. voice-ring freezes its clock when the device asks for reduced motion,
    so the libraries are told that preference is off. (Our own type and icon animations are unaffected.) */
 (function(){const mm=window.matchMedia&&window.matchMedia.bind(window);if(!mm)return;
@@ -372,7 +381,7 @@ canvas.full{position:absolute;inset:0;width:100%;height:100%;display:block}
 /*GRADFN*/
 
 const stage=document.getElementById('stage');
-function fit(){if(innerWidth<=500){stage.style.transform='';return}const k=Math.min(1,(innerHeight-24)/844,(innerWidth-24)/390);stage.style.transform=k<1?`scale(${k})`:''}
+function fit(){if(innerWidth<=500){stage.style.transform=`scale(${innerWidth/390})`;return}const k=Math.min(1,(innerHeight-24)/844,(innerWidth-24)/390);stage.style.transform=k<1?`scale(${k})`:''}
 fit();addEventListener('resize',fit);
 let slow=false;const TS=()=>slow?.25:1;
 
@@ -458,12 +467,12 @@ function liveCard(c,t,phase){
    fringe is drawn in a single WebGL call per frame, so phones keep up at their full screen sharpness.
    ===================================================================== */
 function spiralGL(canvas){
-  const opts={alpha:true,premultipliedAlpha:true,antialias:true,preserveDrawingBuffer:innerWidth>500};   // desktop's colour backdrop copies this canvas
+  const opts={alpha:true,premultipliedAlpha:true,antialias:false,preserveDrawingBuffer:innerWidth>500};   // no MSAA: at phone sharpness it isn't needed, and it would quadruple the memory   // desktop's colour backdrop copies this canvas
   const gl=canvas.getContext('webgl2',opts)||canvas.getContext('webgl',opts);if(!gl)return null;
   const isGL2=typeof WebGL2RenderingContext!=='undefined'&&gl instanceof WebGL2RenderingContext;
   const VS=`attribute vec2 aPos;attribute vec2 aUv;attribute vec4 aFx;attribute vec3 aCard;
     varying vec2 vUv;varying vec4 vFx;varying vec3 vCard;
-    void main(){vUv=aUv;vFx=aFx;vCard=aCard;gl_Position=vec4(aPos.x/195.-1.,1.-aPos.y/422.,0.,1.);}`;
+    void main(){vUv=aUv;vFx=aFx;vCard=aCard;gl_Position=vec4(aPos.x/195.-1.,1.-aPos.y/${(STAGE_H/2).toFixed(1)},0.,1.);}`;
   const FS=`precision highp float;uniform sampler2D T;uniform vec2 A;uniform vec2 P;uniform float t;uniform vec3 H[7];
     varying vec2 vUv;varying vec4 vFx;varying vec3 vCard;   /* vCard: cell, phase, kind (0 card, 1 blue fringe, 2 orange fringe) */
     const vec2 C=vec2(220.,476.);
@@ -527,7 +536,7 @@ function spiralGL(canvas){
     clear(){gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT)},
     draw(t){
       if(!ready)atlas();
-      const W=390,H=844;n=0;
+      const W=390,H=STAGE_H;n=0;
       const R=W*.31*(0.82+0.18*spIn);
       const arc=SF.photoWidth*D2R*R, ch=arc/PHONE, step=SF.photoWidth+SF.gap;
       const rise=ch*1.62/360;
@@ -571,10 +580,10 @@ const SF={photoWidth:47,gap:2.5,cameraDistance:4.7,tilt:.3,backFade:.3,edgeFlare
 const sp=document.getElementById('spiral');let SG=null;try{if(!/spiral2d/.test(location.search))SG=spiralGL(sp)}catch(e){console.warn('spiral GL',e);SG=null}const sx=SG?null:sp.getContext('2d');
 let spin=0,spinSpeed=SF.autoplay,spT=0,spRunning=false,spIn=1;
 const D2R=Math.PI/180,STRIPS=18;
-(function(){const d=Math.min(devicePixelRatio||1,SG?3:2);sp.width=390*d;sp.height=844*d;if(sx)sx.setTransform(d,0,0,d,0,0);else SG.size()})();
+(function(){const d=Math.min(devicePixelRatio||1,SG?3:2);sp.width=390*d;sp.height=STAGE_H*d;if(sx)sx.setTransform(d,0,0,d,0,0);else SG.size()})();
 function drawSpiral(t){
   if(SG)return SG.draw(t);
-  const W=390,H=844;sx.clearRect(0,0,W,H);
+  const W=390,H=STAGE_H;sx.clearRect(0,0,W,H);
   const R=W*.31*(0.82+0.18*spIn);
   const arc=SF.photoWidth*D2R*R, ch=arc/PHONE, step=SF.photoWidth+SF.gap;
   const rise=ch*1.62/360;                                 // tall cards: steeper helix so each turn reads clearly
@@ -630,7 +639,7 @@ setTimeout(()=>{const c=document.querySelector('#mark canvas');if(!c)return;cons
 const orbEl=document.getElementById('orb');
 const BASE=160/480;                                           // shown at 160px
 let orbS=BASE,orbV=0,orbTarget=BASE,orbK=480,orbC=34,orbRaf=0,onFill=null,filled=false;
-const FILL=(Math.hypot(390,844)/(160*0.62))*BASE;             // ring (≈62% of its box) passes the screen corners
+const FILL=(Math.hypot(390,STAGE_H)/(160*0.62))*BASE;             // ring (≈62% of its box) passes the screen corners
 function orbLoop(now){
   const dt=Math.min((now-(orbLoop.l||now))/1000,.05)*TS();orbLoop.l=now;
   for(let s=0;s<4;s++){const h=dt/4;const a=-orbK*(orbS-orbTarget)-orbC*orbV;orbV+=a*h;orbS+=orbV*h}
@@ -659,7 +668,7 @@ const typedEl=document.getElementById('typed'),caret=document.getElementById('ca
 const inkCv=document.createElement('canvas');inkCv.className='full';inkCv.style.pointerEvents='none';inkCv.setAttribute('aria-hidden','true');
 document.getElementById('coverIn').appendChild(inkCv);
 (function orbInk(){
-  const DPR=Math.min(devicePixelRatio||1,2),W=390,H=844;inkCv.width=W*DPR;inkCv.height=H*DPR;
+  const DPR=Math.min(devicePixelRatio||1,2),W=390,H=STAGE_H;inkCv.width=W*DPR;inkCv.height=H*DPR;
   const g=inkCv.getContext('2d'),glow=document.createElement('canvas'),gx=glow.getContext('2d'),core=document.createElement('canvas'),cx2=core.getContext('2d');
   glow.width=core.width=inkCv.width;glow.height=core.height=inkCv.height;
   const off=document.createElement('canvas');off.width=off.height=64;const ox=off.getContext('2d',{willReadFrequently:true});
@@ -808,14 +817,7 @@ calSet(calBase,0);
 let GH_USER='';
 function setUser(u){GH_USER=u}
 function toResults(){(recapP||Promise.resolve()).then(()=>{goNext();later(spiralStop,2600)})}   // waits for the recap (the spiral keeps turning), then the first band sweeps in chapter one
-function alignCal(){   // centre the calendar on the visible letters of "in three" (baseline to ascender), whatever font the device uses
-  const cal=document.getElementById('cal');
-  /* CSS cap units follow the font the browser really drew. (Measuring on a canvas failed on iPhones, where the
-     canvas can't resolve the system font and measured a different one.) The ink of "in three" is ~1.04 cap tall. */
-  if(CSS.supports('vertical-align','calc(1cap - 1px)')){cal.style.verticalAlign=`calc(.52cap - ${cal.offsetHeight/2}px)`;return}
-  const cs=getComputedStyle(typedEl),cx=document.createElement('canvas').getContext('2d');
-  cx.font=`${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;const m=cx.measureText('in three'),inkMid=(m.actualBoundingBoxAscent-m.actualBoundingBoxDescent)/2;
-  cal.style.verticalAlign=(inkMid-cal.offsetHeight/2).toFixed(1)+'px'}
+function alignCal(){}   // the row's flexbox does the aligning now
 function startBegin(){alignCal();typeIn('in three',700)}
 function backToBegin(){                                    // instant, under whatever is covering it
   timers.forEach(clearTimeout);timers=[];spiralStop();w1.update(o1({revealed:false}));w1.reset();w2.update(o2({revealed:false}));w2.reset();
@@ -860,7 +862,7 @@ function toAsk(){const q=SHARED_USER;
   w2.update(o2({revealed:true,source:begin}));setTimeout(()=>askInput.focus({preventScroll:true}),900)}
 function run(){
   timers.forEach(clearTimeout);timers=[];cancelAnimationFrame(scrubRaf);
-  spiralStop();if(sx)sx.clearRect(0,0,390,844);else SG.clear();think.innerHTML='';document.getElementById('ldtop').style.opacity=1;
+  spiralStop();if(sx)sx.clearRect(0,0,390,STAGE_H);else SG.clear();think.innerHTML='';document.getElementById('ldtop').style.opacity=1;
   orbReset();storyReset();
   WORDS.forEach((w,i)=>later(()=>thinkSet(w),i*HOLD));
   later(()=>{thinkOut();document.getElementById('ldtop').style.opacity=0;
@@ -908,32 +910,46 @@ void main(){
   float f=.075*sin(S.x*(.021/uD)-uT*1.1)+.05*sin(S.y*(.034/uD)+S.x*(.013/uD)+uT*.8);
   gl_FragColor=vec4(texture2D(uLut,vec2(clamp(v+f*m,0.,1.),.5)).rgb,clamp(v*12.,0.,1.));
 }`;
-function tiltGL(canvas,W,H,LUT){
-  const gl=canvas.getContext('webgl',{premultipliedAlpha:false,antialias:false});if(!gl)return null;
-  const sh=(t,src)=>{const o=gl.createShader(t);gl.shaderSource(o,src);gl.compileShader(o);return gl.getShaderParameter(o,gl.COMPILE_STATUS)?o:null};
-  const vs=sh(gl.VERTEX_SHADER,'attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}'),fs=sh(gl.FRAGMENT_SHADER,TILT_FS);if(!vs||!fs)return null;
-  const pr=gl.createProgram();gl.attachShader(pr,vs);gl.attachShader(pr,fs);gl.linkProgram(pr);if(!gl.getProgramParameter(pr,gl.LINK_STATUS))return null;gl.useProgram(pr);
-  gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),gl.STATIC_DRAW);
-  const al=gl.getAttribLocation(pr,'a');gl.enableVertexAttribArray(al);gl.vertexAttribPointer(al,2,gl.FLOAT,false,0,0);
-  gl.pixelStorei(gl.UNPACK_ALIGNMENT,1);
-  const tex=(unit,w,h,fmt,data)=>{const t=gl.createTexture();gl.activeTexture(gl.TEXTURE0+unit);gl.bindTexture(gl.TEXTURE_2D,t);
+/* One WebGL context draws every liquid title. Phones only allow a handful of WebGL contexts at once, and
+   when there are too many they drop the oldest (the metal buttons went still, cards showed blank boxes).
+   Each title keeps its own coverage texture here and its own 2D canvas on the page; a frame is drawn on the
+   shared canvas and copied across. */
+const TILT_SHARED=(()=>{let gl=null,cv=null,U=null,lost=false,tried=false;
+  function init(LUT){tried=true;cv=document.createElement('canvas');cv.width=780;cv.height=600;
+    gl=cv.getContext('webgl',{premultipliedAlpha:false,antialias:false});if(!gl)return;
+    cv.addEventListener('webglcontextlost',ev=>{ev.preventDefault();lost=true});
+    const sh=(t,src)=>{const o=gl.createShader(t);gl.shaderSource(o,src);gl.compileShader(o);return gl.getShaderParameter(o,gl.COMPILE_STATUS)?o:null};
+    const vs=sh(gl.VERTEX_SHADER,'attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}'),fs=sh(gl.FRAGMENT_SHADER,TILT_FS);if(!vs||!fs){gl=null;return}
+    const pr=gl.createProgram();gl.attachShader(pr,vs);gl.attachShader(pr,fs);gl.linkProgram(pr);if(!gl.getProgramParameter(pr,gl.LINK_STATUS)){gl=null;return}gl.useProgram(pr);
+    gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),gl.STATIC_DRAW);
+    const al=gl.getAttribLocation(pr,'a');gl.enableVertexAttribArray(al);gl.vertexAttribPointer(al,2,gl.FLOAT,false,0,0);
+    gl.pixelStorei(gl.UNPACK_ALIGNMENT,1);
+    U=k=>gl.getUniformLocation(pr,k);gl.uniform1i(U('uCov'),0);gl.uniform1i(U('uLut'),1);
+    gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,texture());gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,1024,1,0,gl.RGB,gl.UNSIGNED_BYTE,new Uint8Array(LUT))}
+  function texture(){const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);
     [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T].forEach(p=>gl.texParameteri(gl.TEXTURE_2D,p,gl.CLAMP_TO_EDGE));
-    [gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER].forEach(p=>gl.texParameteri(gl.TEXTURE_2D,p,gl.LINEAR));
-    gl.texImage2D(gl.TEXTURE_2D,0,fmt,w,h,0,fmt,gl.UNSIGNED_BYTE,data);return t};
-  const cov8=new Uint8Array(W*H);tex(0,W,H,gl.LUMINANCE,cov8);tex(1,1024,1,gl.RGB,new Uint8Array(LUT));
-  const U=k=>gl.getUniformLocation(pr,k);gl.uniform1i(U('uCov'),0);gl.uniform1i(U('uLut'),1);gl.uniform2f(U('uRes'),W,H);
-  gl.viewport(0,0,W,H);
+    [gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER].forEach(p=>gl.texParameteri(gl.TEXTURE_2D,p,gl.LINEAR));return t}
   return{
-    upload(cov){for(let i=0;i<cov.length;i++)cov8[i]=Math.max(0,Math.min(255,cov[i]*255+.5));gl.activeTexture(gl.TEXTURE0);
-      gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,W,H,gl.LUMINANCE,gl.UNSIGNED_BYTE,cov8)},
-    draw(t,amt,base,d){gl.uniform1f(U('uT'),t);gl.uniform1f(U('uAmt'),amt);gl.uniform1f(U('uBase'),base);gl.uniform1f(U('uD'),d);gl.drawArrays(gl.TRIANGLE_STRIP,0,4)}
-  };
-}
+    make(canvas,W,H,LUT){if(!tried)init(LUT);if(!gl||lost)return null;
+      const out=canvas.getContext('2d'),cov8=new Uint8Array(W*H);gl.activeTexture(gl.TEXTURE0);const tex=texture();
+      gl.texImage2D(gl.TEXTURE_2D,0,gl.LUMINANCE,W,H,0,gl.LUMINANCE,gl.UNSIGNED_BYTE,cov8);
+      return{
+        ok:()=>!lost,
+        upload(cov){if(lost)return;for(let i=0;i<cov.length;i++)cov8[i]=Math.max(0,Math.min(255,cov[i]*255+.5));gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,tex);
+          gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,W,H,gl.LUMINANCE,gl.UNSIGNED_BYTE,cov8)},
+        draw(t,amt,base,d){if(lost)return;
+          if(cv.width<W||cv.height<H){cv.width=Math.max(cv.width,W);cv.height=Math.max(cv.height,H)}
+          gl.viewport(0,0,W,H);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,tex);gl.uniform2f(U('uRes'),W,H);
+          gl.uniform1f(U('uT'),t);gl.uniform1f(U('uAmt'),amt);gl.uniform1f(U('uBase'),base);gl.uniform1f(U('uD'),d);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
+          out.clearRect(0,0,W,H);out.drawImage(cv,0,cv.height-H,W,H,0,0,W,H)}   /* GL draws from the bottom-left */
+      }}
+  }})();
+function tiltGL(canvas,W,H,LUT){return TILT_SHARED.make(canvas,W,H,LUT)}
 function tiltTitle(canvas,text,opt={}){
   const d=Math.min(devicePixelRatio||1,2),W=390*d,H=(opt.h||260)*d;canvas.width=W;canvas.height=H;
   const mk=()=>{const c=document.createElement('canvas');c.width=W;c.height=H;return c},src=mk(),sx=src.getContext('2d',{willReadFrequently:true});
   const lx=[mk(),mk(),mk(),mk()].map(c=>c.getContext('2d',{willReadFrequently:true})),LUT=tiltLUT();
-  const G=tiltGL(canvas,W,H,LUT),out=G?null:canvas.getContext('2d'),img=G?null:out.createImageData(W,H),o=img&&img.data;   // no WebGL: the flat 2D path, no stretch
+  const G=tiltGL(canvas,W,H,LUT),out=canvas.getContext('2d'),img=out.createImageData(W,H),o=img.data;   // the 2D path stands in if WebGL is missing or lost   // no WebGL: the flat 2D path, no stretch
   const fam=opt.family||getComputedStyle(document.body).getPropertyValue('--display'),wt=opt.weight||700,tr=opt.track??.06;let size=opt.size||92;
   const lines=opt.lines||[text];let runs=null;      // runs: [{t,x,y}] in CSS px, baselines placed by the page                 // the close card's headline runs over two lines
   sx.font=`${wt} ${size}px ${fam}`;const avail=334,wd=Math.max(...lines.map(s=>sx.measureText(s).width))*(1-tr);if(wd>avail)size=Math.floor(size*avail/wd);
@@ -959,7 +975,7 @@ function tiltTitle(canvas,text,opt={}){
     if(G)G.upload(cov);
   }
   function paint(t,amt){
-    if(G){G.draw(t,still?0:amt,lines.length>1?anchor:base,d);return}
+    if(G&&G.ok()){G.draw(t,still?0:amt,lines.length>1?anchor:base,d);return}
     for(let y=0,g=0;y<H;y++)for(let x=0;x<W;x++,g++){const v=cov[g];let u=v;
       if(v>.015&&v<.985)u=v+(.075*Math.sin(x*k1-t*1.1)+.05*Math.sin(y*k2+x*k3+t*.8))*4*v*(1-v);
       const q=Math.max(0,Math.min(1023,u*1023|0))*3,j=g*4;o[j]=LUT[q];o[j+1]=LUT[q+1];o[j+2]=LUT[q+2];o[j+3]=Math.min(255,v*3060)}
@@ -1247,7 +1263,7 @@ function drawGrid(g,cal,x,y,w,p=1){   // p: how much of the year has filled in, 
   return 7*cell+6*gap}
 function sumStats(d){const C=d.cards,K=(list,kind)=>list.find(x=>x.kind===kind)||{},n=K(C.shipped,'number'),r=K(C.shipped,'rhythm'),cnt=K(C.read,'count'),l=K(C.learned,'languages');
   const days=(d.cards.calendar?.counts||[]).filter(v=>v>0).length;
-  return [[Number(n.value||0).toLocaleString('en-GB'),n.unit||'commits'],[String(r.streak??0),r.streak===1?'day in a row':'days in a row'],[(r.day||'').replace(/ (\w{3})\w*$/,' $1'),'busiest day'],
+  return [[Number(n.value||0).toLocaleString('en-GB'),n.unit||'commits'],[String(r.streak??0),r.streak===1?'day in a row':'days in a row'],[r.day?r.day.replace(/ (\w{3})\w*$/,' $1'):'None','busiest day'],
     [Number(cnt.value||0).toLocaleString('en-GB'),cnt.source==='stars'?(cnt.value===1?'repo starred':'repos starred'):(cnt.value===1?'library used':'libraries used')],[String(l.value??0),l.isNew?(l.value===1?'new language':'new languages'):(l.value===1?'language':'languages')],[String(days),days===1?'active day':'active days']]}
 const sumView=document.getElementById('sumView'),sumIn=document.getElementById('sumIn'),sumMain=document.getElementById('sumMain'),sumAlt=document.getElementById('sumAlt'),sumX=document.getElementById('sumX');
 let sumTilt=null,sumMode='own';
