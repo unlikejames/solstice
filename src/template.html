@@ -39,6 +39,11 @@ canvas.full{position:absolute;inset:0;width:100%;height:100%;display:block}
 /* libraries.dev "thinking" text: shimmer + swap (values read from their stylesheet) */
 .think{--think-swap-dur:150ms;--think-swap-distance:8px;--think-swap-blur:2px;--think-shimmer-dur:2000ms;--think-band:400%;--think-ease:ease-in-out;--think-base:#9a9a9a;--think-highlight:#f5f5f5;
   position:absolute;left:0;right:0;top:calc(50% + 104px);height:22px;text-align:center;z-index:3}
+/* the wait line: low on the screen, on a soft dark pill so it reads over the spiral */
+.think.wait{top:auto;bottom:calc(64px + env(safe-area-inset-bottom));z-index:5}
+.think.wait .think-text{left:50%;right:auto;transform:translateX(-50%);padding:9px 16px;margin-top:-9px;border-radius:999px;background:rgba(18,18,18,.72);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+.think.wait .think-text.is-exit{transform:translate(-50%,calc(var(--think-swap-distance)*-1))}
+.think.wait .think-text.is-enter-start{transform:translate(-50%,var(--think-swap-distance))}
 .think-text{position:absolute;left:0;right:0;top:0;font:500 15px/22px Geist;color:var(--think-base);white-space:nowrap;letter-spacing:-.01em;
   transform:translateY(0);filter:blur(0);opacity:1;
   transition:transform var(--think-swap-dur) var(--think-ease),filter var(--think-swap-dur) var(--think-ease),opacity var(--think-swap-dur) var(--think-ease)}
@@ -1002,7 +1007,12 @@ calSet(calBase,0);
 /* The username typed on the username screen (the Begin screen no longer shows it). */
 let GH_USER='';
 function setUser(u){GH_USER=u}
-function toResults(){(recapP||Promise.resolve()).then(()=>{goNext();later(spiralStop,2600)})}   // waits for the recap (the spiral keeps turning), then the first band sweeps in chapter one
+/* waits for the recap (the spiral keeps turning), then the first band sweeps in chapter one.
+   A first visit waits on GitHub and the AI; if that takes more than a moment, a quiet line under the spiral says what's happening */
+const WAIT_LINES=[[900,'Writing your year…'],[9000,'Still writing. Big years take a little longer.'],[22000,'Almost there…']];
+function toResults(){let done=false;const p=recapP||Promise.resolve();
+  WAIT_LINES.forEach(([t,txt])=>later(()=>{if(done)return;think.classList.add('wait');thinkSet(txt)},t));
+  p.then(()=>{done=true;if(think.classList.contains('wait')){thinkOut();later(()=>think.classList.remove('wait'),300)}goNext();later(spiralStop,2600)})}
 function alignCal(){}   // the row's flexbox does the aligning now
 function startBegin(){alignCal();typeIn('in three',700)}
 function backToBegin(){                                    // instant, under whatever is covering it
@@ -1058,7 +1068,7 @@ function toAsk(){const q=SHARED_USER;
   w2.update(o2({revealed:true,source:begin}));setTimeout(()=>askInput.focus({preventScroll:true}),900)}
 function run(){
   timers.forEach(clearTimeout);timers=[];cancelAnimationFrame(scrubRaf);
-  spiralStop();if(sx)sx.clearRect(0,0,390,STAGE_H);else SG.clear();think.innerHTML='';document.getElementById('ldtop').style.opacity=1;
+  spiralStop();if(sx)sx.clearRect(0,0,390,STAGE_H);else SG.clear();think.innerHTML='';think.classList.remove('wait');document.getElementById('ldtop').style.opacity=1;
   orbReset();storyReset();
   WORDS.forEach((w,i)=>later(()=>thinkSet(w),i*HOLD));
   later(()=>{thinkOut();document.getElementById('ldtop').style.opacity=0;
@@ -1226,7 +1236,8 @@ SAMPLE.cards.calendar=(()=>{const start='2026-01-01',days={'2026-10-22':2,'2026-
   const counts=[];for(let d=new Date(start+'T00:00:00Z');d<=new Date('2026-12-12T00:00:00Z');d.setUTCDate(d.getUTCDate()+1))counts.push(days[d.toISOString().slice(0,10)]||0);return{start,counts}})();   // illustrative spread of the sample's real totals
 const onNetlify=/\.netlify\.app$/.test(location.hostname)||/(^|\.)yoursolstice\./.test(location.hostname);
 function fetchRecap(u){
-  if(!onNetlify){const q=location.search;if(/[?&](missing|offline)\b/.test(q))return new Promise((_,j)=>setTimeout(()=>j(Object.assign(new Error('x'),{status:/missing/.test(q)?404:502})),600));
+  if(!onNetlify){const q=location.search;const sl=q.match(/[?&]slow(?:=(\d+))?\b/);if(sl)return new Promise(r=>setTimeout(()=>r({...SAMPLE,user:{login:u}}),(+sl[1]||25)*1000));   // prototype: ?slow=N, a first visit that takes N seconds
+    if(/[?&](missing|offline)\b/.test(q))return new Promise((_,j)=>setTimeout(()=>j(Object.assign(new Error('x'),{status:/missing/.test(q)?404:502})),600));
     return new Promise(r=>setTimeout(()=>r({...SAMPLE,user:{login:u}}),600))}
   return fetch(`/api/recap?u=${encodeURIComponent(u)}`).then(async r=>{const j=await r.json().catch(()=>({}));if(!r.ok)throw Object.assign(new Error(j.error||r.status),{status:r.status});return j});
 }
