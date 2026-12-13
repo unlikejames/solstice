@@ -145,6 +145,10 @@ canvas.full{position:absolute;inset:0;width:100%;height:100%;display:block}
 .ask-field.off .vx-holder{opacity:.3}
 .ask-err{min-height:20px;margin-top:12px;font:400 13px/1.4 Geist,sans-serif;color:#9a9a9a;transition:opacity .2s}
 .ask-err.bad{color:#ff7a7e}
+/* not found: one short shake (like a wrong passcode on iPhone) and a red edge until the name changes */
+.ask-field.err{box-shadow:inset 0 0 0 1.5px rgba(255,122,126,.75);animation:askShake .42s cubic-bezier(.36,.07,.19,.97)}
+@keyframes askShake{10%,90%{transform:translateX(-2px)}20%,80%{transform:translateX(4px)}30%,50%,70%{transform:translateX(-7px)}40%,60%{transform:translateX(7px)}}
+@media (prefers-reduced-motion:reduce){.ask-field.err{animation:none}}
 .begin{appearance:none;border:0;cursor:pointer;height:52px;padding:0 26px;border-radius:999px;background:#f5f5f5;color:#121212;font:600 15px/1 Geist}
 .vx-holder .begin{background:transparent;color:#323232;width:100%}
 .vx-holder{display:block}
@@ -234,6 +238,20 @@ canvas.full{position:absolute;inset:0;width:100%;height:100%;display:block}
 .sum-main{height:52px;border:0;border-radius:26px;background:#f5f5f5;color:#111;font:600 16px/1 Geist,sans-serif;cursor:pointer}
 .sum .sum-alt{position:static;padding:14px;background:none;border:0;color:#bdbdbd;font:500 15px/1 Geist,sans-serif;cursor:pointer}
 .sum-loading .sum-in>*:not(.sum-top){visibility:hidden}
+/* a shared link to an account that doesn't exist, or a year that wouldn't load */
+.sum-miss{display:none}
+.sum-missing .sum-body{display:none}
+.sum-missing .sum-miss{flex:1;display:flex;flex-direction:column;justify-content:center;padding-bottom:var(--sum-act,103px)}
+.sum-missing .sum-av img{display:none}.sum-missing .sum-av b{color:#6a6a6a}
+.miss-ring{position:relative;width:76px;height:76px;margin-bottom:34px}
+.miss-ring i{position:absolute;inset:0;border-radius:50%;border:1.5px dashed rgba(255,255,255,.22);animation:missSpin 18s linear infinite}
+.miss-ring i:nth-child(2){inset:13px;border-color:rgba(255,255,255,.14);animation-duration:12s;animation-direction:reverse}
+.miss-ring i:nth-child(3){inset:30px;border:0;background:rgba(255,255,255,.1)}
+@keyframes missSpin{to{transform:rotate(360deg)}}
+.sum .miss-eye{margin-bottom:16px}
+.sum .miss-t{font-size:44px}.miss-t .nw{white-space:nowrap}
+.sum .miss-why{margin-top:16px;font-size:17px;color:#9a9a9a}
+@media (prefers-reduced-motion:reduce){.miss-ring i{animation:none}}
 
 .slide.close #closeDance{position:absolute;inset:0;width:390px;height:100%;z-index:0;pointer-events:none}   /* the Begin screen's bands, back for the ending */
 .slide.close>.eyebrow,.slide.close>.close-t,.slide.close>#closeLine{position:relative;z-index:1}
@@ -352,6 +370,7 @@ canvas.full{position:absolute;inset:0;width:100%;height:100%;display:block}
       <div class="sum-stats"></div>
       <canvas class="sum-grid" aria-label="Contributions, every day of 2026"></canvas>
       </div>
+      <div class="sum-miss" role="alert"><div class="miss-ring" aria-hidden="true"><i></i><i></i><i></i></div><p class="eyebrow miss-eye"></p><p class="big miss-t"></p><p class="sub miss-why"></p></div>
       <div class="sum-act"><button class="sum-main begin" id="sumMain"></button><button class="again-link sum-alt" id="sumAlt"></button></div>
     </div>
   </section>
@@ -1008,8 +1027,8 @@ const askEl=document.getElementById('ask'),askForm=document.getElementById('askF
   askGo=document.getElementById('askGo'),askErr=document.getElementById('askErr'),askField=document.getElementById('askField');
 const GH_NAME=/^[a-z\d](?:[a-z\d]|-(?=[a-z\d])){0,38}$/i;
 V.mountRing(document.getElementById('askOrb'),{size:64,state:'processing',theme:'dark'});
-function askReady(){const v=askInput.value.trim().replace(/^@/,'');const ok=GH_NAME.test(v);askGo.disabled=!ok;askField.classList.toggle('off',!ok);
-  askErr.classList.remove('bad');askErr.textContent=v?'Public activity only.':''}
+function askReady(){const v=askInput.value.trim().replace(/^@/,'');const ok=GH_NAME.test(v);askGo.disabled=!ok;askField.classList.toggle('off',!ok);askField.classList.remove('err');
+  askErr.classList.remove('bad');askErr.textContent=!v?'':ok?'Public activity only.':'GitHub usernames use letters, numbers and single hyphens.'}   // a hint while typing, never an error
 askInput.addEventListener('input',askReady);
 /* Field: border-beam at the library defaults. Buttons: metal-fx's MetalBadge material at each button's size. */
 V.mountBeam(askField,{borderRadius:18});
@@ -1033,17 +1052,18 @@ askForm.addEventListener('submit',async e=>{e.preventDefault();const u=askInput.
   let ok=false,login=u;
   try{const r=await fetch(`https://api.github.com/users/${encodeURIComponent(u)}`);
     if(r.ok){const j=await r.json();ok=true;login=j.login||u}
-    else if(r.status===404){askErr.classList.add('bad');askErr.textContent=`No GitHub account called @${u}.`}
+    else if(r.status===404){askErr.classList.add('bad');askErr.textContent=`There’s no GitHub account called @${u}. Check the spelling and try again.`;
+      askField.classList.remove('err');void askField.offsetWidth;askField.classList.add('err')}   // the field shakes once and keeps a red edge until you type
     else{ok=true}                                      // rate-limited or offline: let it through, the server checks again
   }catch(err){ok=true}
-  if(!ok){askGo.disabled=false;askField.classList.remove('off');askInput.focus();return}
+  if(!ok){askGo.disabled=false;askField.classList.remove('off');askInput.focus();askInput.select();return}   // the name is selected, ready to retype
   askErr.textContent='';
   try{localStorage.setItem('solstice:user',login)}catch(e){}
   setUser(login);askInput.blur();toLoader(askGo);
 });
 function toLoader(from){RECAP=null;const u=GH_USER;recapP=fetchRecap(u).then(d=>{RECAP=d;buildCards(d)}).catch(e=>{RECAP={error:true};buildError(u,e.status)});
   w1.update(o1({revealed:true,source:from}));run()}
-const SHARED_USER=(location.pathname.match(/^\/u\/([^/?#]+)/)||[])[1]||new URLSearchParams(location.search).get('u');
+let SHARED_USER=(location.pathname.match(/^\/u\/([^/?#]+)/)||[])[1]||new URLSearchParams(location.search).get('u');
 function toAsk(){const q=SHARED_USER;
   if(q&&GH_NAME.test(q)){setUser(q);toLoader(begin);return}          // a shared link names the user already
   w2.update(o2({revealed:true,source:begin}));setTimeout(()=>askInput.focus({preventScroll:true}),900)}
@@ -1217,7 +1237,8 @@ SAMPLE.cards.calendar=(()=>{const start='2026-01-01',days={'2026-10-22':2,'2026-
   const counts=[];for(let d=new Date(start+'T00:00:00Z');d<=new Date('2026-12-12T00:00:00Z');d.setUTCDate(d.getUTCDate()+1))counts.push(days[d.toISOString().slice(0,10)]||0);return{start,counts}})();   // illustrative spread of the sample's real totals
 const onNetlify=/\.netlify\.app$/.test(location.hostname)||/(^|\.)yoursolstice\./.test(location.hostname);
 function fetchRecap(u){
-  if(!onNetlify)return new Promise(r=>setTimeout(()=>r({...SAMPLE,user:{login:u}}),600));
+  if(!onNetlify){const q=location.search;if(/[?&](missing|offline)\b/.test(q))return new Promise((_,j)=>setTimeout(()=>j(Object.assign(new Error('x'),{status:/missing/.test(q)?404:502})),600));
+    return new Promise(r=>setTimeout(()=>r({...SAMPLE,user:{login:u}}),600))}
   return fetch(`/api/recap?u=${encodeURIComponent(u)}`).then(async r=>{const j=await r.json().catch(()=>({}));if(!r.ok)throw Object.assign(new Error(j.error||r.status),{status:r.status});return j});
 }
 
@@ -1489,6 +1510,8 @@ shareBtn.onclick=e=>{e.stopPropagation();if(!CUR)return;clearTimeout(w4Off);
 sumX.onclick=closeSummary;
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&sumOpen()&&sumMode==='own')closeSummary()});
 sumMain.onclick=async()=>{
+  if(sumMode==='missing'){leaveMissing();return}                          // nobody to show: start your own
+  if(sumMode==='retry'){sumMain.disabled=true;sumMain.textContent='Loading…';loadShared();return}
   if(sumMode!=='own'){closeSummary();setUser(SHARED_USER);toLoader(begin);return}   // a visitor: play this person's whole year
   const login=CUR.user?.login||'',url=shareUrl(login),blob=await makeShareImage(CUR),file=new File([blob],`solstice-2026-${login}.png`,{type:'image/png'});
   try{
@@ -1499,15 +1522,31 @@ sumMain.onclick=async()=>{
     sumFlash(sumMain,'Saved')
   }catch(err){if(err&&err.name!=='AbortError')sumFlash(sumMain,'Try again')}};
 sumAlt.onclick=async()=>{
+  if(sumMode==='retry'){leaveMissing();return}
   if(sumMode!=='own'){location.href=location.origin+'/';return}
   const url=shareUrl(CUR.user?.login||'');
   /* phones (and browsers that have one): the system share sheet with the link; elsewhere the link is copied */
   if(navigator.share&&(matchMedia('(pointer: coarse)').matches||!navigator.clipboard)){try{await navigator.share({title:'Solstice',text:'My 2026 on GitHub, in three chapters.',url});return}catch(err){if(err&&err.name==='AbortError')return}}
   try{await navigator.clipboard.writeText(url);sumFlash(sumAlt,'Link copied')}catch{sumFlash(sumAlt,url.replace(/^https?:\/\//,''))}};
+/* leave the dead link: the address goes back to the home page and the name field opens empty */
+function leaveMissing(){SHARED_USER=null;try{history.replaceState(null,'',location.origin+'/')}catch(e){}
+  sumMode='own';closeSummary();askInput.value='';askReady();
+  setTimeout(()=>{sumView.classList.remove('sum-missing');sumAlt.hidden=false;begin.click()},300)}
 function sumFlash(btn,txt){const was=btn.textContent;btn.textContent=txt;clearTimeout(btn._t);btn._t=setTimeout(()=>{btn.textContent=was},1800)}
 /* someone opened a shared link: show that person's summary first, live */
 if(SHARED_USER&&GH_NAME.test(SHARED_USER)){sumMode='visit';sumView.hidden=false;sumView.classList.add('sum-loading');sumX.hidden=true;
-  fetchRecap(SHARED_USER).then(d=>{CUR=d;openSummary(d,'visit')}).catch(()=>{sumView.hidden=true})}
+  loadShared()}
+function loadShared(){sumView.classList.remove('sum-missing');sumView.classList.add('sum-loading');sumMain.disabled=false;
+  fetchRecap(SHARED_USER).then(d=>{CUR=d;openSummary(d,'visit')}).catch(err=>showMissing(SHARED_USER,err&&err.status))}
+/* the link names nobody (404, or a name GitHub can't have), or GitHub didn't answer: say which, and offer the way on */
+function showMissing(u,status){const gone=status===404||status===400;sumMode=gone?'missing':'retry';
+  sumView.classList.remove('sum-loading');sumView.classList.add('sum-missing');sumIn.classList.add('on');
+  sumView.querySelector('.sum-av b').textContent='?';sumView.querySelector('.sum-brand').textContent='@'+u;
+  sumView.querySelector('.miss-eye').textContent=gone?'Nobody here':'Not this time';
+  const mt=sumView.querySelector('.miss-t'),h=`<span class="nw">@${esc(u)}</span>`;   // the handle never breaks at its hyphen; long ones get smaller type
+  mt.innerHTML=gone?`${h} isn’t on GitHub.`:`${h}’s year didn’t load.`;mt.style.fontSize=(u.length<=10?44:u.length<=15?36:u.length<=22?28:22)+'px';
+  sumView.querySelector('.miss-why').textContent=gone?'There’s no GitHub account with that name, so there’s no year to show. The link may have a typo.':'GitHub didn’t answer in time. It usually works on the next try.';
+  sumMain.textContent=gone?'Unwrap your year':'Try again';sumAlt.textContent=gone?'':'Unwrap your year';sumAlt.hidden=gone}
 againBtn.onclick=e=>{e.stopPropagation();if(replaying)return;replaying=true;w3.update(o3({revealed:true,source:againBtn}))};
 
 begin.onclick=toAsk;
