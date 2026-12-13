@@ -1546,8 +1546,8 @@ function showMissing(u,status){const gone=status===404||status===400;sumMode=gon
   sumView.querySelector('.miss-sym').innerHTML=MISS_SYM[gone?'gone':'retry'];
   const h=`<span class="nw">“@${esc(u)}”</span>`,mt=sumView.querySelector('.miss-t');   // the handle never breaks at its hyphen
   mt.innerHTML=gone?`No GitHub account called ${h}`:`Couldn’t load this year`;mt.style.fontSize=gone&&u.length>16?'20px':'';
-  sumView.querySelector('.miss-why').textContent=gone?'Check the link for a typo, or unwrap your own year.':'GitHub didn’t respond. Check your connection and try again.';
-  sumMain.textContent=gone?'Unwrap Your Year':'Try Again';sumAlt.textContent=gone?'':'Unwrap Your Year';sumAlt.hidden=gone;
+  sumView.querySelector('.miss-why').textContent=gone?'Check the link for a typo, or try another name.':'GitHub didn’t respond. Check your connection and try again.';
+  sumMain.textContent=gone?'Try Another Name':'Try Again';sumAlt.textContent=gone?'':'Try Another Name';sumAlt.hidden=gone;
   requestAnimationFrame(()=>requestAnimationFrame(()=>sumView.classList.add('shown')))}
 againBtn.onclick=e=>{e.stopPropagation();if(replaying)return;replaying=true;w3.update(o3({revealed:true,source:againBtn}))};
 
