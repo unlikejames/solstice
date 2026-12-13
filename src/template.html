@@ -475,7 +475,6 @@ function wallAddOwn(login){if(!login)return;const k=login.toLowerCase();
     .wpill{position:absolute;left:0;top:0;display:flex;align-items:center;gap:8px;height:40px;padding:0 16px 0 5px;border-radius:20px;
       font:600 14px/1 Geist,system-ui,sans-serif;letter-spacing:-.01em;white-space:nowrap;pointer-events:auto;cursor:grab;user-select:none;
       will-change:transform;touch-action:none;transition:scale .18s cubic-bezier(.3,1.6,.5,1);box-shadow:none;filter:none}   /* flat: no shadow anywhere */
-    .wpill.squash{scale:1.1 .82;transition:scale .06s ease-out}
     #wallHint{position:fixed;left:28px;top:24px;font:500 11px/1.4 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.14em;text-transform:uppercase;color:rgba(255,255,255,.55);pointer-events:none;opacity:0;transition:opacity .6s}
     #wallHint.on{opacity:1}
     .wpill:active{cursor:grabbing}
@@ -492,7 +491,7 @@ function wallAddOwn(login){if(!login)return;const k=login.toLowerCase();
   const COLORS=['#ff5a5f','#ffb400','#12c2a3','#7b61ff','#ff6fb5','#36b9ff','#9be15d','#ff8a3d','#c86bff','#00d1d1'];
   const hue=s=>{let h=0;for(const c of s)h=(h*31+c.charCodeAt(0))|0;return COLORS[Math.abs(h)%COLORS.length]};
   const ink=c=>{const n=parseInt(c.slice(1),16),l=(.299*(n>>16)+.587*(n>>8&255)+.114*(n&255))/255;return l>.62?'#121212':'#fff'};
-  const engine=Engine.create({positionIterations:12,velocityIterations:10});engine.gravity.scale=.0012;const world=engine.world;   // extra solver passes: pills rest on each other instead of sinking in, so they never overlap and need no shadows
+  const engine=Engine.create({positionIterations:12,velocityIterations:10,enableSleeping:true});const world=engine.world;   // default gravity; resting pills sleep, so a settled pile stays perfectly still   // extra solver passes: pills rest on each other instead of sinking in, so they never overlap and need no shadows
   let fixed=[];const pills=new Map();
   function bounds(){Composite.remove(world,fixed);const W=innerWidth,H=innerHeight,s=stage.getBoundingClientRect(),T=200;
     Object.assign(shade.style,{left:s.left+'px',top:s.top+'px',width:s.width+'px',height:s.height+'px',borderRadius:getComputedStyle(stage).borderRadius});
@@ -507,8 +506,9 @@ function wallAddOwn(login){if(!login)return;const k=login.toLowerCase();
     const el=document.createElement('div');el.className='wpill'+(own?' own':'');const c=hue(k);el.style.background=c;el.style.color=ink(c);
     el.innerHTML=`<img alt="" src="${esc(p.avatar)}" referrerpolicy="no-referrer"><span>@${esc(p.login)}</span>`;el.title=`@${p.login}'s year`;
     box.appendChild(el);const w=el.offsetWidth,h=40;
-    const body=Bodies.rectangle(spot(w),-60-Math.random()*240,w,h,{chamfer:{radius:h/2},restitution:.32,friction:.06,frictionAir:.01,density:.0018});
-    Body.setAngle(body,(Math.random()-.5)*1.2);Body.setAngularVelocity(body,(Math.random()-.5)*.08);Composite.add(world,body);
+    /* a soft landing: almost no bounce, enough grip to stop sliding, a little air drag to calm the spin */
+    const body=Bodies.rectangle(spot(w),-50-Math.random()*120,w,h,{chamfer:{radius:h/2},restitution:.05,friction:.4,frictionStatic:.9,frictionAir:.018,density:.003,sleepThreshold:40});
+    Body.setAngle(body,(Math.random()-.5)*.5);Body.setAngularVelocity(body,(Math.random()-.5)*.02);Composite.add(world,body);
     it={login:k,el,body,w,h,own};body.plugin.pill=it;pills.set(k,it);if(own)addX(it);grab(it);hint.textContent=`${Math.max(wallCount,pills.size)} ${Math.max(wallCount,pills.size)===1?'year':'years'} unwrapped · drag & throw`;hint.classList.add('on')};
   let wallCount=0;
   function addX(it){if(it.el.querySelector('.wx'))return;const x=document.createElement('button');x.className='wx';x.textContent='×';x.setAttribute('aria-label','Take my name off the wall');
@@ -522,7 +522,7 @@ function wallAddOwn(login){if(!login)return;const k=login.toLowerCase();
   function grab(it){it.el.addEventListener('pointerdown',e=>{if(e.button!==0)return;e.preventDefault();it.el.setPointerCapture(e.pointerId);
     const b=it.body,off={x:e.clientX-b.position.x,y:e.clientY-b.position.y},c=Math.cos(-b.angle),s=Math.sin(-b.angle);
     const c2=Constraint.create({pointA:{x:e.clientX,y:e.clientY},bodyB:b,pointB:{x:off.x*c-off.y*s,y:off.x*s+off.y*c},stiffness:.08,damping:.08,length:0});
-    Composite.add(world,c2);held={it,c:c2,x0:e.clientX,y0:e.clientY,t0:performance.now()};trail=[{x:e.clientX,y:e.clientY,t:performance.now()}]});
+    Matter.Sleeping.set(b,false);Composite.add(world,c2);held={it,c:c2,x0:e.clientX,y0:e.clientY,t0:performance.now()};trail=[{x:e.clientX,y:e.clientY,t:performance.now()}]});
     it.el.addEventListener('pointermove',e=>{if(!held||held.it!==it)return;held.c.pointA={x:e.clientX,y:e.clientY};
       const now=performance.now();trail.push({x:e.clientX,y:e.clientY,t:now});while(trail.length>2&&now-trail[0].t>90)trail.shift()});
     const up=e=>{if(!held||held.it!==it)return;Composite.remove(world,held.c);
@@ -537,18 +537,17 @@ function wallAddOwn(login){if(!login)return;const k=login.toLowerCase();
   let gx=0,sx0=screenX,sy0=screenY;
   let px=-1e4,py=-1e4;
   addEventListener('pointermove',e=>{gx=(e.clientX/innerWidth-.5)*1.4;px=e.clientX;py=e.clientY},{passive:true});
-  /* a hard landing squashes the pill for a moment */
-  Matter.Events.on(engine,'collisionStart',ev=>ev.pairs.forEach(pr=>{const s=Math.hypot(pr.bodyA.velocity.x-pr.bodyB.velocity.x,pr.bodyA.velocity.y-pr.bodyB.velocity.y);
-    if(s<7)return;for(const bd of [pr.bodyA,pr.bodyB]){const p=bd.plugin&&bd.plugin.pill;if(p&&!p.el.classList.contains('squash')){p.el.classList.add('squash');setTimeout(()=>p.el.classList.remove('squash'),70)}}}));
+
   document.addEventListener('pointerleave',()=>{gx=0});
-  let last=performance.now();
+  let last=performance.now(),acc=0;const STEP=1000/60;
   (function step(now){requestAnimationFrame(step);if(document.hidden){last=now;return}
-    const dt=Math.min(32,now-last);last=now;
-    engine.gravity.x+=(gx-engine.gravity.x)*.06;engine.gravity.y=1;
-    const dx=screenX-sx0,dy=screenY-sy0;if(dx||dy){sx0=screenX;sy0=screenY;pills.forEach(p=>Body.setVelocity(p.body,{x:p.body.velocity.x-dx*.35,y:p.body.velocity.y-dy*.35-Math.min(6,Math.abs(dx)+Math.abs(dy))*.4}))}
+    acc+=Math.min(100,now-last);last=now;
+    const g0=engine.gravity.x;engine.gravity.x+=(gx-engine.gravity.x)*.06;engine.gravity.y=1;
+    if(Math.abs(engine.gravity.x-g0)>.002)pills.forEach(p=>Matter.Sleeping.set(p.body,false));   // a tilt wakes the pile
+    const dx=screenX-sx0,dy=screenY-sy0;if(dx||dy){sx0=screenX;sy0=screenY;pills.forEach(p=>Matter.Sleeping.set(p.body,false));pills.forEach(p=>Body.setVelocity(p.body,{x:p.body.velocity.x-dx*.35,y:p.body.velocity.y-dy*.35-Math.min(6,Math.abs(dx)+Math.abs(dy))*.4}))}
     /* the cursor nudges pills it passes, without grabbing them */
-    if(!held)pills.forEach(p=>{const b=p.body,dx=b.position.x-px,dy=b.position.y-py,d=Math.hypot(dx,dy);if(d<90&&d>1){const k=(90-d)/90*.0009*b.mass;Body.applyForce(b,b.position,{x:dx/d*k,y:dy/d*k})}});
-    Engine.update(engine,dt);
+    if(!held)pills.forEach(p=>{const b=p.body,dx=b.position.x-px,dy=b.position.y-py,d=Math.hypot(dx,dy);if(d<90&&d>1){Matter.Sleeping.set(b,false);const k=(90-d)/90*.0009*b.mass;Body.applyForce(b,b.position,{x:dx/d*k,y:dy/d*k})}});
+    for(let n=0;acc>=STEP&&n<4;n++){Engine.update(engine,STEP);acc-=STEP}if(acc>STEP)acc=0;   // fixed 60Hz steps: the same physics at any frame rate
     pills.forEach(p=>{const b=p.body;if(b.position.y>innerHeight+300||b.position.x<-400||b.position.x>innerWidth+400){Body.setPosition(b,{x:spot(p.w),y:-80});Body.setVelocity(b,{x:0,y:0})}
       p.el.style.transform=`translate(${(b.position.x-p.w/2).toFixed(1)}px,${(b.position.y-p.h/2).toFixed(1)}px) rotate(${b.angle.toFixed(3)}rad)`})})(last);
   /* the list: everyone at load, dropping in one after another; then anyone new every 30 seconds */
