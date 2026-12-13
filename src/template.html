@@ -550,20 +550,13 @@ function wallAddOwn(login){if(!login)return;const k=login.toLowerCase();
       Body.setVelocity(it.body,{x:Math.max(-40,Math.min(40,(b.x-a.x)*f)),y:Math.max(-40,Math.min(40,(b.y-a.y)*f))});
       Body.setAngularVelocity(it.body,(b.x-a.x)*f*.004)};
     it.el.addEventListener('pointerup',up);it.el.addEventListener('pointercancel',up)}
-  /* gravity leans toward the mouse; moving the browser window shakes the pile */
-  let gx=0,sx0=screenX,sy0=screenY;
-  let px=-1e4,py=-1e4;
-  addEventListener('pointermove',e=>{gx=(e.clientX/innerWidth-.5)*1.4;px=e.clientX;py=e.clientY},{passive:true});
-
-  document.addEventListener('pointerleave',()=>{gx=0});
+  /* pills only move when someone grabs one (or moves the browser window, which shakes the pile); the mouse passing by leaves them alone */
+  let sx0=screenX,sy0=screenY;
   let last=performance.now(),acc=0;const STEP=1000/60;
   (function step(now){requestAnimationFrame(step);if(document.hidden){last=now;return}
     acc+=Math.min(100,now-last);last=now;
-    const g0=engine.gravity.x;engine.gravity.x+=(gx-engine.gravity.x)*.06;engine.gravity.y=1;
-    if(Math.abs(engine.gravity.x-g0)>.002)pills.forEach(p=>Matter.Sleeping.set(p.body,false));   // a tilt wakes the pile
+    engine.gravity.x=0;engine.gravity.y=1;
     const dx=screenX-sx0,dy=screenY-sy0;if(dx||dy){sx0=screenX;sy0=screenY;pills.forEach(p=>Matter.Sleeping.set(p.body,false));pills.forEach(p=>Body.setVelocity(p.body,{x:p.body.velocity.x-dx*.35,y:p.body.velocity.y-dy*.35-Math.min(6,Math.abs(dx)+Math.abs(dy))*.4}))}
-    /* the cursor nudges pills it passes, without grabbing them */
-    if(!held)pills.forEach(p=>{const b=p.body,dx=b.position.x-px,dy=b.position.y-py,d=Math.hypot(dx,dy);if(d<90&&d>1){Matter.Sleeping.set(b,false);const k=(90-d)/90*.0009*b.mass;Body.applyForce(b,b.position,{x:dx/d*k,y:dy/d*k})}});
     for(let n=0;acc>=STEP&&n<4;n++){Engine.update(engine,STEP);acc-=STEP}if(acc>STEP)acc=0;   // fixed 60Hz steps: the same physics at any frame rate
     pills.forEach(p=>{const b=p.body;if(b.position.y>innerHeight+300||b.position.x<-400||b.position.x>innerWidth+400){Body.setPosition(b,{x:spot(p.w),y:-80});Body.setVelocity(b,{x:0,y:0})}
       p.el.style.transform=`translate(${(b.position.x-p.w/2).toFixed(1)}px,${(b.position.y-p.h/2).toFixed(1)}px) rotate(${b.angle.toFixed(3)}rad)`})})(last);
