@@ -1350,8 +1350,7 @@ function fillSummary(d){const a=d.cards.archetype||{},login=d.user?.login||'';
   if(sumTilt)sumTilt.stop();const cv=document.createElement('canvas');h.querySelector('canvas').replaceWith(cv);sumTilt=tiltTitle(cv,(a.name||'')+'.');
   sumIn.classList.add('on');sumTilt.play(1500);if(a.icon)SolsticeIcons.show(sumView.querySelector('.sum-ico'),a.icon)}
 function openSummary(d,mode,quiet){sumMode=mode;if(mode!=='own')dropShareWave();sumView.hidden=false;sumView.classList.remove('sum-loading');sumX.hidden=mode!=='own';
-  if(mode==='own'){const canFiles=!!(navigator.canShare&&navigator.canShare({files:[new File([new Blob()],'x.png',{type:'image/png'})]}));
-    sumMain.textContent=canFiles?'Share image':'Save image';sumAlt.textContent='Copy link'}
+  if(mode==='own'){sumMain.textContent='Save image';sumAlt.textContent='Share link'}
   else{sumMain.textContent='Watch the whole year';sumAlt.textContent='Make your own'}
   if(!quiet)sumView.animate([{opacity:0,transform:'translateY(24px)'},{opacity:1,transform:'none'}],{duration:420/TS(),easing:'cubic-bezier(.22,1,.36,1)'});
   fillSummary(d)}
@@ -1376,13 +1375,18 @@ sumMain.onclick=async()=>{
   if(sumMode!=='own'){closeSummary();setUser(SHARED_USER);toLoader(begin);return}   // a visitor: play this person's whole year
   const login=CUR.user?.login||'',url=shareUrl(login),blob=await makeShareImage(CUR),file=new File([blob],`solstice-2026-${login}.png`,{type:'image/png'});
   try{
-    if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:'Solstice',text:`My 2026 on GitHub, in three chapters. ${url}`});return}
+    /* iPhone/iPad: a download lands in Files, not Photos, so the share sheet opens with just the image, where "Save Image" puts it in Photos */
+    const iOS=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+    if(iOS&&navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file]});return}
     const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=file.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);
     sumFlash(sumMain,'Saved')
   }catch(err){if(err&&err.name!=='AbortError')sumFlash(sumMain,'Try again')}};
 sumAlt.onclick=async()=>{
   if(sumMode!=='own'){location.href=location.origin+'/';return}
-  try{await navigator.clipboard.writeText(shareUrl(CUR.user?.login||''));sumFlash(sumAlt,'Link copied')}catch{sumFlash(sumAlt,shareUrl(CUR.user?.login||'').replace(/^https?:\/\//,''))}};
+  const url=shareUrl(CUR.user?.login||'');
+  /* phones (and browsers that have one): the system share sheet with the link; elsewhere the link is copied */
+  if(navigator.share&&(matchMedia('(pointer: coarse)').matches||!navigator.clipboard)){try{await navigator.share({title:'Solstice',text:'My 2026 on GitHub, in three chapters.',url});return}catch(err){if(err&&err.name==='AbortError')return}}
+  try{await navigator.clipboard.writeText(url);sumFlash(sumAlt,'Link copied')}catch{sumFlash(sumAlt,url.replace(/^https?:\/\//,''))}};
 function sumFlash(btn,txt){const was=btn.textContent;btn.textContent=txt;clearTimeout(btn._t);btn._t=setTimeout(()=>{btn.textContent=was},1800)}
 /* someone opened a shared link: show that person's summary first, live */
 if(SHARED_USER&&GH_NAME.test(SHARED_USER)){sumMode='visit';sumView.hidden=false;sumView.classList.add('sum-loading');sumX.hidden=true;
