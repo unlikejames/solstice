@@ -553,7 +553,10 @@ function wallAddOwn(login){if(!login)return;const k=login.toLowerCase();
       p.el.style.transform=`translate(${(b.position.x-p.w/2).toFixed(1)}px,${(b.position.y-p.h/2).toFixed(1)}px) rotate(${b.angle.toFixed(3)}rad)`})})(last);
   /* the list: everyone at load, dropping in one after another; then anyone new every 30 seconds */
   let first=true;
-  function load(){fetch(WALL_API+'/api/wall').then(r=>r.ok?r.json():[]).then(j=>{const list=Array.isArray(j)?j:j&&j.people;wallCount=(j&&j.count)||0;if(!Array.isArray(list))return;
+  /* prototype only (never on the live site): while the live wall is empty or unreachable, sample pills stand in so the effect can be seen */
+  const demo=()=>{const c=['#ff5a5f','#ffb400','#12c2a3','#7b61ff','#ff6fb5','#36b9ff'];return{count:0,people:Array.from({length:28},(_,i)=>({login:`sample-${String(i+1).padStart(2,'0')}`,
+    avatar:'data:image/svg+xml,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 8 8"><rect width="8" height="8" fill="#eee"/><path d="M2 2h1v1H2zM5 2h1v1H5zM1 4h6v1H1zM2 5h4v1H2z" fill="${c[i%6]}"/></svg>`)}))}};
+  function load(){fetch(WALL_API+'/api/wall').then(r=>r.ok?r.json():null).catch(()=>null).then(j=>{if(WALL_API&&(!j||!(j.people||j).length))j=demo();const list=Array.isArray(j)?j:j&&j.people;wallCount=(j&&j.count)||0;if(!Array.isArray(list))return;
     const fresh=list.filter(p=>p&&p.login&&!pills.has(p.login.toLowerCase())).reverse();
     if(still&&first){fresh.forEach(p=>wallPill(p,p.login.toLowerCase() in WALL_KEYS));for(let i=0;i<600;i++)Engine.update(engine,16.7);first=false;return}   // reduced motion: a settled pile
     fresh.forEach((p,i)=>setTimeout(()=>wallPill(p,p.login.toLowerCase() in WALL_KEYS),first?300+i*140:i*400));first=false}).catch(()=>{})}
