@@ -145,6 +145,9 @@ canvas.full{position:absolute;inset:0;width:100%;height:100%;display:block}
 .ask-field.off .vx-holder{opacity:.3}
 .ask-err{min-height:20px;margin-top:12px;font:400 13px/1.4 Geist,sans-serif;color:#9a9a9a;transition:opacity .2s}
 .ask-err.bad{color:#ff7a7e}
+.snd{position:absolute;top:79px;right:22px;z-index:60;width:30px;height:30px;border:0;border-radius:50%;display:grid;place-items:center;padding:0;
+  background:rgba(255,255,255,.1);color:#d8d8d8;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);cursor:pointer;opacity:0;transition:opacity .4s,background .2s}
+.snd.on{opacity:1}.snd:hover{background:rgba(255,255,255,.18)}.snd .x{display:none}.snd.off .x{display:block}.snd.off .w{display:none}
 .sr-only{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
 /* a clear ring for keyboard focus only (never on tap or click) */
 button:focus-visible,[tabindex]:focus-visible,a:focus-visible{outline:2px solid #f5f5f5;outline-offset:3px}
@@ -328,6 +331,7 @@ button:focus-visible,[tabindex]:focus-visible,a:focus-visible{outline:2px solid 
 <body>
 <canvas id="amb" aria-hidden="true"></canvas>
 <div class="stage" id="stage">
+  <button class="snd" id="snd" type="button" aria-label="Sound" aria-pressed="true" hidden><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M4 9.5h3.2L12 5.6v12.8l-4.8-3.9H4z" fill="currentColor"/><path class="w" d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.6a7.6 7.6 0 0 1 0 10.8" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><path class="x" d="M16 9.5l5 5m0-5l-5 5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></button>
   <div class="view" id="loader">
     <canvas class="full" id="spiral" data-dw-live></canvas>
     <div class="ld-top" id="ldtop"></div>
@@ -407,9 +411,17 @@ document.documentElement.style.setProperty('--sh',STAGE_H+'px');if(STAGE_H<780)d
 /*DEEPSEA*/
 /*RIBBON*/
 /*ICONS*/
+/*MUSIC*/
 /*GRADFN*/
 
 const stage=document.getElementById('stage');
+/* music: starts on a tap (browsers allow sound only after one), follows the story's cues, one button mutes it and the choice is remembered */
+const M=window.SolsticeMusic,sndBtn=document.getElementById('snd');
+function sndShow(on){if(!M)return;sndBtn.hidden=false;sndBtn.classList.toggle('on',on)}
+function sndSync(){sndBtn.classList.toggle('off',M.muted);sndBtn.setAttribute('aria-pressed',String(!M.muted));sndBtn.setAttribute('aria-label',M.muted?'Sound off. Turn sound on':'Sound on. Turn sound off')}
+const cue=(n,d)=>{if(M)M.cue(n,d)};
+if(M){sndSync();sndBtn.addEventListener('pointerdown',e=>e.stopPropagation());sndBtn.addEventListener('pointerup',e=>e.stopPropagation());
+  sndBtn.onclick=e=>{e.stopPropagation();M.start();M.toggle();sndSync()}}
 function fit(){if(innerWidth<=500){stage.style.transform=`scale(${innerWidth/390})`;return}const k=Math.min(1,(innerHeight-24)/844,(innerWidth-24)/390);stage.style.transform=k<1?`scale(${k})`:''}
 fit();addEventListener('resize',fit);
 
@@ -1013,6 +1025,7 @@ function toResults(){(recapP||Promise.resolve()).then(()=>{goNext();later(spiral
 function alignCal(){}   // the row's flexbox does the aligning now
 function startBegin(){alignCal();typeIn('in three',700)}
 function backToBegin(){                                    // instant, under whatever is covering it
+  cue('stop');sndShow(false);
   timers.forEach(clearTimeout);timers=[];spiralStop();w1.update(o1({revealed:false}));w1.reset();w2.update(o2({revealed:false}));w2.reset();
   askReady();startBegin()}
 
@@ -1043,7 +1056,7 @@ metal(document.getElementById('sumMain'),{height:52,radius:26,width:'100%',outli
 askReady();
 
 try{const last=localStorage.getItem('solstice:user');if(last){askInput.value=last;askReady()}}catch(e){}
-askForm.addEventListener('submit',async e=>{e.preventDefault();const u=askInput.value.trim().replace(/^@/,'');if(!GH_NAME.test(u))return;
+askForm.addEventListener('submit',async e=>{e.preventDefault();if(M)M.start();const u=askInput.value.trim().replace(/^@/,'');if(!GH_NAME.test(u))return;
   askGo.disabled=true;askField.classList.add('off');askErr.classList.remove('bad');askErr.textContent='Checking…';
   let ok=false,login=u;
   try{const r=await fetch(`https://api.github.com/users/${encodeURIComponent(u)}`);
@@ -1068,15 +1081,15 @@ function focusWhenReady(el,after=0){const t0=performance.now();function tryIt(){
 function run(){
   timers.forEach(clearTimeout);timers=[];cancelAnimationFrame(scrubRaf);
   spiralStop();if(sx)sx.clearRect(0,0,390,STAGE_H);else SG.clear();think.innerHTML='';document.getElementById('ldtop').style.opacity=1;
-  orbReset();storyReset();
+  orbReset();storyReset();cue('orb');sndShow(true);
   WORDS.forEach((w,i)=>later(()=>thinkSet(w),i*HOLD));
   later(()=>{
     const grow=()=>{thinkOut();document.getElementById('ldtop').style.opacity=0;
-      orbGrow(()=>{spiralStart();orbEl.style.transition=`opacity ${.35/TS()}s ease`;orbEl.style.opacity=0;later(toResults,3000)})};
+      orbGrow(()=>{cue('spiral',{dur:3/TS()+.874/TS()});spiralStart();orbEl.style.transition=`opacity ${.35/TS()}s ease`;orbEl.style.opacity=0;later(toResults,3000)})};
     if(RECAP||!recapP){grow();return}
     /* a first visit still waiting on GitHub and the AI: the orb stays, and its line says what's happening */
     let done=false;const t0=performance.now();
-    WAIT_LINES.forEach(([t,txt])=>later(()=>{if(!done)thinkSet(txt)},t));
+    cue('wait');WAIT_LINES.forEach(([t,txt])=>later(()=>{if(!done)thinkSet(txt)},t));
     recapP.then(()=>{done=true;later(grow,Math.max(0,700-(performance.now()-t0)))});   // never cut a line off the instant it appears
   },WORDS.length*HOLD);
 }
@@ -1339,6 +1352,7 @@ function slideSpeech(el){const out=[];(function walk(n){if(n.nodeType===3){const
   return out.join(' ').replace(/\s+/g,' ').trim()}
 const srSay=document.getElementById('srSay');
 function land(el){
+  if(el===closeCard)cue('close');
   srSay.textContent='';setTimeout(()=>{srSay.textContent=slideSpeech(el)},120);   // read the new page aloud once it lands
   if(el===closeCard){primeShareWave();const h=el.querySelector('.close-t');   // the same liquid, rising, flowing-halo type as the numbers and chapter titles
     if(!h._tilt)h._tilt=tiltTitle(h.querySelector('canvas'),'That was your 2026.',{lines:['That was','your 2026.'],weight:600,size:62,track:.04,top:62,h:300,lh:1.12});
@@ -1417,16 +1431,18 @@ function goNext(){
   if(chapterStart){const color=to===closeCard||to.dataset.reveal?CLOSE_COLOR:CHAPTERS[+to.dataset.chap].color;
     const show=()=>{if(story.hidden){story.hidden=false;story.animate([{opacity:0},{opacity:1}],{duration:380/TS(),easing:'ease-out'})}
       slides.forEach(s=>s.classList.remove('on'));to.classList.add('on');land(to);cur=n;setProg(n)};
+    const hit=.874/TS();   // the band covers the screen at 46% of its 1.9s: that's where the music hits
+    if(to.dataset.opener)cue('chapter',{n:+to.dataset.chap,hit});else if(to.dataset.reveal)cue('reveal',{hit});else cue('close');
     if(to.dataset.opener){show();playRibbon(rb,ribCv,color,null,()=>{busy=false},TS)}   // the chapter name rises as the band comes in
     else playRibbon(rb,ribCv,color,show,()=>{busy=false},TS)}
-  else{splitTo(from,to,()=>{busy=false});cur=n;setProg(n)}
+  else{if(to!==closeCard)cue('page');splitTo(from,to,()=>{busy=false});cur=n;setProg(n)}   // no tick under the reveal's last chord
 }
 function storyReset(){dropShareWave();autoStop();replaying=false;cur=-1;busy=false;story.hidden=true;slides.forEach(s=>s.classList.remove('on'));ribCv.style.display='none';setProg(-1);landTimers.forEach(clearTimeout)}
 function goPrev(){   // back to the previous card; chapter pages are skipped (they are intros, not content)
   if(busy||!slides.length||slides[cur]?.dataset.error)return;
   let n=cur-1;while(n>=0&&slides[n].dataset.opener)n--;
   if(n<0){const el=slides[cur];if(el&&!el.dataset.opener)land(el);return}   // first card: start it again
-  busy=true;const from=slides[cur],to=slides[n];splitTo(from,to,()=>{busy=false},true);cur=n;setProg(n)}
+  busy=true;cue('page');const from=slides[cur],to=slides[n];splitTo(from,to,()=>{busy=false},true);cur=n;setProg(n)}
 let holdT=0,held=false,downX=0;
 story.addEventListener('pointerdown',e=>{if(e.target.closest('#again,#shareBtn,.vx-holder'))return;downX=e.clientX;held=false;clearTimeout(holdT);
   holdT=setTimeout(()=>{held=true;AUTO.hold=true;story.classList.add('held')},220)});   // hold: pause
@@ -1503,7 +1519,7 @@ function fillSummary(d){const a=d.cards.archetype||{},login=d.user?.login||'';
   const h=sumView.querySelector('.sum-t');h.setAttribute('aria-label',(a.name||'')+'.');
   if(sumTilt)sumTilt.stop();const cv=document.createElement('canvas');h.querySelector('canvas').replaceWith(cv);sumTilt=tiltTitle(cv,(a.name||'')+'.');
   sumIn.classList.add('on');sumTilt.play(1500);if(a.icon)SolsticeIcons.show(sumView.querySelector('.sum-ico'),a.icon)}
-function openSummary(d,mode,quiet){sumMode=mode;focusWhenReady(sumMain,450);   // keyboard and screen reader users land on its first action
+function openSummary(d,mode,quiet){sumMode=mode;if(!quiet){if(mode==='own')cue('summary');focusWhenReady(sumMain,450)}   // quiet: laid out unseen, ahead of the share wave   // keyboard and screen reader users land on its first action
   if(mode!=='own')dropShareWave();sumView.hidden=false;sumView.classList.remove('sum-loading');sumX.hidden=mode!=='own';
   if(mode==='own'){sumMain.textContent='Save image';sumAlt.textContent='Share link'}
   else{sumMain.textContent='Watch the whole year';sumAlt.textContent='Make your own'}
@@ -1524,13 +1540,13 @@ function closeSummary(){sumIn.classList.remove('on');if(sumMode==='own'&&!story.
 shareBtn.onclick=e=>{e.stopPropagation();if(!CUR)return;clearTimeout(w4Off);
   if(!w4){openSummary(CUR,'own');return}
   /* if anything changed since the last picture, take a fresh one first (rarely more than a blink), so the press always gets the wave */
-  const w=w4;Promise.race([w.prepare().catch(()=>{}),new Promise(k=>setTimeout(k,450))]).then(()=>{if(w4!==w)return;w4Open=true;w.update(o4({revealed:true,source:shareBtn}));focusWhenReady(sumMain,700)})};
+  const w=w4;Promise.race([w.prepare().catch(()=>{}),new Promise(k=>setTimeout(k,450))]).then(()=>{if(w4!==w)return;w4Open=true;w.update(o4({revealed:true,source:shareBtn}));cue('summary');focusWhenReady(sumMain,700)})};
 sumX.onclick=closeSummary;
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&sumOpen()&&sumMode==='own')closeSummary()});
 sumMain.onclick=async()=>{
   if(sumMode==='missing'){leaveMissing();return}                          // nobody to show: start your own
   if(sumMode==='retry'){sumMain.disabled=true;sumMain.textContent='Loading…';loadShared();return}
-  if(sumMode!=='own'){closeSummary();setUser(SHARED_USER);toLoader(begin);return}   // a visitor: play this person's whole year
+  if(sumMode!=='own'){if(M)M.start();closeSummary();setUser(SHARED_USER);toLoader(begin);return}   // a visitor: play this person's whole year
   const login=CUR.user?.login||'',url=shareUrl(login),blob=await makeShareImage(CUR),file=new File([blob],`solstice-2026-${login}.png`,{type:'image/png'});
   try{
     /* iPhone/iPad: a download lands in Files, not Photos, so the share sheet opens with just the image, where "Save Image" puts it in Photos */
@@ -1571,7 +1587,7 @@ function showMissing(u,status){const gone=status===404||status===400;sumMode=gon
   requestAnimationFrame(()=>requestAnimationFrame(()=>sumView.classList.add('shown')))}
 againBtn.onclick=e=>{e.stopPropagation();if(replaying)return;replaying=true;w3.update(o3({revealed:true,source:againBtn}))};
 
-begin.onclick=toAsk;
+begin.onclick=()=>{if(M)M.start();toAsk()};
 if(/netlify\.app$/.test(location.hostname)&&!new URLSearchParams(location.search).has('dev'))document.documentElement.classList.add('live');
 
 /* Ambient backdrop (desktop only). Every few frames: copy what the stage's canvases show into a tiny picture
