@@ -347,7 +347,7 @@ canvas.full{position:absolute;inset:0;width:100%;height:100%;display:block}
       <div class="sum-stats"></div>
       <canvas class="sum-grid" aria-label="Contributions, every day of 2026"></canvas>
       </div>
-      <div class="sum-act"><button class="sum-main" id="sumMain"></button><button class="again-link sum-alt" id="sumAlt"></button></div>
+      <div class="sum-act"><button class="sum-main begin" id="sumMain"></button><button class="again-link sum-alt" id="sumAlt"></button></div>
     </div>
   </section>
 </div>
@@ -383,6 +383,59 @@ document.documentElement.style.setProperty('--sh',STAGE_H+'px');if(STAGE_H<780)d
 const stage=document.getElementById('stage');
 function fit(){if(innerWidth<=500){stage.style.transform=`scale(${innerWidth/390})`;return}const k=Math.min(1,(innerHeight-24)/844,(innerWidth-24)/390);stage.style.transform=k<1?`scale(${k})`:''}
 fit();addEventListener('resize',fit);
+
+/* Metal buttons where metal-fx can't run. metal-fx needs WebGL2; some phones don't offer it (or refuse it
+   when busy) and the library then shows a plain white pill. This draws the same liquid chrome with WebGL1,
+   one shared context for every such button, copied into a canvas behind each label. A finger lights it. */
+(function metalFallback(){
+  const css=document.createElement('style');css.textContent='[data-metal-fx-unsupported]{background:transparent!important;position:relative}[data-metal-fx-unsupported]>canvas.mfb{position:absolute;inset:0;width:100%;height:100%;border-radius:inherit;pointer-events:none}';
+  document.head.appendChild(css);
+  let gl=null,cv=null,U=null;const items=new Set();
+  function init(){cv=document.createElement('canvas');gl=cv.getContext('webgl',{premultipliedAlpha:true,antialias:false});if(!gl)return false;
+    const VS='attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}';
+    const FS=`precision highp float;uniform vec2 R;uniform float t;uniform vec3 P;
+      float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+      float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+1.),f.x),f.y);}
+      float fbm(vec2 p){float s=0.,a=.5;for(int i=0;i<4;i++){s+=a*n(p);p=p*2.03+vec2(1.7,9.2);a*=.5;}return s;}
+      void main(){vec2 px=gl_FragCoord.xy,uv=px/R.y;
+        vec2 q=uv+vec2(t*.06,0.);
+        vec2 w=vec2(fbm(q*.7+t*.09),fbm(q*.7+vec2(5.2,1.3)-t*.08));
+        float f=fbm(q*.6+w*1.4);
+        float y=px.y/R.y,base=.5+.5*cos(6.2832*(y*.85+f*1.1-.15));
+        vec3 c=mix(vec3(.36,.39,.46),vec3(.98,.985,1.),smoothstep(.1,.95,base));
+        float band=fract(f*2.2-t*.04),e=smoothstep(.40,.48,abs(band-.5))*smoothstep(.3,.7,base);   /* thin rainbow seams on the bright folds */
+        vec3 iri=.5+.5*cos(6.2832*(f*4.+vec3(0.,.33,.67)+t*.12));
+        c=mix(c,iri,e*.85);
+        if(P.z>0.){float d=length(px-P.xy)/R.y;c+=.38*P.z*exp(-d*d*5.);}
+        vec2 hs=R*.5,pp=px-hs;float r=hs.y,sd=length(max(abs(pp)-vec2(hs.x-r,0.),0.))-r;
+        float al=clamp(.5-sd,0.,1.),rim=smoothstep(2.4,0.,abs(sd+1.3));
+        c=mix(c,vec3(1.),rim*.85);c=mix(c,c*.82,smoothstep(.55,1.,1.-y)*.4);
+        gl_FragColor=vec4(min(c,1.)*al,al);}`;
+    const sh=(t,s)=>{const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);return gl.getShaderParameter(o,gl.COMPILE_STATUS)?o:null};
+    const vs=sh(gl.VERTEX_SHADER,VS),fs=sh(gl.FRAGMENT_SHADER,FS);if(!vs||!fs)return false;
+    const pr=gl.createProgram();gl.attachShader(pr,vs);gl.attachShader(pr,fs);gl.linkProgram(pr);if(!gl.getProgramParameter(pr,gl.LINK_STATUS))return false;gl.useProgram(pr);
+    gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),gl.STATIC_DRAW);
+    const al=gl.getAttribLocation(pr,'a');gl.enableVertexAttribArray(al);gl.vertexAttribPointer(al,2,gl.FLOAT,false,0,0);
+    U=k=>gl.getUniformLocation(pr,k);return true}
+  function attach(el){if(el.__mfb)return;el.__mfb=1;if(!gl&&!init())return;
+    const c=document.createElement('canvas');c.className='mfb';el.prepend(c);
+    const it={el,c,x:c.getContext('2d'),px:0,py:0,glow:0,touching:false};items.add(it);
+    const at=e=>{const r=el.getBoundingClientRect();it.px=(e.clientX-r.left)/r.width;it.py=(e.clientY-r.top)/r.height};
+    el.addEventListener('pointerdown',e=>{at(e);it.touching=true},{passive:true});el.addEventListener('pointermove',e=>{at(e);if(e.pointerType==='mouse')it.touching=true},{passive:true});
+    ['pointerup','pointercancel','pointerleave'].forEach(k=>el.addEventListener(k,()=>it.touching=false,{passive:true}));
+    if(items.size===1)requestAnimationFrame(loop)}
+  const t0=performance.now();
+  function loop(now){requestAnimationFrame(loop);if(document.hidden)return;const t=(now-t0)/1000,d=Math.min(devicePixelRatio||1,2);
+    for(const it of items){if(!it.el.isConnected){items.delete(it);continue}
+      const r=it.el.getBoundingClientRect();if(r.width<4||r.height<4||r.bottom<0||r.top>innerHeight)continue;
+      const W=Math.round(r.width*d),H=Math.round(r.height*d);if(it.c.width!==W||it.c.height!==H){it.c.width=W;it.c.height=H}
+      if(cv.width<W||cv.height<H){cv.width=Math.max(cv.width,W);cv.height=Math.max(cv.height,H)}
+      it.glow+=((it.touching?1:0)-it.glow)*.15;
+      gl.viewport(0,0,W,H);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);
+      gl.uniform2f(U('R'),W,H);gl.uniform1f(U('t'),t+(r.left+r.top)*.01);gl.uniform3f(U('P'),it.px*W,(1-it.py)*H,it.glow);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
+      it.x.clearRect(0,0,W,H);it.x.drawImage(cv,0,cv.height-H,W,H,0,0,W,H)}}
+  const scan=()=>document.querySelectorAll('[data-metal-fx-unsupported]').forEach(attach);
+  new MutationObserver(scan).observe(document.body,{childList:true,subtree:true});scan()})();
 let slow=false;const TS=()=>slow?.25:1;
 
 /* =====================================================================
@@ -838,6 +891,7 @@ V.mountBeam(askField,{borderRadius:18});
 V.mountMetalButton(begin,{height:52,radius:26,width:'100%'});
 V.mountMetalButton(askGo,{height:40,radius:20});
 V.mountMetalButton(document.getElementById('shareBtn'),{height:52,radius:26,width:'100%',outline:false});
+V.mountMetalButton(document.getElementById('sumMain'),{height:52,radius:26,width:'100%',outline:false});   // the summary's Save/Share button gets the same metal
 askReady();
 
 try{const last=localStorage.getItem('solstice:user');if(last){askInput.value=last;askReady()}}catch(e){}
