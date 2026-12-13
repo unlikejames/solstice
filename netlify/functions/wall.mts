@@ -1,6 +1,6 @@
 // /api/wall — the people who have unwrapped their year, shown as pills beside the story on desktop.
 //
-// GET                 the 40 most recent names that are not hidden: [{ login, avatar }]
+// GET                 { count, people: the 40 most recent names that are not hidden, [{ login, avatar }] }
 // POST   {login}      adds a name when its story reaches the "You were …" card. The browser that adds it
 //                     gets a random key back; only that key can take the name off again.
 // DELETE ?u=&k=       hides the name (the X on your own pill). A hidden name is never added back.
@@ -23,7 +23,8 @@ export default async (req: Request) => {
 
   if (req.method === "GET") {
     const rows: any[] = await d.sql`SELECT login, avatar FROM wall WHERE NOT hidden ORDER BY added_at DESC LIMIT 40`
-    return json(rows, 200, {
+    const [c]: any[] = await d.sql`SELECT count(*)::int AS n FROM wall WHERE NOT hidden`
+    return json({ count: c?.n ?? rows.length, people: rows }, 200, {
       "Cache-Control": "public, max-age=0, must-revalidate",
       "Netlify-CDN-Cache-Control": "public, durable, max-age=30, stale-while-revalidate=60",   // cheap however many people watch
       "Access-Control-Allow-Origin": "*",

@@ -471,7 +471,11 @@ function wallAddOwn(login){if(!login)return;const k=login.toLowerCase();
     .stage{z-index:2}
     .wpill{position:absolute;left:0;top:0;display:flex;align-items:center;gap:8px;height:40px;padding:0 16px 0 5px;border-radius:20px;
       font:600 14px/1 Geist,system-ui,sans-serif;letter-spacing:-.01em;white-space:nowrap;pointer-events:auto;cursor:grab;user-select:none;
-      box-shadow:inset 0 1px 0 rgba(255,255,255,.35),inset 0 -2px 0 rgba(0,0,0,.18),0 6px 16px rgba(0,0,0,.35);will-change:transform;touch-action:none}
+      box-shadow:inset 0 1px 0 rgba(255,255,255,.35),inset 0 -2px 0 rgba(0,0,0,.18),0 calc(4px + var(--lift,0)*14px) calc(10px + var(--lift,0)*26px) rgba(0,0,0,calc(.32 + var(--lift,0)*.18));
+      will-change:transform;touch-action:none;transition:scale .18s cubic-bezier(.3,1.6,.5,1)}
+    .wpill.squash{scale:1.1 .82;transition:scale .06s ease-out}
+    #wallHint{position:fixed;left:28px;top:24px;font:500 11px/1.4 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.14em;text-transform:uppercase;color:rgba(255,255,255,.55);pointer-events:none;opacity:0;transition:opacity .6s}
+    #wallHint.on{opacity:1}
     .wpill:active{cursor:grabbing}
     .wpill img{width:30px;height:30px;border-radius:50%;background:rgba(0,0,0,.2);flex:none;pointer-events:none}
     .wpill.own{background:#fff!important;color:#121212!important}
@@ -480,6 +484,8 @@ function wallAddOwn(login){if(!login)return;const k=login.toLowerCase();
     .wpill.gone{transition:transform .25s ease,opacity .25s ease;opacity:0}`;
   document.head.appendChild(css);
   const box=document.createElement('div');box.id='wall';box.setAttribute('aria-label','People who have unwrapped their year');document.body.appendChild(box);
+  const hint=document.createElement('div');hint.id='wallHint';document.body.appendChild(hint);   // "128 years unwrapped · drag & throw", like Cloudstudio's toolkit label
+  const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
   const COLORS=['#ff5a5f','#ffb400','#12c2a3','#7b61ff','#ff6fb5','#36b9ff','#9be15d','#ff8a3d','#c86bff','#00d1d1'];
   const hue=s=>{let h=0;for(const c of s)h=(h*31+c.charCodeAt(0))|0;return COLORS[Math.abs(h)%COLORS.length]};
   const ink=c=>{const n=parseInt(c.slice(1),16),l=(.299*(n>>16)+.587*(n>>8&255)+.114*(n&255))/255;return l>.62?'#121212':'#fff'};
@@ -499,7 +505,8 @@ function wallAddOwn(login){if(!login)return;const k=login.toLowerCase();
     box.appendChild(el);const w=el.offsetWidth,h=40;
     const body=Bodies.rectangle(spot(w),-60-Math.random()*240,w,h,{chamfer:{radius:h/2},restitution:.32,friction:.06,frictionAir:.01,density:.0018});
     Body.setAngle(body,(Math.random()-.5)*1.2);Body.setAngularVelocity(body,(Math.random()-.5)*.08);Composite.add(world,body);
-    it={login:k,el,body,w,h,own};pills.set(k,it);if(own)addX(it);grab(it)};
+    it={login:k,el,body,w,h,own};body.plugin.pill=it;pills.set(k,it);if(own)addX(it);grab(it);hint.textContent=`${Math.max(wallCount,pills.size)} ${Math.max(wallCount,pills.size)===1?'year':'years'} unwrapped · drag & throw`;hint.classList.add('on')};
+  let wallCount=0;
   function addX(it){if(it.el.querySelector('.wx'))return;const x=document.createElement('button');x.className='wx';x.textContent='×';x.setAttribute('aria-label','Take my name off the wall');
     x.addEventListener('pointerdown',e=>e.stopPropagation());
     x.onclick=e=>{e.stopPropagation();const key=WALL_KEYS[it.login];
@@ -507,32 +514,45 @@ function wallAddOwn(login){if(!login)return;const k=login.toLowerCase();
       delete WALL_KEYS[it.login];wallSave();it.el.classList.add('gone');Composite.remove(world,it.body);pills.delete(it.login);setTimeout(()=>it.el.remove(),300)};
     it.el.appendChild(x)}
   /* grab and throw: a spring from the pointer to where the pill was held; letting go keeps its speed */
-  let held=null;
+  let held=null,trail=[];
   function grab(it){it.el.addEventListener('pointerdown',e=>{if(e.button!==0)return;e.preventDefault();it.el.setPointerCapture(e.pointerId);
     const b=it.body,off={x:e.clientX-b.position.x,y:e.clientY-b.position.y},c=Math.cos(-b.angle),s=Math.sin(-b.angle);
     const c2=Constraint.create({pointA:{x:e.clientX,y:e.clientY},bodyB:b,pointB:{x:off.x*c-off.y*s,y:off.x*s+off.y*c},stiffness:.08,damping:.08,length:0});
-    Composite.add(world,c2);held={it,c:c2,x0:e.clientX,y0:e.clientY,t0:performance.now()}});
-    it.el.addEventListener('pointermove',e=>{if(held&&held.it===it)held.c.pointA={x:e.clientX,y:e.clientY}});
+    Composite.add(world,c2);held={it,c:c2,x0:e.clientX,y0:e.clientY,t0:performance.now()};trail=[{x:e.clientX,y:e.clientY,t:performance.now()}]});
+    it.el.addEventListener('pointermove',e=>{if(!held||held.it!==it)return;held.c.pointA={x:e.clientX,y:e.clientY};
+      const now=performance.now();trail.push({x:e.clientX,y:e.clientY,t:now});while(trail.length>2&&now-trail[0].t>90)trail.shift()});
     const up=e=>{if(!held||held.it!==it)return;Composite.remove(world,held.c);
-      const still=Math.hypot(e.clientX-held.x0,e.clientY-held.y0)<6&&performance.now()-held.t0<300;held=null;
-      if(still)open(`/u/${encodeURIComponent(it.login)}`,'_blank','noopener')};   // a plain click opens their year
+      const click=Math.hypot(e.clientX-held.x0,e.clientY-held.y0)<6&&performance.now()-held.t0<300;held=null;
+      if(click){open(`/u/${encodeURIComponent(it.login)}`,'_blank','noopener');return}   // a plain click opens their year
+      /* the throw follows the hand: the pointer's speed over its last ~90ms becomes the pill's */
+      const a=trail[0],b=trail[trail.length-1],dt=Math.max(16,b.t-a.t),f=16.7/dt;
+      Body.setVelocity(it.body,{x:Math.max(-40,Math.min(40,(b.x-a.x)*f)),y:Math.max(-40,Math.min(40,(b.y-a.y)*f))});
+      Body.setAngularVelocity(it.body,(b.x-a.x)*f*.004)};
     it.el.addEventListener('pointerup',up);it.el.addEventListener('pointercancel',up)}
   /* gravity leans toward the mouse; moving the browser window shakes the pile */
   let gx=0,sx0=screenX,sy0=screenY;
-  addEventListener('pointermove',e=>{gx=(e.clientX/innerWidth-.5)*1.4},{passive:true});
+  let px=-1e4,py=-1e4;
+  addEventListener('pointermove',e=>{gx=(e.clientX/innerWidth-.5)*1.4;px=e.clientX;py=e.clientY},{passive:true});
+  /* a hard landing squashes the pill for a moment */
+  Matter.Events.on(engine,'collisionStart',ev=>ev.pairs.forEach(pr=>{const s=Math.hypot(pr.bodyA.velocity.x-pr.bodyB.velocity.x,pr.bodyA.velocity.y-pr.bodyB.velocity.y);
+    if(s<7)return;for(const bd of [pr.bodyA,pr.bodyB]){const p=bd.plugin&&bd.plugin.pill;if(p&&!p.el.classList.contains('squash')){p.el.classList.add('squash');setTimeout(()=>p.el.classList.remove('squash'),70)}}}));
   document.addEventListener('pointerleave',()=>{gx=0});
   let last=performance.now();
   (function step(now){requestAnimationFrame(step);if(document.hidden){last=now;return}
     const dt=Math.min(32,now-last);last=now;
     engine.gravity.x+=(gx-engine.gravity.x)*.06;engine.gravity.y=1;
     const dx=screenX-sx0,dy=screenY-sy0;if(dx||dy){sx0=screenX;sy0=screenY;pills.forEach(p=>Body.setVelocity(p.body,{x:p.body.velocity.x-dx*.35,y:p.body.velocity.y-dy*.35-Math.min(6,Math.abs(dx)+Math.abs(dy))*.4}))}
+    /* the cursor nudges pills it passes, without grabbing them */
+    if(!held)pills.forEach(p=>{const b=p.body,dx=b.position.x-px,dy=b.position.y-py,d=Math.hypot(dx,dy);if(d<90&&d>1){const k=(90-d)/90*.0009*b.mass;Body.applyForce(b,b.position,{x:dx/d*k,y:dy/d*k})}});
     Engine.update(engine,dt);
     pills.forEach(p=>{const b=p.body;if(b.position.y>innerHeight+300||b.position.x<-400||b.position.x>innerWidth+400){Body.setPosition(b,{x:spot(p.w),y:-80});Body.setVelocity(b,{x:0,y:0})}
-      p.el.style.transform=`translate(${(b.position.x-p.w/2).toFixed(1)}px,${(b.position.y-p.h/2).toFixed(1)}px) rotate(${b.angle.toFixed(3)}rad)`})})(last);
+      p.el.style.transform=`translate(${(b.position.x-p.w/2).toFixed(1)}px,${(b.position.y-p.h/2).toFixed(1)}px) rotate(${b.angle.toFixed(3)}rad)`;
+      p.el.style.setProperty('--lift',Math.min(1,Math.hypot(b.velocity.x,b.velocity.y)/18).toFixed(2))})})(last);   // faster pills cast deeper shadows
   /* the list: everyone at load, dropping in one after another; then anyone new every 30 seconds */
   let first=true;
-  function load(){fetch(WALL_API+'/api/wall').then(r=>r.ok?r.json():[]).then(list=>{if(!Array.isArray(list))return;
+  function load(){fetch(WALL_API+'/api/wall').then(r=>r.ok?r.json():[]).then(j=>{const list=Array.isArray(j)?j:j&&j.people;wallCount=(j&&j.count)||0;if(!Array.isArray(list))return;
     const fresh=list.filter(p=>p&&p.login&&!pills.has(p.login.toLowerCase())).reverse();
+    if(still&&first){fresh.forEach(p=>wallPill(p,p.login.toLowerCase() in WALL_KEYS));for(let i=0;i<600;i++)Engine.update(engine,16.7);first=false;return}   // reduced motion: a settled pile
     fresh.forEach((p,i)=>setTimeout(()=>wallPill(p,p.login.toLowerCase() in WALL_KEYS),first?300+i*140:i*400));first=false}).catch(()=>{})}
   load();setInterval(()=>{if(!document.hidden)load()},30000);
 })();
