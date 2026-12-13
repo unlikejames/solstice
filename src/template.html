@@ -150,6 +150,10 @@ canvas.full{position:absolute;inset:0;width:100%;height:100%;display:block}
 .ask-field.off .vx-holder{opacity:.3}
 .ask-err{min-height:20px;margin-top:12px;font:400 13px/1.4 Geist,sans-serif;color:#9a9a9a;transition:opacity .2s}
 .ask-err.bad{color:#ff7a7e}
+.sr-only{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+/* a clear ring for keyboard focus only (never on tap or click) */
+button:focus-visible,[tabindex]:focus-visible,a:focus-visible{outline:2px solid #f5f5f5;outline-offset:3px}
+.ask-field:has(input:focus-visible){box-shadow:0 0 0 2px #f5f5f5}
 /* not found: one short shake (like a wrong passcode on iPhone) and a red edge until the name changes */
 .ask-field.err{animation:askShake .42s cubic-bezier(.36,.07,.19,.97)}
 @keyframes askShake{10%,90%{transform:translateX(-2px)}20%,80%{transform:translateX(4px)}30%,50%,70%{transform:translateX(-7px)}40%,60%{transform:translateX(7px)}}
@@ -332,19 +336,19 @@ canvas.full{position:absolute;inset:0;width:100%;height:100%;display:block}
   <div class="view" id="loader">
     <canvas class="full" id="spiral" data-dw-live></canvas>
     <div class="ld-top" id="ldtop"></div>
-    <div class="orb" id="orb"><div id="ring"></div></div>
-    <div class="think" id="think"></div>
+    <div class="orb" id="orb" aria-hidden="true"><div id="ring"></div></div>
+    <div class="think" id="think" role="status" aria-live="polite"></div>
   </div>
   <div class="view" id="cover"><div class="view" id="coverIn">
     <canvas class="full" id="dance"></canvas>
     
-    <div class="cv-top"><div class="brand"><span class="mark" id="mark"></span>Solstice</div><span>2026</span></div>
+    <div class="cv-top"><div class="brand"><span class="mark" id="mark" aria-hidden="true"></span>Solstice</div><span>2026</span></div>
     <h1 class="cv-title" aria-label="Your year, in three chapters."><span id="typed0">&#8203;</span><span class="calrow"><span class="cal" id="cal" aria-hidden="true"><span class="cal-body"><span class="cal-face" id="calBase"><span class="cal-page"><span class="cal-m">JAN</span></span><span class="cal-shadow"></span></span><span class="cal-leaf" id="calLeaf"><span class="cal-sheet" id="calFrontSheet"><span class="cal-face" id="calFront"><span class="cal-page"><span class="cal-m">JAN</span></span></span><span class="cal-shade"></span></span><span class="cal-sheet cal-sheet-back" id="calBackSheet"><span class="cal-face cal-back"></span><span class="cal-shade"></span></span></span><span class="cal-ring l"></span><span class="cal-ring r"></span></span></span><em id="typed" aria-label="in three"></em><span class="caret" id="caret" aria-hidden="true"></span></span><span id="typed2" aria-label="chapters.">&#8203;</span></h1>
     <div class="cv-foot"><button class="begin" id="begin">Begin</button></div>
   </div>
   <div class="view" id="ask">
     <form class="ask-in" id="askForm" novalidate autocomplete="off">
-      <div class="ask-orb" id="askOrb"></div>
+      <div class="ask-orb" id="askOrb" aria-hidden="true"></div>
       <h1 class="ask-title">Whose year?</h1>
       <div class="ask-field" id="askField">
         <input id="askInput" name="username" type="text" inputmode="text" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="go" maxlength="39" placeholder="GitHub username" aria-label="GitHub username">
@@ -355,14 +359,14 @@ canvas.full{position:absolute;inset:0;width:100%;height:100%;display:block}
   </div>
   </div>
   <div class="endwrap" id="endWrap">
-  <div class="story" id="story" hidden><div id="storyIn">
+  <div class="story" id="story" hidden aria-roledescription="story"><p class="sr-only" id="storyHelp">Your year, page by page. Use the left and right arrow keys to move, and the space bar to pause.</p><div class="sr-only" id="srSay" aria-live="polite" aria-atomic="true"></div><div id="storyIn">
     <div class="prog" id="prog" aria-hidden="true"></div>
     <p class="chap" id="chapPill"></p>
     <div id="cards"></div>
     <section class="slide close" id="closeCard"><canvas class="full" id="closeDance" aria-hidden="true"></canvas><p class="eyebrow">2026</p><h2 class="close-t" aria-label="That was your 2026."><canvas></canvas></h2><p class="sub" id="closeLine"></p><p class="share-note" id="shareNote" aria-live="polite"></p><button class="begin share" id="shareBtn">Share your year</button><button class="again-link" id="again">Replay</button></section>
   </div><div id="storyOut"></div></div>
   <canvas class="full" id="ribbon" style="display:none"></canvas>
-  <section class="view sum" id="sumView" hidden aria-label="Your year, summarised">
+  <section class="view sum" id="sumView" hidden role="dialog" aria-label="Your year, summarised">
     <div class="slide sum-in" id="sumIn">
       <div class="sum-top"><span class="sum-av" aria-hidden="true"><b></b><img alt="" hidden></span><span class="sum-brand"></span><span class="sum-year">2026</span><button class="sum-x" id="sumX" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
       <div class="sum-body">
@@ -506,7 +510,7 @@ function wallAddOwn(login){if(!login)return;const k=login.toLowerCase();
     .wpill.own:hover .wx{display:block}
     .wpill.gone{transition:transform .25s ease,opacity .25s ease;opacity:0}`;
   document.head.appendChild(css);
-  const box=document.createElement('div');box.id='wall';box.setAttribute('aria-label','People who have unwrapped their year');document.body.appendChild(box);
+  const box=document.createElement('div');box.id='wall';box.setAttribute('aria-label','People who have unwrapped their year');box.setAttribute('role','group');document.body.appendChild(box);
   const hint=document.createElement('div');   // the count label was removed; this stays detached and is never shown
   const shade=document.createElement('div');shade.id='stageShade';document.body.insertBefore(shade,box);   // "128 years unwrapped · drag & throw", like Cloudstudio's toolkit label
   const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -526,7 +530,8 @@ function wallAddOwn(login){if(!login)return;const k=login.toLowerCase();
   wallPill=(p,own)=>{const k=p.login.toLowerCase();let it=pills.get(k);
     if(it){if(own&&!it.own){it.own=true;it.el.classList.add('own');addX(it)}if(own)Body.setVelocity(it.body,{x:(Math.random()-.5)*6,y:-14});return}
     const el=document.createElement('div');el.className='wpill'+(own?' own':'');const c=hue(k);el.style.background=c;el.style.color=ink(c);
-    el.innerHTML=`<img alt="" src="${esc(p.avatar)}" referrerpolicy="no-referrer"><span>@${esc(p.login)}</span>`;el.title=`@${p.login}'s year`;
+    el.innerHTML=`<img alt="" src="${esc(p.avatar)}" referrerpolicy="no-referrer"><span>@${esc(p.login)}</span>`;el.title=`@${p.login}'s year`;el.tabIndex=0;el.setAttribute('role','link');el.setAttribute('aria-label',`@${p.login}'s year`);
+    el.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target===el){e.preventDefault();open(`/u/${encodeURIComponent(p.login)}`,'_blank','noopener')}});
     box.appendChild(el);const w=el.offsetWidth,h=40;
     /* a soft landing: almost no bounce, enough grip to stop sliding, a little air drag to calm the spin */
     const body=Bodies.rectangle(spot(w),-50-Math.random()*120,w,h,{chamfer:{radius:h/2},restitution:.05,friction:.4,frictionStatic:.9,frictionAir:.018,density:.003,sleepThreshold:40});
@@ -1065,7 +1070,9 @@ function toLoader(from){RECAP=null;const u=GH_USER;recapP=fetchRecap(u).then(d=>
 let SHARED_USER=(location.pathname.match(/^\/u\/([^/?#]+)/)||[])[1]||new URLSearchParams(location.search).get('u');
 function toAsk(){const q=SHARED_USER;
   if(q&&GH_NAME.test(q)){setUser(q);toLoader(begin);return}          // a shared link names the user already
-  w2.update(o2({revealed:true,source:begin}));setTimeout(()=>askInput.focus({preventScroll:true}),900)}
+  w2.update(o2({revealed:true,source:begin}));focusWhenReady(askInput,600)}
+/* focus lands once the screen it's on has finished arriving (it's inert while the wave plays), on slow phones too */
+function focusWhenReady(el,after=0){const t0=performance.now();function tryIt(){if(document.activeElement===el)return;el.focus({preventScroll:true});if(document.activeElement!==el&&performance.now()-t0<5000+after)setTimeout(tryIt,150)}setTimeout(tryIt,after)}
 function run(){
   timers.forEach(clearTimeout);timers=[];cancelAnimationFrame(scrubRaf);
   spiralStop();if(sx)sx.clearRect(0,0,390,STAGE_H);else SG.clear();think.innerHTML='';think.classList.remove('wait');document.getElementById('ldtop').style.opacity=1;
@@ -1323,7 +1330,18 @@ function buildError(u,status){
 }
 /* a card arrives: hero text types in, then the rest fades up; bars rise; chips appear one by one */
 let landTimers=[];
+function slideSpeech(el){const out=[];(function walk(n){if(n.nodeType===3){const t=n.textContent.trim();if(t)out.push(t);return}
+    if(n.nodeType!==1||n.getAttribute('aria-hidden')==='true'||n.tagName==='CANVAS'||n.tagName==='svg'||n.tagName==='SVG')return;
+    if(n.tagName==='BUTTON'||n.matches('.months,.wkl,.bars,.wk,.stack'))return;   // buttons are reached with Tab; the little charts are said in the lines beside them
+    if(n.dataset&&n.dataset.num!==undefined){out.push(n.dataset.num);return}   // the big counted-up number
+    if(n.matches('.drift')){const u=[...new Set((n.firstElementChild?.textContent||'').split('·').map(s=>s.trim()).filter(Boolean))];out.push(u.slice(0,6).join(', ')+(u.length>6?', and more.':'.'));return}
+    const lab=n.getAttribute('aria-label');if(lab&&/^H\d$/.test(n.tagName)){out.push(lab);return}
+    if(n.dataset&&n.dataset.type!==undefined){out.push(n.dataset.type);return}
+    n.childNodes.forEach(walk)})(el);
+  return out.join(' ').replace(/\s+/g,' ').trim()}
+const srSay=document.getElementById('srSay');
 function land(el){
+  srSay.textContent='';setTimeout(()=>{srSay.textContent=slideSpeech(el)},120);   // read the new page aloud once it lands
   if(el===closeCard){primeShareWave();const h=el.querySelector('.close-t');   // the same liquid, rising, flowing-halo type as the numbers and chapter titles
     if(!h._tilt)h._tilt=tiltTitle(h.querySelector('canvas'),'That was your 2026.',{lines:['That was','your 2026.'],weight:600,size:62,track:.04,top:62,h:300,lh:1.12});
     h.style.height=Math.ceil(h._tilt.bottom-62+6)+'px';   // text plus its halo, so the line under it sits close
@@ -1487,7 +1505,8 @@ function fillSummary(d){const a=d.cards.archetype||{},login=d.user?.login||'';
   const h=sumView.querySelector('.sum-t');h.setAttribute('aria-label',(a.name||'')+'.');
   if(sumTilt)sumTilt.stop();const cv=document.createElement('canvas');h.querySelector('canvas').replaceWith(cv);sumTilt=tiltTitle(cv,(a.name||'')+'.');
   sumIn.classList.add('on');sumTilt.play(1500);if(a.icon)SolsticeIcons.show(sumView.querySelector('.sum-ico'),a.icon)}
-function openSummary(d,mode,quiet){sumMode=mode;if(mode!=='own')dropShareWave();sumView.hidden=false;sumView.classList.remove('sum-loading');sumX.hidden=mode!=='own';
+function openSummary(d,mode,quiet){sumMode=mode;focusWhenReady(sumMain,450);   // keyboard and screen reader users land on its first action
+  if(mode!=='own')dropShareWave();sumView.hidden=false;sumView.classList.remove('sum-loading');sumX.hidden=mode!=='own';
   if(mode==='own'){sumMain.textContent='Save image';sumAlt.textContent='Share link'}
   else{sumMain.textContent='Watch the whole year';sumAlt.textContent='Make your own'}
   if(!quiet)sumView.animate([{opacity:0,transform:'translateY(24px)'},{opacity:1,transform:'none'}],{duration:420/TS(),easing:'cubic-bezier(.22,1,.36,1)'});
@@ -1500,13 +1519,14 @@ function primeShareWave(){if(w4||!sumView.hidden||!CUR)return;try{w4=new V.WaveC
     openSummary(CUR,'own',true);setTimeout(()=>w4&&w4.prepare().catch(()=>{}),1800)}catch{w4=null}}   // the summary is laid out now, invisible, so the wave has its picture ready
 const sumOpen=()=>w4?w4Open:!sumView.hidden;
 function dropShareWave(){if(!w4)return;try{w4.destroy()}catch{}w4=null;w4Open=false;story.style.opacity='';sumView.style.opacity='';sumView.style.pointerEvents='';story.style.pointerEvents='';sumView.removeAttribute('inert');story.removeAttribute('inert');sumView.removeAttribute('aria-hidden');story.removeAttribute('aria-hidden');sumView.hidden=true}
-function closeSummary(){sumIn.classList.remove('on');if(sumTilt)sumTilt.stop();
+function closeSummary(){sumIn.classList.remove('on');if(sumMode==='own'&&!story.hidden)focusWhenReady(shareBtn,300);   // back where they were
+  if(sumTilt)sumTilt.stop();
   if(w4&&w4Open){w4Open=false;w4.update(o4({revealed:false,source:shareBtn}));clearTimeout(w4Off);return}   // the summary stays laid out but invisible, ready for the next press
   sumView.animate([{opacity:1},{opacity:0}],{duration:240/TS(),easing:'ease-in'}).onfinish=()=>{sumView.hidden=true}}
 shareBtn.onclick=e=>{e.stopPropagation();if(!CUR)return;clearTimeout(w4Off);
   if(!w4){openSummary(CUR,'own');return}
   /* if anything changed since the last picture, take a fresh one first (rarely more than a blink), so the press always gets the wave */
-  const w=w4;Promise.race([w.prepare().catch(()=>{}),new Promise(k=>setTimeout(k,450))]).then(()=>{if(w4!==w)return;w4Open=true;w.update(o4({revealed:true,source:shareBtn}))})};
+  const w=w4;Promise.race([w.prepare().catch(()=>{}),new Promise(k=>setTimeout(k,450))]).then(()=>{if(w4!==w)return;w4Open=true;w.update(o4({revealed:true,source:shareBtn}));focusWhenReady(sumMain,700)})};
 sumX.onclick=closeSummary;
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&sumOpen()&&sumMode==='own')closeSummary()});
 sumMain.onclick=async()=>{
@@ -1544,7 +1564,7 @@ const MISS_SYM={   /* drawn like SF Symbols: person.crop.circle.badge.questionma
   retry:'<g fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"><path d="M5 22a33 33 0 0 1 40 0"/><path d="M12 30a22 22 0 0 1 26 0"/><path d="M19 38a11 11 0 0 1 12 0"/><path d="M52 18v16"/></g><circle cx="25" cy="46" r="3" fill="currentColor"/><circle cx="52" cy="42" r="1.9" fill="currentColor"/>'};
 /* the link names nobody (404, or a name GitHub can't have), or GitHub didn't answer: say which, and offer the way on */
 function showMissing(u,status){const gone=status===404||status===400;sumMode=gone?'missing':'retry';
-  sumView.classList.remove('sum-loading','shown');sumView.classList.add('sum-missing');sumIn.classList.add('on');
+  sumView.classList.remove('sum-loading','shown');sumView.classList.add('sum-missing');sumIn.classList.add('on');focusWhenReady(sumMain,450);
   sumView.querySelector('.miss-sym').innerHTML=MISS_SYM[gone?'gone':'retry'];
   const h=`<span class="nw">“@${esc(u)}”</span>`,mt=sumView.querySelector('.miss-t');   // the handle never breaks at its hyphen
   mt.innerHTML=gone?`No GitHub account called ${h}`:`Couldn’t load this year`;mt.style.fontSize=gone&&u.length>16?'20px':'';
