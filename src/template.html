@@ -149,6 +149,9 @@ canvas.full{position:absolute;inset:0;width:100%;height:100%;display:block}
 .vx-holder .begin{background:transparent;color:#323232;width:100%}
 .vx-holder{display:block}
 .mvh{position:relative;overflow:hidden;background:#dfe3e9;flex:none;isolation:isolate}.mvh video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none;z-index:-1}.mvh>button{position:relative;z-index:1;background:transparent!important;color:#323232;width:100%;height:100%;padding:0}
+.endwrap{position:absolute;inset:0;pointer-events:none}   /* holds the story and the summary, so the share wave only watches those two */
+.endwrap>*{pointer-events:auto}
+.endwrap>canvas{z-index:40!important;pointer-events:none!important}   /* the share wave draws above the summary (z 30) and the story (z 10) */
 .story{position:absolute;inset:0;z-index:10;background:var(--dark);cursor:pointer}
 #storyIn,#storyOut{position:absolute;inset:0;background:var(--dark)}
 /* ===== Story cards: one idea per card, huge type, the chapter's colour moving inside the hero letters ===== */
@@ -330,6 +333,7 @@ canvas.full{position:absolute;inset:0;width:100%;height:100%;display:block}
     </form>
   </div>
   </div>
+  <div class="endwrap" id="endWrap">
   <div class="story" id="story" hidden><div id="storyIn">
     <div class="prog" id="prog" aria-hidden="true"></div>
     <p class="chap" id="chapPill"></p>
@@ -351,6 +355,7 @@ canvas.full{position:absolute;inset:0;width:100%;height:100%;display:block}
       <div class="sum-act"><button class="sum-main begin" id="sumMain"></button><button class="again-link sum-alt" id="sumAlt"></button></div>
     </div>
   </section>
+  </div>
 </div>
 <div class="dev"><button id="replay">Replay</button><button id="slowbtn">Slow: off</button></div>
 
@@ -435,7 +440,9 @@ fit();addEventListener('resize',fit);
       gl.viewport(0,0,W,H);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);
       gl.uniform2f(U('R'),W,H);gl.uniform1f(U('t'),t+(r.left+r.top)*.01);gl.uniform3f(U('P'),it.px*W,(1-it.py)*H,it.glow);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
       it.x.clearRect(0,0,W,H);it.x.drawImage(cv,0,cv.height-H,W,H,0,0,W,H)}}
-  const scan=()=>document.querySelectorAll('[data-metal-fx-unsupported]').forEach(attach);
+  /* the metal buttons' glow restyles itself on every hover and press; the distortion waves are told to ignore it,
+     or they throw away their picture of the screen at the very press that starts them */
+  const scan=()=>{document.querySelectorAll('[data-metal-fx-unsupported]').forEach(attach);document.querySelectorAll('.metal-fx-glow-env:not([data-dw-skip]),.metal-fx-glow-canvas:not([data-dw-skip])').forEach(e=>e.setAttribute('data-dw-skip',''))};
   new MutationObserver(scan).observe(document.body,{childList:true,subtree:true});scan()})();
 let slow=false;const TS=()=>slow?.25:1;
 
@@ -1179,7 +1186,7 @@ function buildError(u,status){
 /* a card arrives: hero text types in, then the rest fades up; bars rise; chips appear one by one */
 let landTimers=[];
 function land(el){
-  if(el===closeCard){const h=el.querySelector('.close-t');   // the same liquid, rising, flowing-halo type as the numbers and chapter titles
+  if(el===closeCard){primeShareWave();const h=el.querySelector('.close-t');   // the same liquid, rising, flowing-halo type as the numbers and chapter titles
     if(!h._tilt)h._tilt=tiltTitle(h.querySelector('canvas'),'That was your 2026.',{lines:['That was','your 2026.'],weight:600,size:62,track:.04,top:62,h:300,lh:1.12});
     h.style.height=Math.ceil(h._tilt.bottom-62+6)+'px';   // text plus its halo, so the line under it sits close
     h._tilt.play(1500)}
@@ -1260,7 +1267,7 @@ function goNext(){
     else playRibbon(rb,ribCv,color,show,()=>{busy=false},TS)}
   else{splitTo(from,to,()=>{busy=false});cur=n;setProg(n)}
 }
-function storyReset(){autoStop();replaying=false;cur=-1;busy=false;story.hidden=true;slides.forEach(s=>s.classList.remove('on'));ribCv.style.display='none';setProg(-1);landTimers.forEach(clearTimeout)}
+function storyReset(){dropShareWave();autoStop();replaying=false;cur=-1;busy=false;story.hidden=true;slides.forEach(s=>s.classList.remove('on'));ribCv.style.display='none';setProg(-1);landTimers.forEach(clearTimeout)}
 function goPrev(){   // back to the previous card; chapter pages are skipped (they are intros, not content)
   if(busy||!slides.length||slides[cur]?.dataset.error)return;
   let n=cur-1;while(n>=0&&slides[n].dataset.opener)n--;
@@ -1342,17 +1349,29 @@ function fillSummary(d){const a=d.cards.archetype||{},login=d.user?.login||'';
   const h=sumView.querySelector('.sum-t');h.setAttribute('aria-label',(a.name||'')+'.');
   if(sumTilt)sumTilt.stop();const cv=document.createElement('canvas');h.querySelector('canvas').replaceWith(cv);sumTilt=tiltTitle(cv,(a.name||'')+'.');
   sumIn.classList.add('on');sumTilt.play(1500);if(a.icon)SolsticeIcons.show(sumView.querySelector('.sum-ico'),a.icon)}
-function openSummary(d,mode){sumMode=mode;sumView.hidden=false;sumView.classList.remove('sum-loading');sumX.hidden=mode!=='own';
+function openSummary(d,mode,quiet){sumMode=mode;if(mode!=='own')dropShareWave();sumView.hidden=false;sumView.classList.remove('sum-loading');sumX.hidden=mode!=='own';
   if(mode==='own'){const canFiles=!!(navigator.canShare&&navigator.canShare({files:[new File([new Blob()],'x.png',{type:'image/png'})]}));
     sumMain.textContent=canFiles?'Share image':'Save image';sumAlt.textContent='Copy link'}
   else{sumMain.textContent='Watch the whole year';sumAlt.textContent='Make your own'}
-  sumView.animate([{opacity:0,transform:'translateY(24px)'},{opacity:1,transform:'none'}],{duration:420/TS(),easing:'cubic-bezier(.22,1,.36,1)'});
+  if(!quiet)sumView.animate([{opacity:0,transform:'translateY(24px)'},{opacity:1,transform:'none'}],{duration:420/TS(),easing:'cubic-bezier(.22,1,.36,1)'});
   fillSummary(d)}
+/* "Share your year" opens the summary the way Begin opens the username screen: the same distortion wave rising
+   from the button. The X sends it back down into the button. The wave is set up as the closing card appears, so
+   it has its picture of both screens ready before the press. (Shared links still open with the plain fade.) */
+let w4=null,w4Open=false,w4Off=0;const shareBtn=document.getElementById('shareBtn'),o4=x=>Object.assign({type:'vertical',palette:PAL,reducedMotion:'never'},x);
+function primeShareWave(){if(w4||!sumView.hidden||!CUR)return;try{w4=new V.WaveController(document.getElementById('endWrap'),story,sumView);w4.update(o4({revealed:false}));
+    openSummary(CUR,'own',true);setTimeout(()=>w4&&w4.prepare().catch(()=>{}),1800)}catch{w4=null}}   // the summary is laid out now, invisible, so the wave has its picture ready
+const sumOpen=()=>w4?w4Open:!sumView.hidden;
+function dropShareWave(){if(!w4)return;try{w4.destroy()}catch{}w4=null;w4Open=false;story.style.opacity='';sumView.style.opacity='';sumView.style.pointerEvents='';story.style.pointerEvents='';sumView.removeAttribute('inert');story.removeAttribute('inert');sumView.removeAttribute('aria-hidden');story.removeAttribute('aria-hidden');sumView.hidden=true}
 function closeSummary(){sumIn.classList.remove('on');if(sumTilt)sumTilt.stop();
+  if(w4&&w4Open){w4Open=false;w4.update(o4({revealed:false,source:shareBtn}));clearTimeout(w4Off);return}   // the summary stays laid out but invisible, ready for the next press
   sumView.animate([{opacity:1},{opacity:0}],{duration:240/TS(),easing:'ease-in'}).onfinish=()=>{sumView.hidden=true}}
-document.getElementById('shareBtn').onclick=e=>{e.stopPropagation();if(CUR)openSummary(CUR,'own')};
+shareBtn.onclick=e=>{e.stopPropagation();if(!CUR)return;clearTimeout(w4Off);
+  if(!w4){openSummary(CUR,'own');return}
+  /* if anything changed since the last picture, take a fresh one first (rarely more than a blink), so the press always gets the wave */
+  const w=w4;Promise.race([w.prepare().catch(()=>{}),new Promise(k=>setTimeout(k,450))]).then(()=>{if(w4!==w)return;w4Open=true;w.update(o4({revealed:true,source:shareBtn}))})};
 sumX.onclick=closeSummary;
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!sumView.hidden&&sumMode==='own')closeSummary()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&sumOpen()&&sumMode==='own')closeSummary()});
 sumMain.onclick=async()=>{
   if(sumMode!=='own'){closeSummary();setUser(SHARED_USER);toLoader(begin);return}   // a visitor: play this person's whole year
   const login=CUR.user?.login||'',url=shareUrl(login),blob=await makeShareImage(CUR),file=new File([blob],`solstice-2026-${login}.png`,{type:'image/png'});
@@ -1378,7 +1397,7 @@ if(/netlify\.app$/.test(location.hostname)&&!new URLSearchParams(location.search
 (()=>{const amb=document.getElementById('amb'),stage=document.getElementById('stage');if(!amb)return;
   const ax=amb.getContext('2d'),s=document.createElement('canvas'),sx=s.getContext('2d');s.width=39;s.height=84;
   let f=0;const BG=getComputedStyle(stage).backgroundColor||'#111';
-  function tint(){if(!sumView.hidden)return CLOSE_COLOR;if(story.hidden)return null;const sl=slides[cur];if(!sl)return null;
+  function tint(){if(sumOpen())return CLOSE_COLOR;if(story.hidden)return null;const sl=slides[cur];if(!sl)return null;
     if(sl.dataset.chap!=null)return CHAPTERS[+sl.dataset.chap].color;return sl.dataset.reveal||sl===closeCard?CLOSE_COLOR:null}
   function tick(){requestAnimationFrame(tick);if(document.hidden||innerWidth<=500||(f++%3))return;
     const W=Math.max(48,Math.round(innerWidth/16)),H=Math.max(27,Math.round(innerHeight/16));if(amb.width!==W||amb.height!==H){amb.width=W;amb.height=H;tick.prev=null}
