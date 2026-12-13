@@ -550,13 +550,11 @@ function wallAddOwn(login){if(!login)return;const k=login.toLowerCase();
       Body.setVelocity(it.body,{x:Math.max(-40,Math.min(40,(b.x-a.x)*f)),y:Math.max(-40,Math.min(40,(b.y-a.y)*f))});
       Body.setAngularVelocity(it.body,(b.x-a.x)*f*.004)};
     it.el.addEventListener('pointerup',up);it.el.addEventListener('pointercancel',up)}
-  /* pills only move when someone grabs one (or moves the browser window, which shakes the pile); the mouse passing by leaves them alone */
-  let sx0=screenX,sy0=screenY;
+  /* pills only move when someone grabs one: the mouse passing by, or the browser window moving, leaves them alone */
   let last=performance.now(),acc=0;const STEP=1000/60;
   (function step(now){requestAnimationFrame(step);if(document.hidden){last=now;return}
     acc+=Math.min(100,now-last);last=now;
     engine.gravity.x=0;engine.gravity.y=1;
-    const dx=screenX-sx0,dy=screenY-sy0;if(dx||dy){sx0=screenX;sy0=screenY;pills.forEach(p=>Matter.Sleeping.set(p.body,false));pills.forEach(p=>Body.setVelocity(p.body,{x:p.body.velocity.x-dx*.35,y:p.body.velocity.y-dy*.35-Math.min(6,Math.abs(dx)+Math.abs(dy))*.4}))}
     for(let n=0;acc>=STEP&&n<4;n++){Engine.update(engine,STEP);acc-=STEP}if(acc>STEP)acc=0;   // fixed 60Hz steps: the same physics at any frame rate
     pills.forEach(p=>{const b=p.body;if(b.position.y>innerHeight+300||b.position.x<-400||b.position.x>innerWidth+400){Body.setPosition(b,{x:spot(p.w),y:-80});Body.setVelocity(b,{x:0,y:0})}
       p.el.style.transform=`translate(${(b.position.x-p.w/2).toFixed(1)}px,${(b.position.y-p.h/2).toFixed(1)}px) rotate(${b.angle.toFixed(3)}rad)`})})(last);
