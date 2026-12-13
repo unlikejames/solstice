@@ -1,5 +1,7 @@
 # Third-party notices
 
+Solstice is built on the open-source work below. The full text of every licence and notice is in `licenses/` in this repository and is served with the site at https://yoursolstice.netlify.app/licenses.txt.
+
 vendor/bundle.js contains:
 - distortion-waves 0.1.0, MIT License, Copyright (c) 2026 Jakub Antalik (github.com/Jakubantalik/Libraries.dev)
 - voice-ring 0.2.0, MIT License, Copyright (c) 2026 Jakub Antalik

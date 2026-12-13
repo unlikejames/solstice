@@ -70,4 +70,14 @@ npx esbuild entry.js --bundle --format=iife --minify
 
 ## Credits
 
-See `THIRD_PARTY_NOTICES.md` for the open-source libraries and the font used, with their licences.
+Solstice stands on these open-source projects. Thank you to their authors.
+
+| What | Used for | Licence |
+|---|---|---|
+| [distortion-waves](https://libraries.dev), [voice-ring](https://libraries.dev), [border-beam](https://libraries.dev), [metal-fx](https://libraries.dev) by Jakub Antalik (Libraries.dev) | The colour waves between screens, the orbs, the beam round the username field, the metal buttons | MIT |
+| [Paper Shaders](https://github.com/paper-design/shaders) by Paper Design (inside metal-fx) | The liquid-metal shader | Apache 2.0 |
+| [React](https://react.dev) and ReactDOM by Meta | Runs the libraries above | MIT |
+| [matter-js](https://github.com/liabru/matter-js) by Liam Brummitt | The physics of the pill wall | MIT |
+| [Bagel Fat One](https://fonts.google.com/specimen/Bagel+Fat+One) by the Bagel Fat Project Authors | The big rounded numbers | SIL Open Font License 1.1 |
+
+Full licence texts and notices: [`licenses/`](licenses/) and [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md), also served at [/licenses.txt](https://yoursolstice.netlify.app/licenses.txt).
