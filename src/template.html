@@ -146,7 +146,7 @@ canvas.full{position:absolute;inset:0;width:100%;height:100%;display:block}
 .ask-err{min-height:20px;margin-top:12px;font:400 13px/1.4 Geist,sans-serif;color:#9a9a9a;transition:opacity .2s}
 .ask-err.bad{color:#ff7a7e}
 /* not found: one short shake (like a wrong passcode on iPhone) and a red edge until the name changes */
-.ask-field.err{box-shadow:inset 0 0 0 1.5px rgba(255,122,126,.75);animation:askShake .42s cubic-bezier(.36,.07,.19,.97)}
+.ask-field.err{animation:askShake .42s cubic-bezier(.36,.07,.19,.97)}
 @keyframes askShake{10%,90%{transform:translateX(-2px)}20%,80%{transform:translateX(4px)}30%,50%,70%{transform:translateX(-7px)}40%,60%{transform:translateX(7px)}}
 @media (prefers-reduced-motion:reduce){.ask-field.err{animation:none}}
 .begin{appearance:none;border:0;cursor:pointer;height:52px;padding:0 26px;border-radius:999px;background:#f5f5f5;color:#121212;font:600 15px/1 Geist}
@@ -240,18 +240,15 @@ canvas.full{position:absolute;inset:0;width:100%;height:100%;display:block}
 .sum-loading .sum-in>*:not(.sum-top){visibility:hidden}
 /* a shared link to an account that doesn't exist, or a year that wouldn't load */
 .sum-miss{display:none}
-.sum-missing .sum-body{display:none}
-.sum-missing .sum-miss{flex:1;display:flex;flex-direction:column;justify-content:center;padding-bottom:var(--sum-act,103px)}
-.sum-missing .sum-av img{display:none}.sum-missing .sum-av b{color:#6a6a6a}
-.miss-ring{position:relative;width:76px;height:76px;margin-bottom:34px}
-.miss-ring i{position:absolute;inset:0;border-radius:50%;border:1.5px dashed rgba(255,255,255,.22);animation:missSpin 18s linear infinite}
-.miss-ring i:nth-child(2){inset:13px;border-color:rgba(255,255,255,.14);animation-duration:12s;animation-direction:reverse}
-.miss-ring i:nth-child(3){inset:30px;border:0;background:rgba(255,255,255,.1)}
-@keyframes missSpin{to{transform:rotate(360deg)}}
-.sum .miss-eye{margin-bottom:16px}
-.sum .miss-t{font-size:44px}.miss-t .nw{white-space:nowrap}
-.sum .miss-why{margin-top:16px;font-size:17px;color:#9a9a9a}
-@media (prefers-reduced-motion:reduce){.miss-ring i{animation:none}}
+/* Apple's "content unavailable" pattern: one symbol, a short title, one line of help, one action; centred, quiet, no alarm colours */
+.sum-missing .sum-body,.sum-missing .sum-top{visibility:hidden}
+.sum-missing .sum-miss{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:0 8px var(--sum-act,103px)}
+.miss-sym{width:58px;height:58px;color:#8e8e93;margin-bottom:20px;opacity:0;transform:scale(.86);transition:opacity .5s ease,transform .6s cubic-bezier(.2,.9,.3,1.25)}
+.sum .miss-t{font:700 24px/1.2 Geist,sans-serif;letter-spacing:-.02em;color:#f5f5f5;margin:0;opacity:0;transform:translateY(6px);transition:opacity .5s .08s ease,transform .5s .08s ease}
+.miss-t .nw{white-space:nowrap}
+.sum .miss-why{margin:8px 0 0;font:400 16px/1.4 Geist,sans-serif;color:#8e8e93;max-width:290px;opacity:0;transform:translateY(6px);transition:opacity .5s .14s ease,transform .5s .14s ease}
+.sum-missing.shown .miss-sym{opacity:1;transform:none}.sum-missing.shown .miss-t,.sum-missing.shown .miss-why{opacity:1;transform:none}
+@media (prefers-reduced-motion:reduce){.miss-sym,.sum .miss-t,.sum .miss-why{transition:none;transform:none}}
 
 .slide.close #closeDance{position:absolute;inset:0;width:390px;height:100%;z-index:0;pointer-events:none}   /* the Begin screen's bands, back for the ending */
 .slide.close>.eyebrow,.slide.close>.close-t,.slide.close>#closeLine{position:relative;z-index:1}
@@ -370,7 +367,7 @@ canvas.full{position:absolute;inset:0;width:100%;height:100%;display:block}
       <div class="sum-stats"></div>
       <canvas class="sum-grid" aria-label="Contributions, every day of 2026"></canvas>
       </div>
-      <div class="sum-miss" role="alert"><div class="miss-ring" aria-hidden="true"><i></i><i></i><i></i></div><p class="eyebrow miss-eye"></p><p class="big miss-t"></p><p class="sub miss-why"></p></div>
+      <div class="sum-miss" role="alert"><svg class="miss-sym" viewBox="0 0 58 58" aria-hidden="true"></svg><p class="miss-t"></p><p class="miss-why"></p></div>
       <div class="sum-act"><button class="sum-main begin" id="sumMain"></button><button class="again-link sum-alt" id="sumAlt"></button></div>
     </div>
   </section>
@@ -1052,7 +1049,7 @@ askForm.addEventListener('submit',async e=>{e.preventDefault();const u=askInput.
   let ok=false,login=u;
   try{const r=await fetch(`https://api.github.com/users/${encodeURIComponent(u)}`);
     if(r.ok){const j=await r.json();ok=true;login=j.login||u}
-    else if(r.status===404){askErr.classList.add('bad');askErr.textContent=`There’s no GitHub account called @${u}. Check the spelling and try again.`;
+    else if(r.status===404){askErr.classList.add('bad');askErr.textContent=`No GitHub account called @${u}. Check the spelling.`;
       askField.classList.remove('err');void askField.offsetWidth;askField.classList.add('err')}   // the field shakes once and keeps a red edge until you type
     else{ok=true}                                      // rate-limited or offline: let it through, the server checks again
   }catch(err){ok=true}
@@ -1531,7 +1528,7 @@ sumAlt.onclick=async()=>{
 /* leave the dead link: the address goes back to the home page and the name field opens empty */
 function leaveMissing(){SHARED_USER=null;try{history.replaceState(null,'',location.origin+'/')}catch(e){}
   sumMode='own';closeSummary();askInput.value='';askReady();
-  setTimeout(()=>{sumView.classList.remove('sum-missing');sumAlt.hidden=false;begin.click()},300)}
+  setTimeout(()=>{sumView.classList.remove('sum-missing','shown');sumAlt.hidden=false;begin.click()},300)}
 function sumFlash(btn,txt){const was=btn.textContent;btn.textContent=txt;clearTimeout(btn._t);btn._t=setTimeout(()=>{btn.textContent=was},1800)}
 /* someone opened a shared link: show that person's summary first, live */
 if(SHARED_USER&&GH_NAME.test(SHARED_USER)){sumMode='visit';sumView.hidden=false;sumView.classList.add('sum-loading');sumX.hidden=true;
@@ -1539,14 +1536,18 @@ if(SHARED_USER&&GH_NAME.test(SHARED_USER)){sumMode='visit';sumView.hidden=false;
 function loadShared(){sumView.classList.remove('sum-missing');sumView.classList.add('sum-loading');sumMain.disabled=false;
   fetchRecap(SHARED_USER).then(d=>{CUR=d;openSummary(d,'visit')}).catch(err=>showMissing(SHARED_USER,err&&err.status))}
 /* the link names nobody (404, or a name GitHub can't have), or GitHub didn't answer: say which, and offer the way on */
+const MISS_SYM={   /* drawn like SF Symbols: person.crop.circle.badge.questionmark and wifi.exclamationmark */
+  gone:'<g fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="26" cy="26" r="22"/><circle cx="26" cy="21" r="7.5"/><path d="M11.5 41.5c3.5-5.5 8.6-8.3 14.5-8.3s11 2.8 14.5 8.3"/></g><circle cx="45" cy="45" r="11" fill="#141414"/><circle cx="45" cy="45" r="9" fill="currentColor"/><path d="M42.2 42.6a2.9 2.9 0 1 1 4.2 2.6c-.9.5-1.4 1.1-1.4 2" fill="none" stroke="#141414" stroke-width="2.1" stroke-linecap="round"/><circle cx="45" cy="50.2" r="1.25" fill="#141414"/>',
+  retry:'<g fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"><path d="M5 22a33 33 0 0 1 40 0"/><path d="M12 30a22 22 0 0 1 26 0"/><path d="M19 38a11 11 0 0 1 12 0"/><path d="M52 18v16"/></g><circle cx="25" cy="46" r="3" fill="currentColor"/><circle cx="52" cy="42" r="1.9" fill="currentColor"/>'};
+/* the link names nobody (404, or a name GitHub can't have), or GitHub didn't answer: say which, and offer the way on */
 function showMissing(u,status){const gone=status===404||status===400;sumMode=gone?'missing':'retry';
-  sumView.classList.remove('sum-loading');sumView.classList.add('sum-missing');sumIn.classList.add('on');
-  sumView.querySelector('.sum-av b').textContent='?';sumView.querySelector('.sum-brand').textContent='@'+u;
-  sumView.querySelector('.miss-eye').textContent=gone?'Nobody here':'Not this time';
-  const mt=sumView.querySelector('.miss-t'),h=`<span class="nw">@${esc(u)}</span>`;   // the handle never breaks at its hyphen; long ones get smaller type
-  mt.innerHTML=gone?`${h} isn’t on GitHub.`:`${h}’s year didn’t load.`;mt.style.fontSize=(u.length<=10?44:u.length<=15?36:u.length<=22?28:22)+'px';
-  sumView.querySelector('.miss-why').textContent=gone?'There’s no GitHub account with that name, so there’s no year to show. The link may have a typo.':'GitHub didn’t answer in time. It usually works on the next try.';
-  sumMain.textContent=gone?'Unwrap your year':'Try again';sumAlt.textContent=gone?'':'Unwrap your year';sumAlt.hidden=gone}
+  sumView.classList.remove('sum-loading','shown');sumView.classList.add('sum-missing');sumIn.classList.add('on');
+  sumView.querySelector('.miss-sym').innerHTML=MISS_SYM[gone?'gone':'retry'];
+  const h=`<span class="nw">“@${esc(u)}”</span>`,mt=sumView.querySelector('.miss-t');   // the handle never breaks at its hyphen
+  mt.innerHTML=gone?`No GitHub account called ${h}`:`Couldn’t load this year`;mt.style.fontSize=gone&&u.length>16?'20px':'';
+  sumView.querySelector('.miss-why').textContent=gone?'Check the link for a typo, or unwrap your own year.':'GitHub didn’t respond. Check your connection and try again.';
+  sumMain.textContent=gone?'Unwrap Your Year':'Try Again';sumAlt.textContent=gone?'':'Unwrap Your Year';sumAlt.hidden=gone;
+  requestAnimationFrame(()=>requestAnimationFrame(()=>sumView.classList.add('shown')))}
 againBtn.onclick=e=>{e.stopPropagation();if(replaying)return;replaying=true;w3.update(o3({revealed:true,source:againBtn}))};
 
 begin.onclick=toAsk;
