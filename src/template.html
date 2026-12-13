@@ -1437,14 +1437,14 @@ const n=cur+1,from=slides[cur],to=slides[n];
     if(to.dataset.opener)cue('chapter',{n:+to.dataset.chap,hit});else if(to.dataset.reveal)cue('reveal',{hit});else cue('close');
     if(to.dataset.opener){show();playRibbon(rb,ribCv,color,null,()=>{busy=false},TS)}   // the chapter name rises as the band comes in
     else playRibbon(rb,ribCv,color,show,()=>{busy=false},TS)}
-  else{if(to!==closeCard)cue('page');splitTo(from,to,()=>{busy=false});cur=n;setProg(n)}   // no tick under the reveal's last chord
+  else{splitTo(from,to,()=>{busy=false});cur=n;setProg(n)}   // page turns are silent
 }
 function storyReset(){dropShareWave();autoStop();replaying=false;cur=-1;busy=false;story.hidden=true;slides.forEach(s=>s.classList.remove('on'));ribCv.style.display='none';setProg(-1);landTimers.forEach(clearTimeout)}
 function goPrev(){   // back to the previous card; chapter pages are skipped (they are intros, not content)
   if(busy||!slides.length||slides[cur]?.dataset.error)return;
   let n=cur-1;while(n>=0&&slides[n].dataset.opener)n--;
   if(n<0){const el=slides[cur];if(el&&!el.dataset.opener)land(el);return}   // first card: start it again
-  busy=true;cue('page');const from=slides[cur],to=slides[n];splitTo(from,to,()=>{busy=false},true);cur=n;setProg(n)}
+  busy=true;const from=slides[cur],to=slides[n];splitTo(from,to,()=>{busy=false},true);cur=n;setProg(n)}
 let holdT=0,held=false,downX=0;
 story.addEventListener('pointerdown',e=>{if(e.target.closest('#again,#shareBtn,.vx-holder'))return;downX=e.clientX;held=false;clearTimeout(holdT);
   holdT=setTimeout(()=>{held=true;AUTO.hold=true;story.classList.add('held')},220)});   // hold: pause
