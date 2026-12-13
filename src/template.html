@@ -469,10 +469,12 @@ function wallAddOwn(login){if(!login)return;const k=login.toLowerCase();
   const {Engine,Bodies,Body,Composite,Constraint}=Matter;
   const css=document.createElement('style');css.textContent=`
     #wall{position:fixed;inset:0;z-index:1;pointer-events:none;overflow:hidden}
-    .stage{z-index:2}
+    .stage{z-index:2;box-shadow:none!important}
+    /* the phone's soft shadow now lies under the pills, so it never darkens them */
+    #stageShade{position:fixed;z-index:0;pointer-events:none;box-shadow:0 40px 120px rgba(0,0,0,.45)}
     .wpill{position:absolute;left:0;top:0;display:flex;align-items:center;gap:8px;height:40px;padding:0 16px 0 5px;border-radius:20px;
       font:600 14px/1 Geist,system-ui,sans-serif;letter-spacing:-.01em;white-space:nowrap;pointer-events:auto;cursor:grab;user-select:none;
-      will-change:transform;touch-action:none;transition:scale .18s cubic-bezier(.3,1.6,.5,1)}
+      will-change:transform;touch-action:none;transition:scale .18s cubic-bezier(.3,1.6,.5,1);box-shadow:none;filter:none}   /* flat: no shadow anywhere */
     .wpill.squash{scale:1.1 .82;transition:scale .06s ease-out}
     #wallHint{position:fixed;left:28px;top:24px;font:500 11px/1.4 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.14em;text-transform:uppercase;color:rgba(255,255,255,.55);pointer-events:none;opacity:0;transition:opacity .6s}
     #wallHint.on{opacity:1}
@@ -484,7 +486,8 @@ function wallAddOwn(login){if(!login)return;const k=login.toLowerCase();
     .wpill.gone{transition:transform .25s ease,opacity .25s ease;opacity:0}`;
   document.head.appendChild(css);
   const box=document.createElement('div');box.id='wall';box.setAttribute('aria-label','People who have unwrapped their year');document.body.appendChild(box);
-  const hint=document.createElement('div');hint.id='wallHint';document.body.appendChild(hint);   // "128 years unwrapped · drag & throw", like Cloudstudio's toolkit label
+  const hint=document.createElement('div');hint.id='wallHint';document.body.appendChild(hint);
+  const shade=document.createElement('div');shade.id='stageShade';document.body.insertBefore(shade,box);   // "128 years unwrapped · drag & throw", like Cloudstudio's toolkit label
   const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
   const COLORS=['#ff5a5f','#ffb400','#12c2a3','#7b61ff','#ff6fb5','#36b9ff','#9be15d','#ff8a3d','#c86bff','#00d1d1'];
   const hue=s=>{let h=0;for(const c of s)h=(h*31+c.charCodeAt(0))|0;return COLORS[Math.abs(h)%COLORS.length]};
@@ -492,6 +495,7 @@ function wallAddOwn(login){if(!login)return;const k=login.toLowerCase();
   const engine=Engine.create({positionIterations:12,velocityIterations:10});engine.gravity.scale=.0012;const world=engine.world;   // extra solver passes: pills rest on each other instead of sinking in, so they never overlap and need no shadows
   let fixed=[];const pills=new Map();
   function bounds(){Composite.remove(world,fixed);const W=innerWidth,H=innerHeight,s=stage.getBoundingClientRect(),T=200;
+    Object.assign(shade.style,{left:s.left+'px',top:s.top+'px',width:s.width+'px',height:s.height+'px',borderRadius:getComputedStyle(stage).borderRadius});
     fixed=[Bodies.rectangle(W/2,H+T/2,W*3,T,{isStatic:true}),Bodies.rectangle(-T/2,H/2-H,T,H*4,{isStatic:true}),Bodies.rectangle(W+T/2,H/2-H,T,H*4,{isStatic:true}),
       Bodies.rectangle(s.left+s.width/2,(s.top+H)/2,s.width,H-s.top,{isStatic:true,chamfer:{radius:Math.min(40,s.width*.1)}})];   // the phone stands in the middle, down to the floor, so no pill slips underneath it
     fixed.forEach(b=>{b.friction=.25});Composite.add(world,fixed)}
