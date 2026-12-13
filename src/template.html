@@ -471,7 +471,6 @@ function wallAddOwn(login){if(!login)return;const k=login.toLowerCase();
     .stage{z-index:2}
     .wpill{position:absolute;left:0;top:0;display:flex;align-items:center;gap:8px;height:40px;padding:0 16px 0 5px;border-radius:20px;
       font:600 14px/1 Geist,system-ui,sans-serif;letter-spacing:-.01em;white-space:nowrap;pointer-events:auto;cursor:grab;user-select:none;
-      box-shadow:inset 0 1px 0 rgba(255,255,255,.35),inset 0 -2px 0 rgba(0,0,0,.18),0 calc(4px + var(--lift,0)*14px) calc(10px + var(--lift,0)*26px) rgba(0,0,0,calc(.32 + var(--lift,0)*.18));
       will-change:transform;touch-action:none;transition:scale .18s cubic-bezier(.3,1.6,.5,1)}
     .wpill.squash{scale:1.1 .82;transition:scale .06s ease-out}
     #wallHint{position:fixed;left:28px;top:24px;font:500 11px/1.4 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.14em;text-transform:uppercase;color:rgba(255,255,255,.55);pointer-events:none;opacity:0;transition:opacity .6s}
@@ -489,11 +488,11 @@ function wallAddOwn(login){if(!login)return;const k=login.toLowerCase();
   const COLORS=['#ff5a5f','#ffb400','#12c2a3','#7b61ff','#ff6fb5','#36b9ff','#9be15d','#ff8a3d','#c86bff','#00d1d1'];
   const hue=s=>{let h=0;for(const c of s)h=(h*31+c.charCodeAt(0))|0;return COLORS[Math.abs(h)%COLORS.length]};
   const ink=c=>{const n=parseInt(c.slice(1),16),l=(.299*(n>>16)+.587*(n>>8&255)+.114*(n&255))/255;return l>.62?'#121212':'#fff'};
-  const engine=Engine.create();engine.gravity.scale=.0012;const world=engine.world;
+  const engine=Engine.create({positionIterations:12,velocityIterations:10});engine.gravity.scale=.0012;const world=engine.world;   // extra solver passes: pills rest on each other instead of sinking in, so they never overlap and need no shadows
   let fixed=[];const pills=new Map();
   function bounds(){Composite.remove(world,fixed);const W=innerWidth,H=innerHeight,s=stage.getBoundingClientRect(),T=200;
     fixed=[Bodies.rectangle(W/2,H+T/2,W*3,T,{isStatic:true}),Bodies.rectangle(-T/2,H/2-H,T,H*4,{isStatic:true}),Bodies.rectangle(W+T/2,H/2-H,T,H*4,{isStatic:true}),
-      Bodies.rectangle(s.left+s.width/2,s.top+s.height/2,s.width,s.height,{isStatic:true,chamfer:{radius:Math.min(40,s.width*.1)}})];   // the phone stands in the middle
+      Bodies.rectangle(s.left+s.width/2,(s.top+H)/2,s.width,H-s.top,{isStatic:true,chamfer:{radius:Math.min(40,s.width*.1)}})];   // the phone stands in the middle, down to the floor, so no pill slips underneath it
     fixed.forEach(b=>{b.friction=.25});Composite.add(world,fixed)}
   bounds();addEventListener('resize',bounds);
   function spot(w){const s=stage.getBoundingClientRect(),left=Math.random()<.5,a=left?24:s.right+24,b=left?s.left-24:innerWidth-24;
@@ -546,8 +545,7 @@ function wallAddOwn(login){if(!login)return;const k=login.toLowerCase();
     if(!held)pills.forEach(p=>{const b=p.body,dx=b.position.x-px,dy=b.position.y-py,d=Math.hypot(dx,dy);if(d<90&&d>1){const k=(90-d)/90*.0009*b.mass;Body.applyForce(b,b.position,{x:dx/d*k,y:dy/d*k})}});
     Engine.update(engine,dt);
     pills.forEach(p=>{const b=p.body;if(b.position.y>innerHeight+300||b.position.x<-400||b.position.x>innerWidth+400){Body.setPosition(b,{x:spot(p.w),y:-80});Body.setVelocity(b,{x:0,y:0})}
-      p.el.style.transform=`translate(${(b.position.x-p.w/2).toFixed(1)}px,${(b.position.y-p.h/2).toFixed(1)}px) rotate(${b.angle.toFixed(3)}rad)`;
-      p.el.style.setProperty('--lift',Math.min(1,Math.hypot(b.velocity.x,b.velocity.y)/18).toFixed(2))})})(last);   // faster pills cast deeper shadows
+      p.el.style.transform=`translate(${(b.position.x-p.w/2).toFixed(1)}px,${(b.position.y-p.h/2).toFixed(1)}px) rotate(${b.angle.toFixed(3)}rad)`})})(last);
   /* the list: everyone at load, dropping in one after another; then anyone new every 30 seconds */
   let first=true;
   function load(){fetch(WALL_API+'/api/wall').then(r=>r.ok?r.json():[]).then(j=>{const list=Array.isArray(j)?j:j&&j.people;wallCount=(j&&j.count)||0;if(!Array.isArray(list))return;
