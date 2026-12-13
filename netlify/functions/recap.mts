@@ -8,8 +8,7 @@ import { getYear, LOGIN } from "../lib/year.mts"
 import { getDatabase } from "@netlify/database"
 
 // Netlify Database: each written recap is saved under its username (table "recaps"), so a shared link
-// (/u/<name>) opens instantly and shows exactly what its owner saw. Saved copies are refreshed after a day.
-const SAVED_FOR = 24 * 3600_000
+// (/u/<name>) opens instantly and shows exactly what its owner saw. Saved copies are kept for good, so a name always replays the same year.
 // Saved recaps from before the last change to the type rules (The Seedling, 12 Dec 2026) or to the AI reply length (cut short before 20:38 UTC) are ignored, so nobody keeps an old type
 export const RULES_SINCE = Date.parse("2026-12-12T20:38:00Z")
 let db: ReturnType<typeof getDatabase> | null | undefined   // one client per instance, made on first use
@@ -161,7 +160,7 @@ export default async (req: Request, _context: Context) => {
   try {
     const d = DB(), [row]: any[] = d ? await d.sql`SELECT body, saved_at FROM recaps WHERE login = ${key}` : []
     const at = row ? new Date(row.saved_at).getTime() : 0
-    if (row && at >= RULES_SINCE && Date.now() - at < SAVED_FOR) return Response.json({ ...row.body, saved: true })
+    if (row && at >= RULES_SINCE) return Response.json({ ...row.body, saved: true })   // a written recap is kept for good: the same name always replays the same year
   } catch {}
   const token = Netlify.env.get("GITHUB_TOKEN")
   if (!token) return Response.json({ error: "server-not-configured" }, { status: 500 })
@@ -214,7 +213,7 @@ export default async (req: Request, _context: Context) => {
   }
   return Response.json({ ...body, aiError, usage }, {
     headers: ai ? {
-      // a written recap is kept for a day per username, so repeat views don't cost another model call
+      // the CDN also keeps a written recap a day per username; the database copy behind it never expires
       "Netlify-CDN-Cache-Control": "public, durable, max-age=86400, stale-while-revalidate=3600",
       "Netlify-Vary": "query=u",
     } : { "Cache-Control": "no-store" },
