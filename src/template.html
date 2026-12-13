@@ -417,7 +417,8 @@ document.documentElement.style.setProperty('--sh',STAGE_H+'px');if(STAGE_H<780)d
 
 const stage=document.getElementById('stage');
 /* music: starts on a tap (browsers allow sound only after one), follows the story's cues, one button mutes it and the choice is remembered */
-const M=window.SolsticeMusic,sndBtn=document.getElementById('snd');
+const MUSIC_ON=false;   // music isn't decided yet: the score stays in the code, silent and hidden
+const M=MUSIC_ON?window.SolsticeMusic:null,sndBtn=document.getElementById('snd');
 function sndShow(on){if(!M)return;sndBtn.hidden=false;sndBtn.classList.toggle('on',on)}
 function sndSync(){sndBtn.classList.toggle('off',M.muted);sndBtn.setAttribute('aria-pressed',String(!M.muted));sndBtn.setAttribute('aria-label',M.muted?'Sound off. Turn sound on':'Sound on. Turn sound off')}
 const cue=(n,d)=>{if(M)M.cue(n,d)};
@@ -1333,7 +1334,7 @@ function buildCards(d){CUR=d;
   closeCard.style.setProperty('--ink',inkOf(CLOSE_COLOR));closeCard.style.setProperty('--peak',peakOf(CLOSE_COLOR));
   document.getElementById('closeLine').textContent=C.close.line||'';
   slides=[...out,closeCard];
-  progEl.innerHTML=out.filter(el=>!el.dataset.opener&&!el.dataset.reveal).map(()=>'<i><b></b></i>').join('');
+  progEl.innerHTML=slides.map(()=>'<i><b></b></i>').join('');   // one dash per screen, from "Chapter one" to "That was your 2026"
 }
 function buildError(u,status){
   cardsEl.innerHTML='';const el=card(0,0,`<div class="big">${status===404?'No GitHub account called':'Couldn’t load'}</div><div class="big ink fit" data-type="@${esc(u)}${status===404?'.':'’s year.'}"></div>
@@ -1402,7 +1403,7 @@ const AUTO={el:null,dur:0,left:0,last:0,raf:0,hold:false,shone:0};
 function pillShine(){const p=document.getElementById('chapPill');p.classList.remove('shine');void p.offsetWidth;p.classList.add('shine')}
 function autoStop(){cancelAnimationFrame(AUTO.raf);AUTO.el=null}
 function autoStart(el,dur){autoStop();Object.assign(AUTO,{el,dur,left:dur,last:performance.now(),shone:0});
-  const seg=()=>{const k=slides.slice(0,cur+1).filter(x=>!x.dataset.opener&&!x.dataset.reveal&&x!==closeCard).length-1,i=progEl.children[k];return el.dataset.opener||el.dataset.reveal||el===closeCard?null:i&&i.firstChild};
+  const seg=()=>{const i=progEl.children[slides.indexOf(el)];return i&&i.firstChild};
   const tick=now=>{if(AUTO.el!==el)return;const dt=now-AUTO.last;AUTO.last=now;
     if(!AUTO.hold&&!document.hidden&&!busy)AUTO.left-=dt*TS();
     const b=seg();if(b)b.style.width=(100*(1-Math.max(0,AUTO.left)/AUTO.dur)).toFixed(2)+'%';
@@ -1415,7 +1416,7 @@ function readMs(el){const words=(el.textContent+' '+[...el.querySelectorAll('[da
   .trim().split(/\s+/).filter(w=>/[\w\d]/.test(w)).length;return words/238*60000}
 function setProg(n){const sl=slides[n],pill=document.getElementById('chapPill'),onCard=!!sl&&!sl.dataset.opener&&!sl.dataset.reveal&&sl!==closeCard;
   if(onCard){const c=CHAPTERS[+sl.dataset.chap];if(pill.textContent!==c.name)pill.textContent=c.name;pill.style.background=peakOf(c.color)}pill.style.opacity=onCard?1:0;
-  const k=slides.slice(0,n+1).filter(x=>!x.dataset.opener&&!x.dataset.reveal&&x!==closeCard).length-1;[...progEl.children].forEach((c,i)=>{c.classList.toggle('done',i<k);c.firstChild.style.width=i<k?'100%':'0%'});/* before: full; this one and after: empty (the timer fills this one) */progEl.classList.toggle('off',n<0||slides[n]===closeCard||!!(slides[n]&&slides[n].dataset.reveal)||!progEl.children.length);progEl.classList.toggle('on-opener',!!(slides[n]&&slides[n].dataset.opener))}
+  const k=n;[...progEl.children].forEach((c,i)=>{c.classList.toggle('done',i<k);c.firstChild.style.width=i<k?'100%':'0%'});/* before: full; this one and after: empty (the timer fills this one) */progEl.classList.toggle('off',n<0||!progEl.children.length)}   // shown on every screen of the story
 /* inside a chapter: the next card comes in from the right behind a vertical seam, the old one slides away */
 function splitTo(from,to,done,back){
   const D=520/TS(),ease='cubic-bezier(.22,1,.36,1)',ltr=!!from.dataset.opener||!!back;   // back: the previous card comes in from the left   // leaving a chapter page runs left to right; cards inside a chapter run right to left
