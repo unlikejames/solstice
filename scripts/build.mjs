@@ -7,7 +7,6 @@ const html = r('src/template.html')
   .replace('/*DEEPSEA*/', '')
   .replace('/*RIBBON*/', () => r('src/band.js'))
   .replace('/*ICONS*/', () => r('src/icons.js'))
-  .replace('/*MUSIC*/', () => r('src/music.js'))
   .replace('/*GRADFN*/', '')
   .replace('/*VENDOR*/', () => r('vendor/bundle.js'))
   .replace('/*MATTER*/', () => r('vendor/matter.min.js'));   // matter-js 0.20.0 (MIT): the wall's physics
