@@ -1057,7 +1057,7 @@ metal(askGo,{height:40,radius:20});
 metal(document.getElementById('sumMain'),{height:52,radius:26,width:'100%',outline:false});   // the summary's Save/Share button gets the same metal
 askReady();
 
-try{const last=localStorage.getItem('solstice:user');if(last){askInput.value=last;askReady()}}catch(e){}
+try{localStorage.removeItem('solstice:user')}catch(e){}   // the field always starts empty: the name from a past visit is no longer kept
 askForm.addEventListener('submit',async e=>{e.preventDefault();if(M)M.start();const u=askInput.value.trim().replace(/^@/,'');if(!GH_NAME.test(u))return;
   askGo.disabled=true;askField.classList.add('off');askErr.classList.remove('bad');askErr.textContent='Checking…';
   let ok=false,login=u;
@@ -1069,7 +1069,6 @@ askForm.addEventListener('submit',async e=>{e.preventDefault();if(M)M.start();co
   }catch(err){ok=true}
   if(!ok){askGo.disabled=false;askField.classList.remove('off');askInput.focus();askInput.select();return}   // the name is selected, ready to retype
   askErr.textContent='';
-  try{localStorage.setItem('solstice:user',login)}catch(e){}
   setUser(login);askInput.blur();toLoader(askGo);
 });
 function toLoader(from){RECAP=null;const u=GH_USER;recapP=fetchRecap(u).then(d=>{RECAP=d;buildCards(d)}).catch(e=>{RECAP={error:true};buildError(u,e.status)});
