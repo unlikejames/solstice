@@ -379,6 +379,7 @@ document.documentElement.style.setProperty('--sh',STAGE_H+'px');if(STAGE_H<780)d
 })();
 </script>
 <script>/*VENDOR*/</script>
+<script>/*MATTER*/</script>
 <script>
 /*GRID*/
 /*DEEPSEA*/
@@ -444,6 +445,97 @@ fit();addEventListener('resize',fit);
      or they throw away their picture of the screen at the very press that starts them */
   const scan=()=>{document.querySelectorAll('[data-metal-fx-unsupported]').forEach(attach);document.querySelectorAll('.metal-fx-glow-env:not([data-dw-skip]),.metal-fx-glow-canvas:not([data-dw-skip])').forEach(e=>e.setAttribute('data-dw-skip',''))};
   new MutationObserver(scan).observe(document.body,{childList:true,subtree:true});scan()})();
+
+/* =====================================================================
+   The wall (desktop): everyone who has unwrapped, as pills that fall, roll and pile up on both sides of the
+   phone, like the tape rolls at the foot of sweet-tape.com. Grab one and throw it; gravity leans the way the
+   mouse goes, and moving the window shakes them. Your own pill is white, everyone else's a vibrant colour.
+   Names come from /api/wall (Netlify Database). Everyone is added when their story reaches "You were …";
+   the browser that added a name keeps a key, and only that browser sees the X that takes it off.
+   ===================================================================== */
+const WALL_API=/netlify\.app$/.test(location.hostname)?'':'https://yoursolstice.netlify.app';   // the prototype reads the live list
+const WALL_KEYS=(()=>{try{return JSON.parse(localStorage.getItem('solstice-wall')||'{}')}catch{return{}}})();
+const wallSave=()=>{try{localStorage.setItem('solstice-wall',JSON.stringify(WALL_KEYS))}catch{}};
+let wallPill=()=>{};   // set by the desktop wall below; phones only send their name
+function wallAddOwn(login){if(!login)return;const k=login.toLowerCase();
+  if(!(k in WALL_KEYS)){WALL_KEYS[k]=null;wallSave()}                 // mine, even before the server answers
+  wallPill({login:k,avatar:`https://github.com/${encodeURIComponent(login)}.png?size=64`},true);
+  if(WALL_API)return;                                                   // the prototype never writes to the live wall
+  fetch('/api/wall',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({login})}).then(r=>r.json()).then(j=>{
+    if(j&&j.key){WALL_KEYS[k]=j.key;wallSave()}}).catch(()=>{})}
+(function wall(){
+  if(innerWidth<=500||!window.Matter)return;
+  const {Engine,Bodies,Body,Composite,Constraint}=Matter;
+  const css=document.createElement('style');css.textContent=`
+    #wall{position:fixed;inset:0;z-index:1;pointer-events:none;overflow:hidden}
+    .stage{z-index:2}
+    .wpill{position:absolute;left:0;top:0;display:flex;align-items:center;gap:8px;height:40px;padding:0 16px 0 5px;border-radius:20px;
+      font:600 14px/1 Geist,system-ui,sans-serif;letter-spacing:-.01em;white-space:nowrap;pointer-events:auto;cursor:grab;user-select:none;
+      box-shadow:inset 0 1px 0 rgba(255,255,255,.35),inset 0 -2px 0 rgba(0,0,0,.18),0 6px 16px rgba(0,0,0,.35);will-change:transform;touch-action:none}
+    .wpill:active{cursor:grabbing}
+    .wpill img{width:30px;height:30px;border-radius:50%;background:rgba(0,0,0,.2);flex:none;pointer-events:none}
+    .wpill.own{background:#fff!important;color:#121212!important}
+    .wpill .wx{display:none;margin:0 -8px 0 2px;width:22px;height:22px;border:0;border-radius:50%;background:rgba(0,0,0,.12);color:inherit;font:600 14px/22px Geist,sans-serif;cursor:pointer;padding:0}
+    .wpill.own:hover .wx{display:block}
+    .wpill.gone{transition:transform .25s ease,opacity .25s ease;opacity:0}`;
+  document.head.appendChild(css);
+  const box=document.createElement('div');box.id='wall';box.setAttribute('aria-label','People who have unwrapped their year');document.body.appendChild(box);
+  const COLORS=['#ff5a5f','#ffb400','#12c2a3','#7b61ff','#ff6fb5','#36b9ff','#9be15d','#ff8a3d','#c86bff','#00d1d1'];
+  const hue=s=>{let h=0;for(const c of s)h=(h*31+c.charCodeAt(0))|0;return COLORS[Math.abs(h)%COLORS.length]};
+  const ink=c=>{const n=parseInt(c.slice(1),16),l=(.299*(n>>16)+.587*(n>>8&255)+.114*(n&255))/255;return l>.62?'#121212':'#fff'};
+  const engine=Engine.create();engine.gravity.scale=.0012;const world=engine.world;
+  let fixed=[];const pills=new Map();
+  function bounds(){Composite.remove(world,fixed);const W=innerWidth,H=innerHeight,s=stage.getBoundingClientRect(),T=200;
+    fixed=[Bodies.rectangle(W/2,H+T/2,W*3,T,{isStatic:true}),Bodies.rectangle(-T/2,H/2-H,T,H*4,{isStatic:true}),Bodies.rectangle(W+T/2,H/2-H,T,H*4,{isStatic:true}),
+      Bodies.rectangle(s.left+s.width/2,s.top+s.height/2,s.width,s.height,{isStatic:true,chamfer:{radius:Math.min(40,s.width*.1)}})];   // the phone stands in the middle
+    fixed.forEach(b=>{b.friction=.25});Composite.add(world,fixed)}
+  bounds();addEventListener('resize',bounds);
+  function spot(w){const s=stage.getBoundingClientRect(),left=Math.random()<.5,a=left?24:s.right+24,b=left?s.left-24:innerWidth-24;
+    return Math.max(a+w/2,Math.min(b-w/2,a+w/2+Math.random()*Math.max(0,b-a-w)))}
+  wallPill=(p,own)=>{const k=p.login.toLowerCase();let it=pills.get(k);
+    if(it){if(own&&!it.own){it.own=true;it.el.classList.add('own');addX(it)}if(own)Body.setVelocity(it.body,{x:(Math.random()-.5)*6,y:-14});return}
+    const el=document.createElement('div');el.className='wpill'+(own?' own':'');const c=hue(k);el.style.background=c;el.style.color=ink(c);
+    el.innerHTML=`<img alt="" src="${esc(p.avatar)}" referrerpolicy="no-referrer"><span>@${esc(p.login)}</span>`;el.title=`@${p.login}'s year`;
+    box.appendChild(el);const w=el.offsetWidth,h=40;
+    const body=Bodies.rectangle(spot(w),-60-Math.random()*240,w,h,{chamfer:{radius:h/2},restitution:.32,friction:.06,frictionAir:.01,density:.0018});
+    Body.setAngle(body,(Math.random()-.5)*1.2);Body.setAngularVelocity(body,(Math.random()-.5)*.08);Composite.add(world,body);
+    it={login:k,el,body,w,h,own};pills.set(k,it);if(own)addX(it);grab(it)};
+  function addX(it){if(it.el.querySelector('.wx'))return;const x=document.createElement('button');x.className='wx';x.textContent='×';x.setAttribute('aria-label','Take my name off the wall');
+    x.addEventListener('pointerdown',e=>e.stopPropagation());
+    x.onclick=e=>{e.stopPropagation();const key=WALL_KEYS[it.login];
+      if(!WALL_API&&key)fetch(`/api/wall?u=${encodeURIComponent(it.login)}&k=${encodeURIComponent(key)}`,{method:'DELETE'}).catch(()=>{});
+      delete WALL_KEYS[it.login];wallSave();it.el.classList.add('gone');Composite.remove(world,it.body);pills.delete(it.login);setTimeout(()=>it.el.remove(),300)};
+    it.el.appendChild(x)}
+  /* grab and throw: a spring from the pointer to where the pill was held; letting go keeps its speed */
+  let held=null;
+  function grab(it){it.el.addEventListener('pointerdown',e=>{if(e.button!==0)return;e.preventDefault();it.el.setPointerCapture(e.pointerId);
+    const b=it.body,off={x:e.clientX-b.position.x,y:e.clientY-b.position.y},c=Math.cos(-b.angle),s=Math.sin(-b.angle);
+    const c2=Constraint.create({pointA:{x:e.clientX,y:e.clientY},bodyB:b,pointB:{x:off.x*c-off.y*s,y:off.x*s+off.y*c},stiffness:.08,damping:.08,length:0});
+    Composite.add(world,c2);held={it,c:c2,x0:e.clientX,y0:e.clientY,t0:performance.now()}});
+    it.el.addEventListener('pointermove',e=>{if(held&&held.it===it)held.c.pointA={x:e.clientX,y:e.clientY}});
+    const up=e=>{if(!held||held.it!==it)return;Composite.remove(world,held.c);
+      const still=Math.hypot(e.clientX-held.x0,e.clientY-held.y0)<6&&performance.now()-held.t0<300;held=null;
+      if(still)open(`/u/${encodeURIComponent(it.login)}`,'_blank','noopener')};   // a plain click opens their year
+    it.el.addEventListener('pointerup',up);it.el.addEventListener('pointercancel',up)}
+  /* gravity leans toward the mouse; moving the browser window shakes the pile */
+  let gx=0,sx0=screenX,sy0=screenY;
+  addEventListener('pointermove',e=>{gx=(e.clientX/innerWidth-.5)*1.4},{passive:true});
+  document.addEventListener('pointerleave',()=>{gx=0});
+  let last=performance.now();
+  (function step(now){requestAnimationFrame(step);if(document.hidden){last=now;return}
+    const dt=Math.min(32,now-last);last=now;
+    engine.gravity.x+=(gx-engine.gravity.x)*.06;engine.gravity.y=1;
+    const dx=screenX-sx0,dy=screenY-sy0;if(dx||dy){sx0=screenX;sy0=screenY;pills.forEach(p=>Body.setVelocity(p.body,{x:p.body.velocity.x-dx*.35,y:p.body.velocity.y-dy*.35-Math.min(6,Math.abs(dx)+Math.abs(dy))*.4}))}
+    Engine.update(engine,dt);
+    pills.forEach(p=>{const b=p.body;if(b.position.y>innerHeight+300||b.position.x<-400||b.position.x>innerWidth+400){Body.setPosition(b,{x:spot(p.w),y:-80});Body.setVelocity(b,{x:0,y:0})}
+      p.el.style.transform=`translate(${(b.position.x-p.w/2).toFixed(1)}px,${(b.position.y-p.h/2).toFixed(1)}px) rotate(${b.angle.toFixed(3)}rad)`})})(last);
+  /* the list: everyone at load, dropping in one after another; then anyone new every 30 seconds */
+  let first=true;
+  function load(){fetch(WALL_API+'/api/wall').then(r=>r.ok?r.json():[]).then(list=>{if(!Array.isArray(list))return;
+    const fresh=list.filter(p=>p&&p.login&&!pills.has(p.login.toLowerCase())).reverse();
+    fresh.forEach((p,i)=>setTimeout(()=>wallPill(p,p.login.toLowerCase() in WALL_KEYS),first?300+i*140:i*400));first=false}).catch(()=>{})}
+  load();setInterval(()=>{if(!document.hidden)load()},30000);
+})();
 let slow=false;const TS=()=>slow?.25:1;
 
 /* =====================================================================
@@ -1199,7 +1291,7 @@ function land(el){
     at(()=>el.querySelector('.op-sub').classList.add('in'),1300);
     autoStart(el,3000);   // a chapter page is just its title: 3s, then on (a tap skips ahead)
     return}
-  if(el.dataset.reveal){const h=el.querySelector('.op-t');
+  if(el.dataset.reveal){if(CUR&&CUR.user)wallAddOwn(CUR.user.login);const h=el.querySelector('.op-t');
     if(!h._tilt)h._tilt=tiltTitle(h.querySelector('canvas'),el.dataset.name+'.');
     h._tilt.play(1500);SolsticeIcons.show(el.querySelector('.op-ico'),el.dataset.icon)}
   el.querySelectorAll('.fit').forEach(n=>{n.style.fontSize='';n.textContent=n.dataset.type;const base=parseFloat(getComputedStyle(n).fontSize),avail=el.clientWidth-56,wd=n.scrollWidth;

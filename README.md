@@ -30,6 +30,8 @@ Built for Netlify Unwrapped, Track 2 (year in review).
   - Watching the story again, or opening a share link, reads the saved copy instead of calling the AI again.
 - The edge function `netlify/edge-functions/share.ts` reads the same table to give each `/u/<username>` link its own preview title, for example "@name was The Polyglot in 2026".
 
+**The wall.** On a computer, everyone who has unwrapped appears as a pill beside the story: their GitHub picture and @handle, falling and piling up on both sides (matter-js physics). Names are added when a story reaches its type, are stored in Netlify Database (`wall` table) and served by `/api/wall`. Only the browser that added a name can take it off.
+
 **Also used:** Netlify Functions (`/api/year`, `/api/recap`), an Edge Function for share links, and the function rate limit (12 requests a minute per visitor).
 
 ## How the type is chosen

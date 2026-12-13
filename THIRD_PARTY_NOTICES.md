@@ -12,3 +12,7 @@ vendor/bundle.js contains:
 - Source: Google Fonts via @fontsource/bagel-fat-one 5.3.1
 - Licence: SIL Open Font License 1.1. Copyright The Bagel Fat One Project Authors.
 - Used for the big numbers and the summary's stats; subset to basic Latin and inlined as woff2.
+
+## matter-js 0.20.0
+2D physics for the wall of pills on desktop. https://github.com/liabru/matter-js
+MIT License. Copyright (c) Liam Brummitt and contributors.
