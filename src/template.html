@@ -156,13 +156,12 @@ canvas.full{position:absolute;inset:0;width:100%;height:100%;display:block}
 .ask-field.off .vx-holder{opacity:.3}
 .ask-err{min-height:20px;margin-top:12px;font:400 13px/1.4 Geist,sans-serif;color:#9a9a9a;transition:opacity .2s}
 .ask-err.bad{color:#ff7a7e}
-.mus{position:absolute;right:22px;top:78px;z-index:60;display:flex;align-items:center;height:32px;padding:0 4px;border-radius:16px;
-  background:rgba(18,18,18,.66);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);color:#cfcfcf;font:500 11.5px/1 Geist,sans-serif;opacity:0;transition:opacity .5s,transform .4s}
+.mus{position:absolute;right:28px;top:75px;z-index:60;opacity:0;transition:opacity .5s}
 .mus[hidden]{display:none}.mus.on{opacity:1}
-body[data-sum=own] .mus{top:64px;right:70px}body[data-sum] .mus{top:64px}body[data-sum=visit] .mus,body[data-sum=missing] .mus,body[data-sum=retry] .mus{right:22px}   /* on the summary: left of its close button */
-body.mus-live[data-sum] .sum-year{margin-right:40px}
-.mus-snd{flex:none;width:24px;height:24px;border:0;border-radius:50%;padding:0;display:grid;place-items:center;background:rgba(255,255,255,.12);color:#eee;cursor:pointer}
-.mus-snd:hover{background:rgba(255,255,255,.2)}.mus-snd .x{display:none}.mus.muted .mus-snd .x{display:block}.mus.muted .mus-snd .w{display:none}
+body[data-sum=own] .mus{top:74px}body[data-sum] .mus{right:28px}body.mus-live[data-sum] .sum-year{margin-right:44px}
+.mus-snd{position:relative;width:36px;height:36px;border:0;border-radius:50%;padding:0;display:grid;place-items:center;background:rgba(255,255,255,.08);color:#eee;cursor:pointer}
+.mus-snd::after{content:'';position:absolute;inset:-4px}   /* a 44px touch target */
+.mus-snd:hover{background:rgba(255,255,255,.14)}.mus-snd .x{display:none}.mus.muted .mus-snd .x{display:block}.mus.muted .mus-snd .w{display:none}
 
 .sr-only{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
 /* a clear ring for keyboard focus only (never on tap or click) */
@@ -235,8 +234,13 @@ html.kb button:focus-visible,html.kb [tabindex]:focus-visible,html.kb a:focus-vi
 .sum{z-index:30;background:var(--dark)}
 .sum[hidden]{display:none}
 .sum .sum-in{display:flex;justify-content:flex-start;padding-top:62px}
+body[data-sum=own] .sum .sum-in{padding-top:74px}   /* room for the dashes, like every screen before it */
+.sum-prog{display:none}body[data-sum=own] .sum-prog{display:flex}
+html.tight .sum-grid{display:none}   /* short phones: the buttons need its room; the stats above carry the year */
 .sum-top{display:flex;align-items:center;gap:12px;height:36px;margin-bottom:6px}
-.sum-x{width:36px;height:36px;margin-right:-8px;border:0;border-radius:18px;background:rgba(255,255,255,.08);display:grid;place-items:center;cursor:pointer}
+.sum-x{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);margin:0;padding:0}   /* kept only for keyboard and screen readers; tapping the left goes back */
+.sum-x:focus-visible{position:static!important;width:36px;height:36px;clip:auto;margin-right:-8px}
+.sum-x-old{width:36px;height:36px;margin-right:-8px;border:0;border-radius:18px;background:rgba(255,255,255,.08);display:grid;place-items:center;cursor:pointer}
 .sum-x svg{width:16px;height:16px;fill:none;stroke:#e8e8e8;stroke-width:2;stroke-linecap:round}
 .sum-x[hidden]{display:none}
 .sum-brand{font:600 16px/1 Geist,sans-serif;color:#f5f5f5;flex:1}
@@ -364,7 +368,7 @@ html.kb button:focus-visible,html.kb [tabindex]:focus-visible,html.kb a:focus-vi
       <i style="left:28px;right:28px;bottom:172px;height:52px;border-radius:6px"></i>
       <i class="p" style="left:28px;right:28px;bottom:71px;height:52px"></i><i style="left:50%;margin-left:-44px;bottom:38px;width:88px;height:14px"></i></div>
   </div>
-  <div class="mus" id="mus" hidden><button class="mus-snd" id="musSnd" type="button" aria-pressed="false" aria-label="Mute music"><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M4 9.5h3.2L12 5.6v12.8l-4.8-3.9H4z" fill="currentColor"/><path class="w" d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.6a7.6 7.6 0 0 1 0 10.8" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><path class="x" d="M16 9.5l5 5m0-5l-5 5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></button></div>
+  <div class="mus" id="mus" hidden><button class="mus-snd" id="musSnd" type="button" aria-pressed="false" aria-label="Mute music"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M4 9.5h3.2L12 5.6v12.8l-4.8-3.9H4z" fill="currentColor"/><path class="w" d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.6a7.6 7.6 0 0 1 0 10.8" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><path class="x" d="M16 9.5l5 5m0-5l-5 5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></button></div>
   <div class="view" id="loader">
     <canvas class="full" id="spiral" data-dw-live></canvas>
     <div class="ld-top" id="ldtop"></div>
@@ -395,10 +399,10 @@ html.kb button:focus-visible,html.kb [tabindex]:focus-visible,html.kb a:focus-vi
     <div class="prog" id="prog" aria-hidden="true"></div>
     <p class="chap" id="chapPill"></p>
     <div id="cards"></div>
-    <section class="slide close" id="closeCard" tabindex="-1"><canvas class="full" id="closeDance" aria-hidden="true"></canvas><p class="eyebrow">2026</p><h2 class="close-t" aria-label="That was your 2026."><canvas></canvas></h2><p class="sub" id="closeLine"></p><p class="credit" id="musCredit">Music: <a href="https://freemusicarchive.org/music/serjilio/single/indie-motivational-energetic-summer-upbeat/" target="_blank" rel="noopener">“Indie Motivational Energetic Summer Upbeat”</a> by <a href="https://freemusicarchive.org/music/serjilio/" target="_blank" rel="noopener">Serjilio</a>, from <a href="https://freemusicarchive.org/music/serjilio/single/indie-motivational-energetic-summer-upbeat/" target="_blank" rel="noopener">Free Music Archive</a>, licensed under <a href="https://creativecommons.org/licenses/by-nc-nd/4.0/" target="_blank" rel="noopener">CC BY-NC-ND 4.0</a>. Played unaltered.</p><p class="share-note" id="shareNote" aria-live="polite"></p><button class="begin share" id="shareBtn" hidden tabindex="-1">Share your year</button><button class="again-link" id="again" hidden tabindex="-1">Replay</button></section>
+    <section class="slide close" id="closeCard" tabindex="-1"><canvas class="full" id="closeDance" aria-hidden="true"></canvas><p class="eyebrow">2026</p><h2 class="close-t" aria-label="That was your 2026."><canvas></canvas></h2><p class="sub" id="closeLine"></p><p class="share-note" id="shareNote" aria-live="polite"></p><button class="begin share" id="shareBtn" hidden tabindex="-1">Share your year</button><button class="again-link" id="again" hidden tabindex="-1">Replay</button></section>
   </div><div id="storyOut"></div></div>
   <canvas class="full" id="ribbon" style="display:none"></canvas>
-  <section class="view sum" id="sumView" hidden role="dialog" aria-label="Your year, summarised">
+  <section class="view sum" id="sumView" hidden role="dialog" aria-label="Your year, summarised"><div class="prog sum-prog" id="sumProg" aria-hidden="true"></div>
     <div class="slide sum-in" id="sumIn">
       <div class="sum-top"><span class="sum-av" aria-hidden="true"><b></b><img alt="" hidden></span><span class="sum-brand"></span><span class="sum-year">2026</span><button class="sum-x" id="sumX" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
       <div class="sum-body">
@@ -421,7 +425,7 @@ html.kb button:focus-visible,html.kb [tabindex]:focus-visible,html.kb a:focus-vi
 /* Phones: the stage keeps its 390px design width and is scaled to the screen's width; its height is whatever the
    screen leaves at that scale, so layouts and canvases fit the phone's real height instead of a fixed 844. */
 window.STAGE_H=innerWidth<=500?Math.max(600,Math.min(1000,Math.round(390*innerHeight/innerWidth))):844;
-document.documentElement.style.setProperty('--sh',STAGE_H+'px');if(STAGE_H<780)document.documentElement.classList.add('short');
+document.documentElement.style.setProperty('--sh',STAGE_H+'px');if(STAGE_H<780)document.documentElement.classList.add('short');if(STAGE_H<730)document.documentElement.classList.add('tight');   // too short for the summary's day grid
 /* The orbs must always move. voice-ring freezes its clock when the device asks for reduced motion,
    so the libraries are told that preference is off. (Our own type and icon animations are unaffected.) */
 (function(){const mm=window.matchMedia&&window.matchMedia.bind(window);if(!mm)return;
@@ -448,17 +452,17 @@ document.documentElement.style.setProperty('--sh',STAGE_H+'px');if(STAGE_H<780)d
 
 const stage=document.getElementById('stage');
 /* music: starts on a tap (browsers allow sound only after one), follows the story's cues, one button mutes it and the choice is remembered */
-/* music: "Indie Motivational Energetic Summer Upbeat" by Serjilio, CC BY-NC-ND 4.0 (freemusicarchive.org).
-   Played exactly as published: it starts once, from the beginning, on the first tap (browsers allow sound only after one),
-   plays through to its end, and can only be muted or unmuted. It is never cut, looped, sped up, seeked or timed to the story. */
+/* music: switched off until a track with a clearly free licence is chosen. To bring it back, set TRACK to
+   {src} and put its credit on the close card, in the README and in licenses/: the player, the mute button and its spot are ready. */
+const TRACK=null;
 const mus=document.getElementById('mus'),musSnd=document.getElementById('musSnd'),track=new Audio();
-track.preload='none';track.src='/music/serjilio-indie-motivational-energetic-summer-upbeat.mp3';
 let musMuted=false,musOn=false;try{musMuted=localStorage.getItem('solstice-sound')==='off'}catch(e){}
+if(TRACK){track.preload='none';track.src=TRACK.src}
 function musSync(){track.muted=musMuted||document.hidden;mus.classList.toggle('muted',musMuted);musSnd.setAttribute('aria-pressed',String(musMuted));musSnd.setAttribute('aria-label',musMuted?'Unmute music':'Mute music')}
-function musStart(){if(musOn)return;musOn=true;musSync();mus.hidden=false;document.body.classList.add('mus-live');requestAnimationFrame(()=>mus.classList.add('on'));track.play().catch(()=>{musOn=false})}
-['pointerdown','pointerup','click'].forEach(t=>mus.addEventListener(t,e=>e.stopPropagation()));   // touching the credit never turns a page
+function musStart(){if(!TRACK||musOn)return;musOn=true;musSync();mus.hidden=false;document.body.classList.add('mus-live');requestAnimationFrame(()=>mus.classList.add('on'));track.play().catch(()=>{musOn=false})}
+['pointerdown','pointerup','click'].forEach(t=>mus.addEventListener(t,e=>e.stopPropagation()));
 musSnd.onclick=()=>{musMuted=!musMuted;try{localStorage.setItem('solstice-sound',musMuted?'off':'on')}catch(e){}musSync()};
-document.addEventListener('visibilitychange',musSync);   // silent while the tab is in the background
+document.addEventListener('visibilitychange',musSync);
 musSync();
 const cue=()=>{},sndShow=()=>{};   // the old cue points: the track is not timed to the story
 function fit(){if(innerWidth<=500){stage.style.transform=`scale(${innerWidth/390})`;return}const k=Math.min(1,(innerHeight-24)/844,(innerWidth-24)/390);stage.style.transform=k<1?`scale(${k})`:''}
@@ -1375,7 +1379,7 @@ function buildCards(d){CUR=d;
   closeCard.style.setProperty('--ink',inkOf(CLOSE_COLOR));closeCard.style.setProperty('--peak',peakOf(CLOSE_COLOR));
   document.getElementById('closeLine').textContent=C.close.line||'';
   slides=[...out,closeCard];
-  progEl.innerHTML=slides.map(()=>'<i><b></b></i>').join('');   // one dash per screen, from "Chapter one" to "That was your 2026"
+  progEl.innerHTML=slides.map(()=>'<i><b></b></i>').join('')+'<i><b></b></i>';   // the last dash is the summary   // one dash per screen, from "Chapter one" to "That was your 2026"
 }
 function buildError(u,status){
   cardsEl.innerHTML='';const el=card(0,0,`<div class="big">${status===404?'No GitHub account called':'Couldn’t load'}</div><div class="big ink fit" data-type="@${esc(u)}${status===404?'.':'’s year.'}"></div>
@@ -1564,7 +1568,9 @@ function fillSummary(d){const a=d.cards.archetype||{},login=d.user?.login||'';
   if(sumTilt)sumTilt.stop();const cv=document.createElement('canvas');h.querySelector('canvas').replaceWith(cv);sumTilt=tiltTitle(cv,(a.name||'')+'.');
   sumIn.classList.add('on');sumTilt.play(1500);if(a.icon)SolsticeIcons.show(sumView.querySelector('.sum-ico'),a.icon)}
 function sumTrap(on){document.querySelectorAll('#stage>.view').forEach(v=>{if(v!==sumView)v.inert=on})}   // while the summary is up, Tab stays in it
-function openSummary(d,mode,quiet){sumMode=mode;if(!quiet){document.body.dataset.sum=mode;sumTrap(true);if(window.skelDone)setTimeout(skelDone,60)}if(!quiet){document.body.classList.add('sum-up');if(mode==='own')cue('summary');focusWhenReady(sumMain,450)}   // quiet: laid out unseen, ahead of the share wave   // keyboard and screen reader users land on its first action
+/* the summary is the story's last screen: one more dash, every dash full */
+function sumDashes(){document.getElementById('sumProg').innerHTML=slides.map(()=>'<i class="done"><b></b></i>').join('')+'<i class="done"><b></b></i>'}
+function openSummary(d,mode,quiet){sumMode=mode;if(mode==='own')sumDashes();if(!quiet){document.body.dataset.sum=mode;sumTrap(true);if(window.skelDone)setTimeout(skelDone,60)}if(!quiet){document.body.classList.add('sum-up');if(mode==='own')cue('summary');focusWhenReady(sumMain,450)}   // quiet: laid out unseen, ahead of the share wave   // keyboard and screen reader users land on its first action
   if(mode!=='own')dropShareWave();sumView.hidden=false;sumView.classList.remove('sum-loading');sumX.hidden=mode!=='own';
   if(mode==='own'){sumMain.textContent='Save image';sumAlt.textContent='Share link'}
   else{sumMain.textContent='Watch the whole year';sumAlt.textContent='Make your own'}
@@ -1586,7 +1592,7 @@ function closeSummary(){sumIn.classList.remove('on');delete document.body.datase
 function toSummary(){if(!CUR||sumOpen())return;clearTimeout(w4Off);autoStop();
   if(!w4){openSummary(CUR,'own');return}
   /* if anything changed since the last picture, take a fresh one first (rarely more than a blink), so the wave always has its picture */
-  const w=w4;Promise.race([w.prepare().catch(()=>{}),new Promise(k=>setTimeout(k,450))]).then(()=>{if(w4!==w)return;w4Open=true;w.update(o4({revealed:true,source:closeTitle}));document.body.classList.add('sum-up');document.body.dataset.sum='own';sumTrap(true);cue('summary');focusWhenReady(sumMain,700)})}
+  const w=w4;Promise.race([w.prepare().catch(()=>{}),new Promise(k=>setTimeout(k,450))]).then(()=>{if(w4!==w)return;w4Open=true;sumDashes();w.update(o4({revealed:true,source:closeTitle}));document.body.classList.add('sum-up');document.body.dataset.sum='own';sumTrap(true);cue('summary');focusWhenReady(sumMain,700)})}
 shareBtn.onclick=e=>{e.stopPropagation();toSummary()};
 sumX.onclick=closeSummary;
 sumView.addEventListener('pointerup',e=>{if(sumMode!=='own'||story.hidden||!sumOpen())return;if(e.target.closest('button,a,.vx-holder,input'))return;

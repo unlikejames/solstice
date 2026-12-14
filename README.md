@@ -79,6 +79,5 @@ Solstice stands on these open-source projects. Thank you to their authors.
 | [React](https://react.dev) and ReactDOM by Meta | Runs the libraries above | MIT |
 | [matter-js](https://github.com/liabru/matter-js) by Liam Brummitt | The physics of the pill wall | MIT |
 | [Bagel Fat One](https://fonts.google.com/specimen/Bagel+Fat+One) by the Bagel Fat Project Authors | The big rounded numbers | SIL Open Font License 1.1 |
-| ["Indie Motivational Energetic Summer Upbeat"](https://freemusicarchive.org/music/serjilio/single/indie-motivational-energetic-summer-upbeat/) by [Serjilio](https://freemusicarchive.org/music/serjilio/), from [Free Music Archive](https://freemusicarchive.org/music/serjilio/single/indie-motivational-energetic-summer-upbeat/) | The music, played unaltered (no changes were made to the track) | [CC BY-NC-ND 4.0](https://creativecommons.org/licenses/by-nc-nd/4.0/) |
 
 Full licence texts and notices: [`licenses/`](licenses/) and [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md), also served at [/licenses.txt](https://yoursolstice.netlify.app/licenses.txt).
