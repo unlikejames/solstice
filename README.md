@@ -15,7 +15,9 @@ Built for Netlify Unwrapped, Track 2 (year in review).
    - **Read:** libraries used or repos starred, what they had in common, the standout, and the one they kept coming back to.
    - **Learned:** new languages, the language they wrote most, a line from their own commits, and what the year taught them.
 4. It ends by naming the kind of year it was: The Polyglot, The Scholar, The Wizard, The Rocketeer, The Craftsperson, The Explorer or The Seedling.
-5. Each person gets a summary page and a 1080×1920 share image, plus a link (`/u/<username>`) that shows their summary to anyone they send it to.
+5. Each person gets a summary page with a 1080×1920 share image, a link (`/u/<username>`) that shows their summary to anyone they send it to, and Replay to watch it again.
+
+The story is scored with a looping music track (with a mute button), and you can tap back through every page; the transitions run in reverse.
 
 ## Netlify primitives
 
@@ -32,7 +34,7 @@ Built for Netlify Unwrapped, Track 2 (year in review).
 
 **The wall.** On a computer, everyone who has unwrapped appears as a pill beside the story: their GitHub picture and @handle, falling and piling up on both sides (matter-js physics). Names are added when a story reaches its type, are stored in Netlify Database (`wall` table) and served by `/api/wall`. Only the browser that added a name can take it off.
 
-**Also used:** Netlify Functions (`/api/year`, `/api/recap`), an Edge Function for share links, and the function rate limit (12 requests a minute per visitor).
+**Also used:** Netlify Functions (`/api/year`, `/api/recap`, `/api/wall`), an Edge Function for share links, and function rate limits per visitor (12 a minute on `/api/recap`, 20 a minute on `/api/wall`).
 
 ## How the type is chosen
 
@@ -62,15 +64,18 @@ Environment variables:
 - `GITHUB_TOKEN`: a read-only token for the GitHub API.
 - AI Gateway supplies `ANTHROPIC_API_KEY` and `ANTHROPIC_BASE_URL` on Netlify.
 
+The music file (`public/music/solstice.mp3`) is licensed for this site only, so it is not in this repository; without it the story plays silently.
+
 `vendor/bundle.js` is built from `vendor/entry.js` with esbuild:
 
 ```sh
-npx esbuild entry.js --bundle --format=iife --minify
+cd vendor && npm install
+npx esbuild entry.js --bundle --format=iife --minify --outfile=bundle.js
 ```
 
 ## Credits
 
-Solstice stands on these open-source projects and one licensed music track. Thank you to their authors.
+Solstice stands on these open-source projects, fonts and one licensed music track. Thank you to their authors.
 
 | What | Used for | Licence |
 |---|---|---|
@@ -79,6 +84,7 @@ Solstice stands on these open-source projects and one licensed music track. Than
 | [React](https://react.dev) and ReactDOM by Meta | Runs the libraries above | MIT |
 | [matter-js](https://github.com/liabru/matter-js) by Liam Brummitt | The physics of the pill wall | MIT |
 | [Bagel Fat One](https://fonts.google.com/specimen/Bagel+Fat+One) by the Bagel Fat Project Authors | The big rounded numbers | SIL Open Font License 1.1 |
+| [Geist and Geist Mono](https://vercel.com/font) by Vercel, [Inter](https://rsms.me/inter/) by Rasmus Andersson (loaded from Google Fonts) | The text | SIL Open Font License 1.1 |
 | [Technology Upbeat Music](https://audiojungle.net/item/corporate-technology/35864805) by NeonFoxx (AudioJungle) | The music | AudioJungle Music Standard License, bought for this site |
 
 Full licence texts and notices: [`licenses/`](licenses/) and [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md), also served at [/licenses.txt](https://yoursolstice.netlify.app/licenses.txt).

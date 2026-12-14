@@ -15,6 +15,10 @@ vendor/bundle.js contains:
 - Licence: SIL Open Font License 1.1. Copyright The Bagel Fat One Project Authors.
 - Used for the big numbers and the summary's stats; subset to basic Latin and inlined as woff2.
 
+## Geist, Geist Mono and Inter (fonts)
+- Loaded at run time from Google Fonts, not bundled. Geist and Geist Mono by Vercel; Inter by Rasmus Andersson.
+- Licence: SIL Open Font License 1.1.
+
 ## matter-js 0.20.0
 2D physics for the wall of pills on desktop. https://github.com/liabru/matter-js
 MIT License. Copyright (c) Liam Brummitt and contributors.
