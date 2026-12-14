@@ -1646,7 +1646,8 @@ function toSummary(){if(!CUR||sumOpen())return;clearTimeout(w4Off);autoStop();
   /* if anything changed since the last picture, take a fresh one first (rarely more than a blink), so the wave always has its picture */
   /* the type's live picture is one canvas shared with the reveal card: going back to that card takes it away from the
      summary, so it is put back here before the wave takes its picture */
-  const ico=sumView.querySelector('.sum-ico');if(sumIcon&&SolsticeIcons.canvas.parentNode!==ico)SolsticeIcons.show(ico,sumIcon);
+  sumIn.classList.add('on');if(sumTilt)sumTilt.play(1500);   // closing the summary switched these off; coming back through the wave must switch them on again
+  const ico=sumView.querySelector('.sum-ico');if(sumIcon)SolsticeIcons.show(ico,sumIcon);   // (re)start it every time, so it is drawing when the summary arrives
   const w=w4;Promise.race([w.prepare().catch(()=>{}),new Promise(k=>setTimeout(k,450))]).then(()=>{if(w4!==w)return;w4Open=true;sumDashes();w.update(o4({revealed:true,source:closeTitle}));document.body.classList.add('sum-up');document.body.dataset.sum='own';sumTrap(true);cue('summary');focusWhenReady(sumMain,700)})}
 shareBtn.onclick=e=>{e.stopPropagation();toSummary()};
 sumX.onclick=closeSummary;

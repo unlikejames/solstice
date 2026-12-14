@@ -228,7 +228,9 @@ void main(){
     const dr=ic.drift||[0,0],m=still?0:1,ws=.55;
     gl.uniform2f(U.uSh,m*Math.sin(t*ws)*dr[0],m*Math.sin(t*ws*2)*dr[1]);gl.uniform2f(U.uVel,m*Math.cos(t*ws)*dr[0],m*Math.cos(t*ws*2)*dr[1]);
     gl.drawArrays(gl.POINTS,0,B.n)}
-  function loop(now){draw(now);if(!still&&host&&host.isConnected&&host.closest('.slide')?.classList.contains('on'))raf=requestAnimationFrame(loop)}
+  // keep drawing while its screen is showing: a story card that is on, or the summary while it is open
+  const live=()=>{if(!host||!host.isConnected)return false;const sl=host.closest('.slide');if(sl)return sl.classList.contains('on');const sm=host.closest('.sum');return !!sm&&!sm.hidden};
+  function loop(now){draw(now);if(!still&&live())raf=requestAnimationFrame(loop)}
   return{
     // put the shared canvas into a chapter opener's slot and play that chapter's icon from its dust entrance
     show(slot,kind){if(!gl&&!init())return false;cancelAnimationFrame(raf);host=slot;cur=kind;buffer(kind);
