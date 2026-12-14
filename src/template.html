@@ -466,7 +466,8 @@ const stage=document.getElementById('stage');
    the file is cut to exactly 50 bars at 130 BPM (92.308s) so the loop lands on the beat. Hidden tab: paused. */
 const TRACK={src:'music/solstice.mp3',loop:92.308};
 const mus=document.getElementById('mus'),musSnd=document.getElementById('musSnd'),track=new Audio();
-let musMuted=false,musOn=false,actx=null,gain=null;try{musMuted=localStorage.getItem('solstice-sound')==='off'}catch(e){}
+let musMuted=false,musOn=false,actx=null,gain=null;   // every visit starts with sound on; muting lasts for that visit only
+try{localStorage.removeItem('solstice-sound')}catch(e){}
 let musBuf=null;const musFetch=()=>musBuf||(musBuf=fetch(TRACK.src).then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}));
 if(TRACK)addEventListener('load',()=>setTimeout(()=>musFetch().catch(()=>{musBuf=null}),1500));   // fetched quietly after the page settles
 function musSync(){const off=musMuted||document.hidden;
@@ -489,7 +490,7 @@ if(TRACK){const unlock=()=>{if(!musOn)musStart();else if(actx&&actx.state!=='run
     if(actx?actx.state==='running':!track.paused)['pointerdown','touchend','keydown','click'].forEach(k=>removeEventListener(k,unlock,true))};
   ['pointerdown','touchend','keydown','click'].forEach(k=>addEventListener(k,unlock,true));
   musStart();if(actx){const ac=actx;ac.addEventListener('statechange',()=>{if(ac.state==='running')['pointerdown','touchend','keydown','click'].forEach(k=>removeEventListener(k,unlock,true))})}}
-musSnd.onclick=()=>{musMuted=!musMuted;try{localStorage.setItem('solstice-sound',musMuted?'off':'on')}catch(e){}musSync()};
+musSnd.onclick=()=>{musMuted=!musMuted;musSync()};
 document.addEventListener('visibilitychange',musSync);
 musSync();
 const cue=()=>{},sndShow=()=>{};   // the old cue points: the track is not timed to the story
