@@ -31,7 +31,7 @@ const BAND_SHAPES={
   // transitions: one long S that sweeps across and covers the screen
   sweep:t=>({x:-240,y:980,heading:-62,moves:[['L',260],['A',150+10*Math.sin(t*1.3)],['L',120],['A',-150-10*Math.sin(t*1.1+1)],['L',900]]})
 };
-const BAND_MIRROR={green:[1,1],blue:[-1,1],purple:[1,1],yellow:[-1,1]};   // every sweep rises from the bottom; they alternate left and right
+const BAND_MIRROR={green:[1,1],blue:[-1,1],purple:[1,1],yellow:[1,-1]};   // the chapter sweeps rise from the bottom, alternating left and right; the yellow one before "You were" comes down from the top
 
 function makeRibbon(canvas){
   const W=390,H=STAGE_H,ctx=canvas.getContext('2d');
