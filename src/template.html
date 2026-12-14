@@ -1157,11 +1157,17 @@ askForm.addEventListener('submit',async e=>{e.preventDefault();musStart();const 
   setUser(login);askInput.blur();toLoader(askGo);
 });
 function toLoader(from){RECAP=null;const u=GH_USER;recapP=fetchRecap(u).then(d=>{RECAP=d;buildCards(d)}).catch(e=>{RECAP={error:true};buildError(u,e.status)});
-  w1.update(o1({revealed:true,source:from}));run()}
+  whenPictured(w1,()=>{w1.update(o1({revealed:true,source:from}));run()})}
 let SHARED_USER=(location.pathname.match(/^\/u\/([^/?#]+)/)||[])[1]||new URLSearchParams(location.search).get('u');
 function toAsk(){document.body.classList.remove('on-cover');const q=SHARED_USER;
   if(q&&GH_NAME.test(q)){setUser(q);toLoader(begin);return}          // a shared link names the user already
-  w2.update(o2({revealed:true,source:begin}));focusWhenReady(askInput,600)}
+  whenPictured(w2,()=>{w2.update(o2({revealed:true,source:begin}));focusWhenReady(askInput,600)})}
+/* A wave pinches a picture of the screen, taken a moment after the screen settles. On a slow phone a quick tap can come
+   before that picture exists, and the wave would skip the pinch. So the tap waits for the picture (no wait at all when it
+   is already there), never longer than 600ms; a second tap meanwhile is ignored. */
+function whenPictured(w,go){if(whenPictured.on)return;whenPictured.on=true;let done=false;
+  const fire=()=>{if(done)return;done=true;whenPictured.on=false;go()};
+  Promise.resolve().then(()=>w.prepare()).then(fire,fire);setTimeout(fire,600)}
 /* focus lands once the screen it's on has finished arriving (it's inert while the wave plays), on slow phones too */
 /* who is driving: the keyboard (Tab, arrows) or a pointer. Rings and moved focus are only for keyboard users */
 const KB=new Set(['Tab','ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Enter',' ','Escape']);
