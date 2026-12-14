@@ -31,7 +31,7 @@ const BAND_SHAPES={
   // transitions: one long S that sweeps across and covers the screen
   sweep:t=>({x:-240,y:980,heading:-62,moves:[['L',260],['A',150+10*Math.sin(t*1.3)],['L',120],['A',-150-10*Math.sin(t*1.1+1)],['L',900]]})
 };
-const BAND_MIRROR={green:[1,1],blue:[-1,1],yellow:[1,-1],purple:[-1,-1]};
+const BAND_MIRROR={green:[1,1],blue:[-1,1],purple:[1,1],yellow:[-1,1]};   // every sweep rises from the bottom; they alternate left and right
 
 function makeRibbon(canvas){
   const W=390,H=STAGE_H,ctx=canvas.getContext('2d');
@@ -104,15 +104,15 @@ function makeRibbon(canvas){
   }
   return{draw};
 }
-function playRibbon(rb,canvas,name,onSwap,onDone,timeScale=()=>1){
+function playRibbon(rb,canvas,name,onSwap,onDone,timeScale=()=>1,rev=false){   // rev: the same sweep played backwards (going back)
   const DUR=1.9;let t0=null,swapped=false;canvas.style.display='block';
   // the sweep starts off-screen: map the draw-on/off to the part you can see, so the band appears on the very first frame
   const W=390,H=STAGE_H,w=W*.5,m=w*.5,C=walkCentre(BAND_SHAPES.sweep(0),w/2+w*INNER),on=([x,y])=>x>-m&&x<W+m&&y>-m&&y<H+m;
   let a=C.findIndex(on),z=C.length-1;while(z>0&&!on(C[z]))z--;const range=[Math.max(0,(a-2)/(C.length-1)),Math.min(1,(z+2)/(C.length-1))];
-  function f(now){if(t0===null)t0=now;const t=(now-t0)/1000*timeScale(),p=Math.min(1,t/DUR);
+  function f(now){if(t0===null)t0=now;const t=(now-t0)/1000*timeScale(),q=Math.min(1,t/DUR),p=rev?1-q:q;
     rb.draw(name,p,t,{shape:'sweep',width:390*.5,range,easeIn:EASE_ENTER});   // narrower with the rounder inner bend keeps the arcs on screen; drawn over its on-screen part only
-    if(!swapped&&p>=.46){swapped=true;onSwap&&onSwap()}
-    if(p<1)requestAnimationFrame(f);else{canvas.style.display='none';onDone&&onDone()}}
+    if(!swapped&&q>=(rev?.54:.46)){swapped=true;onSwap&&onSwap()}   // the swap happens where the band covers the screen, either way
+    if(q<1)requestAnimationFrame(f);else{canvas.style.display='none';onDone&&onDone()}}
   requestAnimationFrame(f);
 }
 /* Start screen: the band stays whole and keeps flexing */
@@ -160,12 +160,12 @@ function walkCentre(shape,R){const P=[];let x=shape.x,y=shape.y,a=shape.heading*
     else{const t=v*DEG,n=Math.max(2,Math.round(Math.abs(t)*R/8)),da=t/n,sg=Math.sign(t),cx=x-Math.sin(a)*R*sg,cy=y+Math.cos(a)*R*sg;
       for(let i=0;i<n;i++){a+=da;x=cx+Math.sin(a)*R*sg;y=cy-Math.cos(a)*R*sg;P.push([x,y])}}}
   return P}
-function randomBand(width){
+function randomBand(width,forceEdge){
   const R=width/2+width*INNER,names=Object.keys(BAND_TEMPLATES);
   const order=names.slice().sort(()=>Math.random()-.5);              // pick a curve type first, then find a place it fits
   for(let tries=0;tries<order.length*80;tries++){
     const seed=Math.random,j=()=>seed(),tpl=order[Math.floor(tries/80)];
-    const edge=Math.floor(seed()*3);let x,y,h;                          // 0 bottom, 1 left, 2 right
+    const edge=forceEdge??Math.floor(seed()*3);let x,y,h;                          // 0 bottom, 1 left, 2 right
     if(edge===0){x=40+seed()*310;y=STAGE_H+width;h=-90+(seed()-.5)*70}
     else if(edge===1){x=-width;y=HEADLINE_FLOOR+width+seed()*(STAGE_H-HEADLINE_FLOOR-width);h=(seed()-.5)*80}
     else{x=390+width;y=HEADLINE_FLOOR+width+seed()*(STAGE_H-HEADLINE_FLOOR-width);h=180+(seed()-.5)*80}
@@ -191,7 +191,7 @@ function acrossBand(width){
   return null}
 function cycleBands(canvas,names,timeScale=()=>1,isOn=()=>true){   // isOn: draw only while the screen is showing
   const rb=makeRibbon(canvas),ctx=canvas.getContext('2d'),DUR=3.2,GAP=.3,HOLD=.5;let t=0,last=0,band=null,ci=0;
-  function next(){const width=390*(.26+Math.random()*.12);const r=(Math.random()<.75?acrossBand(width):null)||randomBand(width);if(!r)return null;
+  function next(fromBottom){const width=390*(.26+Math.random()*.12);const r=fromBottom?(randomBand(width,0)||randomBand(width)):((Math.random()<.75?acrossBand(width):null)||randomBand(width));if(!r)return null;
     // colour: not one already on screen, and never a pair (this colour over the last one) we've shown recently
     const prev=live.length?live[live.length-1].name:null,busy=new Set(live.map(b=>b.name));
     let pool=names.filter(n=>!busy.has(n)&&!recentPairs.includes(prev+'>'+n)&&!recentPairs.includes(n+'>'+prev));
@@ -205,12 +205,21 @@ function cycleBands(canvas,names,timeScale=()=>1,isOn=()=>true){   // isOn: draw
       moves:base.moves.map(([k,v],i)=>k==='A'?[k,v+Math.sign(v)*6*Math.sin(tt*1.3+i+r.phase)]:[k,v])})}}
   // overlapping: the next band starts drawing in before the current one has left, and is drawn on top of it
   const OVERLAP=.25;const live=[],recentPairs=[];   // next band starts when the current one's head is halfway along its on-screen path (with hold .5: EASE_DRAW(p/.5)=.5 at p=.25)
-  (function f(now){if(!isOn()){last=now;requestAnimationFrame(f);return}
-    const dt=Math.min((now-(last||now))/1000,.05)*timeScale();last=now;t+=dt;
+  /* rise(): start over with a fresh band coming up from the bottom edge (a page arriving).
+     sink(done): run time backwards, faster, so every band on screen draws itself back out the way it came (a page
+     leaving backwards); no new bands start, and done() is called when the last one is gone. */
+  let fresh=false,back=0,onGone=null;
+  (function f(now){if(!isOn()&&!back){last=now;requestAnimationFrame(f);return}
+    const dt=Math.min((now-(last||now))/1000,.05)*timeScale();last=now;
+    if(back){t-=dt*back;for(const bd of live)if(t<bd.t0)bd.gone=true;for(let i=live.length-1;i>=0;i--)if(live[i].gone)live.splice(i,1);
+      if(!live.length){back=0;const g=onGone;onGone=null;ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,canvas.width,canvas.height);ctx.restore();g&&g();requestAnimationFrame(f);return}}
+    else{t+=dt;
     const newest=live[live.length-1];
-    if(!newest||(t-newest.t0)/DUR>=OVERLAP){const nb=next();if(nb){nb.t0=t;live.push(nb)}}
-    while(live.length&&(t-live[0].t0)/DUR>=1)live.shift();
+    if(fresh||!newest||(t-newest.t0)/DUR>=OVERLAP){const nb=next(fresh);if(nb){nb.t0=t;nb.fast=fresh;live.push(nb)}fresh=false}
+    while(live.length&&(t-live[0].t0)/DUR>=1)live.shift()}
     ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,canvas.width,canvas.height);ctx.restore();
-    for(const bd of live){const lt=t-bd.t0;rb.draw(bd.name,Math.min(1,lt/DUR),lt,{shape:bd.shape,width:bd.width,range:bd.range,hold:HOLD,mirror:[1,1],keep:true})}   // oldest first, newest on top
+    for(const bd of live){const lt=t-bd.t0;rb.draw(bd.name,Math.max(0,Math.min(1,lt/DUR)),lt,{shape:bd.shape,width:bd.width,range:bd.range,hold:HOLD,mirror:[1,1],keep:true,easeIn:bd.fast?EASE_ENTER:undefined})}   // the band a page arrives with is on screen from its first frames   // oldest first, newest on top
     requestAnimationFrame(f)})(0);
+  return{rise(){back=0;onGone=null;live.length=0;fresh=true},
+    sink(done,speed=2.6){if(!live.length){done&&done();return}back=speed;onGone=done}};
 }

@@ -1316,7 +1316,7 @@ function tiltTitle(canvas,text,opt={}){
    Story: nine cards (three per chapter) + the close, built from /api/recap.
    Bands sweep between chapters; inside a chapter cards change with a split slide (the seam from the reference film).
    ===================================================================== */
-let cur=-1,busy=false,replaying=false;
+let cur=-1,busy=false,replaying=false,closeBands=null;
 const CHAPTERS=[{name:'Shipped',icon:'plane',color:'green',n:'one',sub:'What you made.'},{name:'Read',icon:'book',color:'blue',n:'two',sub:'What you studied.'},{name:'Learned',icon:'knight',color:'purple',n:'three',sub:'What you picked up.'}],CLOSE_COLOR='yellow';
 const cardsEl=document.getElementById('cards'),closeCard=document.getElementById('closeCard'),progEl=document.getElementById('prog');
 let slides=[],RECAP=null,recapP=null;
@@ -1527,14 +1527,31 @@ const n=cur+1,from=slides[cur],to=slides[n];
     if(to.dataset.opener)cue('chapter',{n:+to.dataset.chap,hit});else if(to.dataset.reveal)cue('reveal',{hit});else cue('close');
     if(to.dataset.opener){show();playRibbon(rb,ribCv,color,null,()=>{busy=false},TS)}   // the chapter name rises as the band comes in
     else playRibbon(rb,ribCv,color,show,()=>{busy=false},TS)}
+  else if(to===closeCard){toClose(from);cur=n;setProg(n)}   // the ending: its own bands rise from the bottom and keep going
   else{splitTo(from,to,()=>{busy=false});cur=n;setProg(n)}   // page turns are silent
 }
+/* Into "That was your 2026": the page's own band loop starts over from the bottom edge as the page comes up, so the
+   bands that arrive are the ones that stay; the words rise in over the last page as it fades. */
+function toClose(from){const D=700/TS();closeCard.classList.add('on');closeBands&&closeBands.rise();land(closeCard);
+  closeCard.querySelectorAll(':scope>:not(canvas)').forEach(e=>e.animate([{opacity:0,transform:'translateY(18px)'},{opacity:1,transform:'none'}],{duration:D,easing:'cubic-bezier(.22,1,.36,1)'}));
+  from.animate([{opacity:1},{opacity:0}],{duration:D*.6,easing:'ease-out'}).onfinish=()=>{from.classList.remove('on');busy=false}}
+/* Back out of it: the bands draw themselves back down and out the way they came while the last page fades back in */
+function fromClose(to){const D=650/TS();to.classList.add('on');land(to);to.animate([{opacity:0},{opacity:1}],{duration:D,easing:'ease-out'});
+  closeCard.querySelectorAll(':scope>:not(canvas)').forEach(e=>e.animate([{opacity:1,transform:'none'},{opacity:0,transform:'translateY(18px)'}],{duration:D*.7,easing:'ease-in',fill:'forwards'}));
+  const end=()=>{closeCard.classList.remove('on');closeCard.querySelectorAll(':scope>:not(canvas)').forEach(e=>e.getAnimations().forEach(a=>a.cancel()));busy=false};
+  closeBands?closeBands.sink(end):end()}
 function storyReset(){dropShareWave();autoStop();replaying=false;cur=-1;busy=false;story.hidden=true;slides.forEach(s=>s.classList.remove('on'));ribCv.style.display='none';setProg(-1);landTimers.forEach(clearTimeout)}
-function goPrev(){   // back to the previous card; chapter pages are skipped (they are intros, not content)
+function goPrev(){   // back one page, each move the reverse of the way it came in
   if(busy||!slides.length||slides[cur]?.dataset.error)return;
-  let n=cur-1;while(n>=0&&slides[n].dataset.opener)n--;
-  if(n<0){const el=slides[cur];if(el&&!el.dataset.opener)land(el);return}   // first card: start it again
-  busy=true;const from=slides[cur],to=slides[n];splitTo(from,to,()=>{busy=false},true);cur=n;setProg(n)}
+  const n=cur-1;
+  if(n<0){const el=slides[cur];if(el)land(el);return}   // the very first page: start it again
+  busy=true;const from=slides[cur],to=slides[n];autoStop();
+  if(from===closeCard&&to.dataset.reveal){fromClose(to);cur=n;setProg(n);return}
+  if(from.dataset.opener||from.dataset.reveal||from===closeCard){   // leaving a page that came in on the band: the same sweep, backwards
+    const color=from.dataset.opener?CHAPTERS[+from.dataset.chap].color:CLOSE_COLOR;
+    const swap=()=>{slides.forEach(s=>s.classList.remove('on'));to.classList.add('on');land(to);cur=n;setProg(n)};
+    playRibbon(rb,ribCv,color,swap,()=>{busy=false},TS,true);return}
+  splitTo(from,to,()=>{busy=false},true);cur=n;setProg(n)}
 let holdT=0,held=false,downX=0;
 story.addEventListener('pointerdown',e=>{if(e.target.closest('#again,#shareBtn,.vx-holder,a'))return;downX=e.clientX;held=false;clearTimeout(holdT);
   holdT=setTimeout(()=>{held=true;AUTO.hold=true;story.classList.add('held')},220)});   // hold: pause
@@ -1724,7 +1741,7 @@ if(/netlify\.app$/.test(location.hostname)&&!new URLSearchParams(location.search
   requestAnimationFrame(tick)})();
 /* The start screen's striped band: keeps moving below the headline */
 cycleBands(document.getElementById('dance'),['green','blue','yellow','purple','red','silver','cyan'],TS);
-cycleBands(document.getElementById('closeDance'),['green','blue','yellow','purple','red','silver','cyan'],TS,()=>!story.hidden&&closeCard.classList.contains('on'));
+closeBands=cycleBands(document.getElementById('closeDance'),['green','blue','yellow','purple','red','silver','cyan'],TS,()=>!story.hidden&&closeCard.classList.contains('on'));
 document.getElementById('replay').onclick=()=>{typeReset();backToBegin();storyReset()};
 const sb=document.getElementById('slowbtn');const setSlow=v=>{slow=v;sb.textContent='Slow: '+(v?'4×':'off')};
 sb.onclick=()=>{setSlow(!slow);run()};
