@@ -265,8 +265,17 @@ html.tight .sum-grid{display:none}   /* short phones: the buttons need its room;
 .sum-av img[hidden]{display:none}
 .sum-stats span{display:block;margin-top:6px;font:500 12px/1 Geist,sans-serif;color:#8a8a8a}
 .sum-act{position:absolute;left:28px;right:28px;bottom:26px;display:flex;flex-direction:column;align-items:stretch;gap:2px}
-.sum-main{height:52px;border:0;border-radius:26px;background:#f5f5f5;color:#111;font:600 16px/1 Geist,sans-serif;cursor:pointer}
-.sum .sum-alt{position:static;padding:14px;background:none;border:0;color:#bdbdbd;font:500 15px/1 Geist,sans-serif;cursor:pointer}
+/* two equal actions side by side: the filled metal one, and an outline one whose 2px ring is the same liquid metal */
+.sum-row{display:flex;gap:12px}.sum-row>*{flex:1 1 0;min-width:0}
+.sum-main{height:52px;border:0;border-radius:26px;background:#f5f5f5;color:#111;font:600 16px/1 Geist,sans-serif;cursor:pointer;white-space:nowrap}
+.sum-ol{position:relative;display:block;height:52px;border-radius:26px}
+.sum-ol:has(>.sum-alt[hidden]){display:none}
+/* the metal is mounted whole, then masked to a ring: everything inside the padding is cut away */
+.sum-ring{position:absolute;inset:0;padding:2px;border-radius:26px;pointer-events:none;-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}
+.sum-ring>.vx-holder{position:absolute!important;inset:0;width:100%!important}
+.sum .sum-alt{position:relative;display:block;width:100%;height:52px;padding:0 10px;background:none;border:0;border-radius:26px;color:#f5f5f5;font:600 16px/1 Geist,sans-serif;cursor:pointer;white-space:nowrap}
+.sum-replay{align-self:center;padding:14px 22px;background:none;border:0;color:#bdbdbd;font:500 15px/1 Geist,sans-serif;cursor:pointer}
+.sum-replay[hidden]{display:none}
 .sum-loading .sum-in>*:not(.sum-top){visibility:hidden}
 /* a shared link to an account that doesn't exist, or a year that wouldn't load */
 .sum-miss{display:none}
@@ -414,7 +423,7 @@ html.tight .sum-grid{display:none}   /* short phones: the buttons need its room;
       <canvas class="sum-grid" aria-label="Contributions, every day of 2026"></canvas>
       </div>
       <div class="sum-miss" role="alert"><svg class="miss-sym" viewBox="0 0 58 58" aria-hidden="true"></svg><p class="miss-t"></p><p class="miss-why"></p></div>
-      <div class="sum-act"><button class="sum-main begin" id="sumMain"></button><button class="again-link sum-alt" id="sumAlt"></button></div>
+      <div class="sum-act"><div class="sum-row"><button class="sum-main begin" id="sumMain"></button><span class="sum-ol"><span class="sum-ring" aria-hidden="true"><span id="sumRingEl"></span></span><button class="sum-alt" id="sumAlt"></button></span></div><button class="sum-replay" id="sumReplay">Replay</button></div>
     </div>
   </section>
   </div>
@@ -1095,7 +1104,8 @@ function metal(el,o){if(!ANDROID)return V.mountMetalButton(el,o);
 metal(begin,{height:52,radius:26,width:'100%'});
 metal(askGo,{height:40,radius:20});
    // the close card has no buttons now: it moves on to the summary by itself
-metal(document.getElementById('sumMain'),{height:52,radius:26,width:'100%',outline:false});   // the summary's Save/Share button gets the same metal
+metal(document.getElementById('sumMain'),{height:52,radius:26,width:'100%',outline:false});
+metal(document.getElementById('sumRingEl'),{height:52,radius:26,width:'100%'});   // the outline button's ring: the same metal, masked to 2px   // the summary's Save/Share button gets the same metal
 askReady();
 
 try{localStorage.removeItem('solstice:user')}catch(e){}   // the field always starts empty: the name from a past visit is no longer kept
@@ -1553,6 +1563,7 @@ function sumStats(d){const C=d.cards,K=(list,kind)=>list.find(x=>x.kind===kind)|
   const days=(d.cards.calendar?.counts||[]).filter(v=>v>0).length;
   return [[Number(n.value||0).toLocaleString('en-GB'),n.unit||'commits'],[String(r.streak??0),r.streak===1?'day in a row':'days in a row'],[r.day?r.day.replace(/ (\w{3})\w*$/,' $1'):'None','busiest day'],
     [Number(cnt.value||0).toLocaleString('en-GB'),cnt.source==='stars'?(cnt.value===1?'repo starred':'repos starred'):(cnt.value===1?'library used':'libraries used')],[String(l.value??0),l.isNew?(l.value===1?'new language':'new languages'):(l.value===1?'language':'languages')],[String(days),days===1?'active day':'active days']]}
+const sumReplay=document.getElementById('sumReplay');
 const sumView=document.getElementById('sumView'),sumIn=document.getElementById('sumIn'),sumMain=document.getElementById('sumMain'),sumAlt=document.getElementById('sumAlt'),sumX=document.getElementById('sumX');
 let sumTilt=null,sumMode='own';
 function fillSummary(d){const a=d.cards.archetype||{},login=d.user?.login||'';
@@ -1572,8 +1583,9 @@ function sumTrap(on){document.querySelectorAll('#stage>.view').forEach(v=>{if(v!
 function sumDashes(){document.getElementById('sumProg').innerHTML=slides.map(()=>'<i class="done"><b></b></i>').join('')+'<i class="done"><b></b></i>'}
 function openSummary(d,mode,quiet){sumMode=mode;if(mode==='own')sumDashes();if(!quiet){document.body.dataset.sum=mode;sumTrap(true);if(window.skelDone)setTimeout(skelDone,60)}if(!quiet){document.body.classList.add('sum-up');if(mode==='own')cue('summary');focusWhenReady(sumMain,450)}   // quiet: laid out unseen, ahead of the share wave   // keyboard and screen reader users land on its first action
   if(mode!=='own')dropShareWave();sumView.hidden=false;sumView.classList.remove('sum-loading');sumX.hidden=mode!=='own';
+  sumReplay.hidden=mode!=='own';
   if(mode==='own'){sumMain.textContent='Save image';sumAlt.textContent='Share link'}
-  else{sumMain.textContent='Watch the whole year';sumAlt.textContent='Make your own'}
+  else{sumMain.textContent='Watch the year';sumAlt.textContent='Make your own'}
   if(!quiet)sumView.animate([{opacity:0,transform:'translateY(24px)'},{opacity:1,transform:'none'}],{duration:420/TS(),easing:'cubic-bezier(.22,1,.36,1)'});
   fillSummary(d)}
 /* "Share your year" opens the summary the way Begin opens the username screen: the same distortion wave rising
@@ -1584,6 +1596,11 @@ function primeShareWave(){if(w4||!sumView.hidden||!CUR)return;try{w4=new V.WaveC
     openSummary(CUR,'own',true);setTimeout(()=>w4&&w4.prepare().catch(()=>{}),1800)}catch{w4=null}}   // the summary is laid out now, invisible, so the wave has its picture ready
 const sumOpen=()=>w4?w4Open:!sumView.hidden;
 function dropShareWave(){if(!w4)return;try{w4.destroy()}catch{}w4=null;w4Open=false;story.style.opacity='';sumView.style.opacity='';sumView.style.pointerEvents='';story.style.pointerEvents='';sumView.removeAttribute('inert');story.removeAttribute('inert');sumView.removeAttribute('aria-hidden');story.removeAttribute('aria-hidden');sumView.hidden=true}
+/* Replay: the summary fades away and the year starts again from its first chapter, from the recap already in hand */
+function replayStory(){if(sumMode!=='own'||!slides.length)return;sumIn.classList.remove('on');delete document.body.dataset.sum;sumTrap(false);document.body.classList.remove('sum-up');if(sumTilt)sumTilt.stop();
+  const wrap=document.getElementById('endWrap');
+  wrap.animate([{opacity:1},{opacity:0}],{duration:260/TS(),easing:'ease-in',fill:'forwards'}).onfinish=a=>{storyReset();sumView.hidden=true;wrap.getAnimations().forEach(x=>x.cancel());goNext()}}
+sumReplay.onclick=e=>{e.stopPropagation();replayStory()};
 function closeSummary(){sumIn.classList.remove('on');delete document.body.dataset.sum;sumTrap(false);document.body.classList.remove('sum-up');if(sumMode==='own'&&!story.hidden)focusWhenReady(closeCard,300);   // back where they were
   if(sumTilt)sumTilt.stop();
   if(w4&&w4Open){w4Open=false;w4.update(o4({revealed:false,source:closeTitle}));clearTimeout(w4Off);return}   // the summary stays laid out but invisible, ready for the next press
@@ -1632,7 +1649,7 @@ const MISS_SYM={   /* drawn like SF Symbols: person.crop.circle.badge.questionma
   gone:'<g fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="26" cy="26" r="22"/><circle cx="26" cy="21" r="7.5"/><path d="M11.5 41.5c3.5-5.5 8.6-8.3 14.5-8.3s11 2.8 14.5 8.3"/></g><circle cx="45" cy="45" r="11" fill="#141414"/><circle cx="45" cy="45" r="9" fill="currentColor"/><path d="M42.2 42.6a2.9 2.9 0 1 1 4.2 2.6c-.9.5-1.4 1.1-1.4 2" fill="none" stroke="#141414" stroke-width="2.1" stroke-linecap="round"/><circle cx="45" cy="50.2" r="1.25" fill="#141414"/>',
   retry:'<g fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"><path d="M5 22a33 33 0 0 1 40 0"/><path d="M12 30a22 22 0 0 1 26 0"/><path d="M19 38a11 11 0 0 1 12 0"/><path d="M52 18v16"/></g><circle cx="25" cy="46" r="3" fill="currentColor"/><circle cx="52" cy="42" r="1.9" fill="currentColor"/>'};
 /* the link names nobody (404, or a name GitHub can't have), or GitHub didn't answer: say which, and offer the way on */
-function showMissing(u,status){document.body.dataset.sum='missing';sumTrap(true);if(window.skelDone)setTimeout(skelDone,60);const gone=status===404||status===400;sumMode=gone?'missing':'retry';
+function showMissing(u,status){sumReplay.hidden=true;document.body.dataset.sum='missing';sumTrap(true);if(window.skelDone)setTimeout(skelDone,60);const gone=status===404||status===400;sumMode=gone?'missing':'retry';
   sumView.classList.remove('sum-loading','shown');sumView.classList.add('sum-missing');sumIn.classList.add('on');focusWhenReady(sumMain,450);
   sumView.querySelector('.miss-sym').innerHTML=MISS_SYM[gone?'gone':'retry'];
   const h=`<span class="nw">“@${esc(u)}”</span>`,mt=sumView.querySelector('.miss-t');   // the handle never breaks at its hyphen
