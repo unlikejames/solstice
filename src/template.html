@@ -312,6 +312,15 @@ html.tight .sum-grid{display:none}   /* short phones: the buttons need its room;
 /* Chapter openers: solid chapter colour; the title is solid black with the tilt-shift gradient-map halo (see tiltTitle) */
 .slide.opener{justify-content:center;background:var(--dark)}
 .slide.opener .chap{display:none}
+/* the chapter pill: liquid chrome in its chapter's colour. The silver metal (live on computers, the recorded loop on
+   phones) sits underneath and the chapter colour is multiplied over it, so the folds and highlights stay, tinted. */
+.chap{isolation:isolate}
+.chap-metal{position:absolute;inset:0;z-index:0;border-radius:inherit;overflow:hidden}
+.chap-metal>.vx-holder{position:absolute!important;inset:0;width:100%!important;height:100%!important}
+.chap-metal video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.chap-tint{position:absolute;inset:0;z-index:1;border-radius:inherit;background:var(--tint,transparent);mix-blend-mode:multiply}
+.chap-t{position:relative;z-index:2}
+.chap::after{z-index:3}
 .op-k{position:relative;z-index:1;font:500 11px/1 'Geist Mono',monospace;letter-spacing:.16em;text-transform:uppercase;color:rgba(255,255,255,.5);opacity:0;transition:opacity .5s ease}
 .op-t{position:relative;z-index:1;height:108px;margin:18px -28px 0}   /* 22px of air either side of the title's halo */
 .op-t canvas{position:absolute;left:0;top:-64px;width:390px;height:260px}
@@ -407,7 +416,7 @@ html.tight .sum-grid{display:none}   /* short phones: the buttons need its room;
   <div class="endwrap" id="endWrap">
   <div class="story" id="story" hidden aria-roledescription="story"><p class="sr-only" id="storyHelp">Your year, page by page. Use the left and right arrow keys to move, and the space bar to pause.</p><div class="sr-only" id="srSay" aria-live="polite" aria-atomic="true"></div><div id="storyIn">
     <div class="prog" id="prog" aria-hidden="true"></div>
-    <p class="chap" id="chapPill"></p>
+    <p class="chap" id="chapPill"><span class="chap-metal" aria-hidden="true"><span id="chapMetalEl"></span></span><span class="chap-tint" aria-hidden="true"></span><span class="chap-t" id="chapText"></span></p>
     <div id="cards"></div>
     <section class="slide close" id="closeCard" tabindex="-1"><canvas class="full" id="closeDance" aria-hidden="true"></canvas><p class="eyebrow">2026</p><h2 class="close-t" aria-label="That was your 2026."><canvas></canvas></h2><p class="sub" id="closeLine"></p><p class="share-note" id="shareNote" aria-live="polite"></p><button class="begin share" id="shareBtn" hidden tabindex="-1">Share your year</button><button class="again-link" id="again" hidden tabindex="-1">Replay</button></section>
   </div><div id="storyOut"></div></div>
@@ -1125,6 +1134,11 @@ metal(begin,{height:52,radius:26,width:'100%'});
 metal(askGo,{height:40,radius:20});
    // the close card has no buttons now: it moves on to the summary by itself
 metal(document.getElementById('sumMain'),{height:52,radius:26,width:'100%',outline:false});
+/* the chapter pill's chrome: live metal with a mouse, the recorded metal loop on phones (no extra WebGL on a phone) */
+(function chapMetal(){const el=document.getElementById('chapMetalEl');
+  if(!ANDROID&&matchMedia('(pointer: fine)').matches){V.mountMetalButton(el,{height:26,radius:13,width:'100%'});return}
+  const v=document.createElement('video');v.innerHTML='<source src="metal.webm" type="video/webm"><source src="metal.mp4" type="video/mp4">';v.muted=true;v.loop=true;v.autoplay=true;v.playsInline=true;v.setAttribute('playsinline','');v.setAttribute('aria-hidden','true');v.disablePictureInPicture=true;
+  el.replaceWith(v);v.play().catch(()=>{})})();
 metal(document.getElementById('sumRingEl'),{height:52,radius:26,width:'100%'});   // the outline button's ring: the same metal, masked to 2px   // the summary's Save/Share button gets the same metal
 askReady();
 
@@ -1490,7 +1504,7 @@ function autoStart(el,dur){autoStop();Object.assign(AUTO,{el,dur,left:dur,last:p
 function readMs(el){const words=(el.textContent+' '+[...el.querySelectorAll('[data-type]')].map(n=>n.dataset.type).join(' ')+' '+[...el.querySelectorAll('[data-num]')].map(()=>'n').join(' '))
   .trim().split(/\s+/).filter(w=>/[\w\d]/.test(w)).length;return words/238*60000}
 function setProg(n){const sl=slides[n],pill=document.getElementById('chapPill'),onCard=!!sl&&!sl.dataset.opener&&!sl.dataset.reveal&&sl!==closeCard;
-  if(onCard){const c=CHAPTERS[+sl.dataset.chap];if(pill.textContent!==c.name)pill.textContent=c.name;pill.style.background=peakOf(c.color)}pill.style.opacity=onCard?1:0;
+  if(onCard){const c=CHAPTERS[+sl.dataset.chap];const t=document.getElementById('chapText');if(t.textContent!==c.name)t.textContent=c.name;pill.style.background=peakOf(c.color);pill.style.setProperty('--tint',peakOf(c.color))}pill.style.opacity=onCard?1:0;
   const k=n;[...progEl.children].forEach((c,i)=>{c.classList.toggle('done',i<k);c.firstChild.style.width=i<k?'100%':'0%'});/* before: full; this one and after: empty (the timer fills this one) */progEl.classList.toggle('off',n<0||!progEl.children.length)}   // shown on every screen of the story
 /* inside a chapter: the next card comes in from the right behind a vertical seam, the old one slides away */
 function splitTo(from,to,done,back){
