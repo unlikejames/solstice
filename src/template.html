@@ -1599,7 +1599,7 @@ function sumStats(d){const C=d.cards,K=(list,kind)=>list.find(x=>x.kind===kind)|
     [Number(cnt.value||0).toLocaleString('en-GB'),cnt.source==='stars'?(cnt.value===1?'repo starred':'repos starred'):(cnt.value===1?'library used':'libraries used')],[String(l.value??0),l.isNew?(l.value===1?'new language':'new languages'):(l.value===1?'language':'languages')],[String(days),days===1?'active day':'active days']]}
 const sumReplay=document.getElementById('sumReplay');
 const sumView=document.getElementById('sumView'),sumIn=document.getElementById('sumIn'),sumMain=document.getElementById('sumMain'),sumAlt=document.getElementById('sumAlt'),sumX=document.getElementById('sumX');
-let sumTilt=null,sumMode='own';
+let sumTilt=null,sumMode='own',sumIcon=null;
 function fillSummary(d){const a=d.cards.archetype||{},login=d.user?.login||'';
   const av=sumView.querySelector('.sum-av img'),url=d.user?.avatar?d.user.avatar+(d.user.avatar.includes('?')?'&':'?')+'s=96':(login?'https://github.com/'+encodeURIComponent(login)+'.png?size=96':'');
   sumView.querySelector('.sum-av b').textContent=(login||'?')[0];av.hidden=true;av.onload=()=>{av.hidden=false};av.onerror=()=>{av.hidden=true};if(url)av.src=url;else av.removeAttribute('src');
@@ -1611,7 +1611,7 @@ function fillSummary(d){const a=d.cards.archetype||{},login=d.user?.login||'';
   sumView.querySelector('.sum-stats').innerHTML=sumStats(d).map(([v,lab])=>`<div><b${/^[\d,.]+$/.test(v)?'':' class="word"'}>${esc(v)}</b><span>${esc(lab)}</span></div>`).join('');
   const h=sumView.querySelector('.sum-t');h.setAttribute('aria-label',(a.name||'')+'.');
   if(sumTilt)sumTilt.stop();const cv=document.createElement('canvas');h.querySelector('canvas').replaceWith(cv);sumTilt=tiltTitle(cv,(a.name||'')+'.');
-  sumIn.classList.add('on');sumTilt.play(1500);if(a.icon)SolsticeIcons.show(sumView.querySelector('.sum-ico'),a.icon)}
+  sumIn.classList.add('on');sumTilt.play(1500);sumIcon=a.icon||null;if(a.icon)SolsticeIcons.show(sumView.querySelector('.sum-ico'),a.icon)}
 function sumTrap(on){document.querySelectorAll('#stage>.view').forEach(v=>{if(v!==sumView)v.inert=on})}   // while the summary is up, Tab stays in it
 /* the summary is the story's last screen: one more dash, every dash full */
 function sumDashes(){document.getElementById('sumProg').innerHTML=slides.map(()=>'<i class="done"><b></b></i>').join('')+'<i class="done"><b></b></i>'}
@@ -1644,6 +1644,9 @@ function closeSummary(){sumIn.classList.remove('on');delete document.body.datase
 function toSummary(){if(!CUR||sumOpen())return;clearTimeout(w4Off);autoStop();
   if(!w4){openSummary(CUR,'own');return}
   /* if anything changed since the last picture, take a fresh one first (rarely more than a blink), so the wave always has its picture */
+  /* the type's live picture is one canvas shared with the reveal card: going back to that card takes it away from the
+     summary, so it is put back here before the wave takes its picture */
+  const ico=sumView.querySelector('.sum-ico');if(sumIcon&&SolsticeIcons.canvas.parentNode!==ico)SolsticeIcons.show(ico,sumIcon);
   const w=w4;Promise.race([w.prepare().catch(()=>{}),new Promise(k=>setTimeout(k,450))]).then(()=>{if(w4!==w)return;w4Open=true;sumDashes();w.update(o4({revealed:true,source:closeTitle}));document.body.classList.add('sum-up');document.body.dataset.sum='own';sumTrap(true);cue('summary');focusWhenReady(sumMain,700)})}
 shareBtn.onclick=e=>{e.stopPropagation();toSummary()};
 sumX.onclick=closeSummary;
