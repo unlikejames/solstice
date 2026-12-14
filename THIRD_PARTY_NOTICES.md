@@ -20,6 +20,6 @@ vendor/bundle.js contains:
 MIT License. Copyright (c) Liam Brummitt and contributors.
 
 ## Music: "Indie Motivational Energetic Summer Upbeat" by Serjilio
-- Source: https://freemusicarchive.org/music/serjilio/single/indie-motivational-energetic-summer-upbeat/
+- Source: Free Music Archive, https://freemusicarchive.org/music/serjilio/single/indie-motivational-energetic-summer-upbeat/
 - Licence: CC BY-NC-ND 4.0 (https://creativecommons.org/licenses/by-nc-nd/4.0/)
 - No changes were made to the track. It is served as published (public/music/) and played unaltered: once from the start, through to its end, with only mute and unmute. It is not synchronised to the visuals. Solstice is free and non-commercial.
