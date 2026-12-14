@@ -158,6 +158,7 @@ canvas.full{position:absolute;inset:0;width:100%;height:100%;display:block}
 .ask-err.bad{color:#ff7a7e}
 .mus{position:absolute;right:28px;top:75px;z-index:60;opacity:0;transition:opacity .5s}
 .mus[hidden]{display:none}.mus.on{opacity:1}
+body.on-cover .mus{top:46px}body.on-cover.mus-live .cv-top>span:last-child{margin-right:48px}.cv-top>span:last-child{transition:margin .3s}
 body[data-sum=own] .mus{top:74px}body[data-sum] .mus{right:28px}body.mus-live[data-sum] .sum-year{margin-right:44px}
 .mus-snd{position:relative;width:36px;height:36px;border:0;border-radius:50%;padding:0;display:grid;place-items:center;background:rgba(255,255,255,.08);color:#eee;cursor:pointer}
 .mus-snd::after{content:'';position:absolute;inset:-4px}   /* a 44px touch target */
@@ -474,12 +475,20 @@ function musSync(){const off=musMuted||document.hidden;
   mus.classList.toggle('muted',musMuted);musSnd.setAttribute('aria-pressed',String(musMuted));musSnd.setAttribute('aria-label',musMuted?'Unmute music':'Mute music')}
 function musStart(){if(!TRACK||musOn)return;musOn=true;mus.hidden=false;document.body.classList.add('mus-live');requestAnimationFrame(()=>mus.classList.add('on'));
   const AC=window.AudioContext||window.webkitAudioContext;
-  const plain=()=>{actx=null;gain=null;track.src=TRACK.src;track.loop=true;musSync();track.play().catch(()=>{musOn=false})};
+  const plain=()=>{actx=null;gain=null;track.src=TRACK.src;track.loop=true;musSync();track.play().catch(()=>{musOn=false})};   // if this is refused, the next tap tries again
   if(!AC)return plain();
-  try{actx=new AC();actx.resume().catch(()=>{})}catch(e){return plain()}   // made inside the tap, so the browser lets it play
+  try{actx=new AC();actx.resume().catch(()=>{})}catch(e){return plain()}   // made as the page opens; if the browser holds it until a first tap, the tap below lets it go
   gain=actx.createGain();gain.gain.value=0;gain.connect(actx.destination);
   musFetch().then(ab=>actx.decodeAudioData(ab.slice(0))).then(buf=>{const src=actx.createBufferSource();src.buffer=buf;src.loop=true;src.loopStart=0;src.loopEnd=Math.min(TRACK.loop,buf.duration);
     src.connect(gain);src.start();musSync()}).catch(()=>{musBuf=null;plain()})}
+/* Sound from the moment the site opens. Browsers only let a page make sound once the person has tapped, clicked or
+   pressed a key somewhere (Chrome sometimes allows it earlier on sites people visit often), so the music is set
+   going straight away and the very first touch anywhere on the page, whatever it lands on, lets it play. */
+if(!/^\/u\//.test(location.pathname)&&!new URLSearchParams(location.search).get('u'))document.body.classList.add('on-cover');   // the mute button sits in the cover's top row while the cover shows
+if(TRACK){const unlock=()=>{if(!musOn)musStart();else if(actx&&actx.state!=='running'&&!document.hidden)actx.resume().catch(()=>{});else if(!actx&&track.paused)track.play().catch(()=>{});
+    if(actx?actx.state==='running':!track.paused)['pointerdown','touchend','keydown','click'].forEach(k=>removeEventListener(k,unlock,true))};
+  ['pointerdown','touchend','keydown','click'].forEach(k=>addEventListener(k,unlock,true));
+  musStart();if(actx)actx.addEventListener('statechange',()=>{if(actx.state==='running')['pointerdown','touchend','keydown','click'].forEach(k=>removeEventListener(k,unlock,true))})}
 musSnd.onclick=()=>{musMuted=!musMuted;try{localStorage.setItem('solstice-sound',musMuted?'off':'on')}catch(e){}musSync()};
 document.addEventListener('visibilitychange',musSync);
 musSync();
@@ -1086,7 +1095,7 @@ const WAIT_LINES=[[0,'Writing your year…'],[9000,'Still writing. Big years tak
 function toResults(){(recapP||Promise.resolve()).then(()=>{goNext();later(spiralStop,2600)})}
 function alignCal(){}   // the row's flexbox does the aligning now
 function startBegin(){alignCal();typeIn('in three',700)}
-function backToBegin(){                                    // instant, under whatever is covering it
+function backToBegin(){document.body.classList.add('on-cover');                                    // instant, under whatever is covering it
   cue('stop');sndShow(false);
   timers.forEach(clearTimeout);timers=[];spiralStop();w1.update(o1({revealed:false}));w1.reset();w2.update(o2({revealed:false}));w2.reset();
   askReady();startBegin()}
@@ -1135,7 +1144,7 @@ askForm.addEventListener('submit',async e=>{e.preventDefault();musStart();const 
 function toLoader(from){RECAP=null;const u=GH_USER;recapP=fetchRecap(u).then(d=>{RECAP=d;buildCards(d)}).catch(e=>{RECAP={error:true};buildError(u,e.status)});
   w1.update(o1({revealed:true,source:from}));run()}
 let SHARED_USER=(location.pathname.match(/^\/u\/([^/?#]+)/)||[])[1]||new URLSearchParams(location.search).get('u');
-function toAsk(){const q=SHARED_USER;
+function toAsk(){document.body.classList.remove('on-cover');const q=SHARED_USER;
   if(q&&GH_NAME.test(q)){setUser(q);toLoader(begin);return}          // a shared link names the user already
   w2.update(o2({revealed:true,source:begin}));focusWhenReady(askInput,600)}
 /* focus lands once the screen it's on has finished arriving (it's inert while the wave plays), on slow phones too */

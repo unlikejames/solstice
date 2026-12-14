@@ -18,3 +18,10 @@ vendor/bundle.js contains:
 ## matter-js 0.20.0
 2D physics for the wall of pills on desktop. https://github.com/liabru/matter-js
 MIT License. Copyright (c) Liam Brummitt and contributors.
+
+## Music: "Technology Upbeat Music" by NeonFoxx
+- Source: AudioJungle (Envato), https://audiojungle.net/item/corporate-technology/35864805
+- Licence: AudioJungle Music Standard License, bought by the site's author for this one end product (the Solstice website).
+  Terms: https://audiojungle.net/licenses/terms/music_standard
+- Not open source and not covered by this repository's licence: the track may not be reused, extracted or redistributed.
+- Edited as the licence allows (clause 7): trimmed to a 92.3-second loop and lowered 8 dB. File: public/music/solstice.mp3

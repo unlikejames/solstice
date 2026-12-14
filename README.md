@@ -70,7 +70,7 @@ npx esbuild entry.js --bundle --format=iife --minify
 
 ## Credits
 
-Solstice stands on these open-source projects. Thank you to their authors.
+Solstice stands on these open-source projects and one licensed music track. Thank you to their authors.
 
 | What | Used for | Licence |
 |---|---|---|
@@ -79,5 +79,6 @@ Solstice stands on these open-source projects. Thank you to their authors.
 | [React](https://react.dev) and ReactDOM by Meta | Runs the libraries above | MIT |
 | [matter-js](https://github.com/liabru/matter-js) by Liam Brummitt | The physics of the pill wall | MIT |
 | [Bagel Fat One](https://fonts.google.com/specimen/Bagel+Fat+One) by the Bagel Fat Project Authors | The big rounded numbers | SIL Open Font License 1.1 |
+| [Technology Upbeat Music](https://audiojungle.net/item/corporate-technology/35864805) by NeonFoxx (AudioJungle) | The music | AudioJungle Music Standard License, bought for this site |
 
 Full licence texts and notices: [`licenses/`](licenses/) and [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md), also served at [/licenses.txt](https://yoursolstice.netlify.app/licenses.txt).
