@@ -1266,6 +1266,16 @@ const TILT_SHARED=(()=>{let gl=null,cv=null,U=null,lost=false,tried=false;
       }}
   }})();
 function tiltGL(canvas,W,H,LUT){return TILT_SHARED.make(canvas,W,H,LUT)}
+/* Safari draws canvases without ctx.filter (it ignores blur()), which left the numbers' and titles' halo sharp and
+   colourless. Where the filter is missing, the soft copies are blurred another way (below). */
+const CANVAS_BLUR=(()=>{try{   // some Safari versions accept the filter setting but draw unblurred, so test by drawing
+  const cv=document.createElement('canvas');cv.width=cv.height=9;const c=cv.getContext('2d',{willReadFrequently:true}),dot=document.createElement('canvas');dot.width=dot.height=9;
+  const d=dot.getContext('2d');d.fillStyle='#fff';d.fillRect(4,4,1,1);c.filter='blur(2px)';c.drawImage(dot,0,0);return c.getImageData(1,4,1,1).data[3]>0}catch(e){return false}})();
+/* the fallback blur: the browser's own shadow blur (fast, on the GPU in Safari). The picture is drawn off the canvas
+   and only its white shadow lands in place; a shadow's blur is about twice the gaussian's sigma. */
+function shadowBlurInto(ctx,src,W,H,sigma){ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,W,H);
+  if(sigma<.5){ctx.drawImage(src,0,0)}else{const off=W+200;ctx.shadowColor='#fff';ctx.shadowBlur=sigma*2;ctx.shadowOffsetX=off;ctx.drawImage(src,-off,0)}
+  ctx.restore();return ctx.getImageData(0,0,W,H).data}
 function tiltTitle(canvas,text,opt={}){
   const d=Math.min(devicePixelRatio||1,2),W=390*d,H=(opt.h||260)*d;canvas.width=W;canvas.height=H;
   const mk=()=>{const c=document.createElement('canvas');c.width=W;c.height=H;return c},src=mk(),sx=src.getContext('2d',{willReadFrequently:true});
@@ -1287,7 +1297,8 @@ function tiltTitle(canvas,text,opt={}){
       sx.save();sx.beginPath();sx.rect(0,b-lh*.98,W,lh*.98+size*.28*d);sx.clip();   // letters rise from behind their own baseline
       let x=X;[...s].forEach(ch=>{const k=Math.max(0,Math.min(1,p*1.5-(n++)*.07*(lines.length>1?.6:1))),e=1-Math.pow(1-k,3);
         sx.fillText(ch,x,b+(1-e)*size*1.15*d);x+=sx.measureText(ch).width-size*tr*d});sx.restore()})}
-    const data=[0,blurMax/3,blurMax*2/3,blurMax].map((r,i)=>{lx[i].clearRect(0,0,W,H);lx[i].filter=r>0?`blur(${r}px)`:'none';lx[i].drawImage(src,0,0);lx[i].filter='none';return lx[i].getImageData(0,0,W,H).data});
+    const data=CANVAS_BLUR?[0,blurMax/3,blurMax*2/3,blurMax].map((r,i)=>{lx[i].clearRect(0,0,W,H);lx[i].filter=r>0?`blur(${r}px)`:'none';lx[i].drawImage(src,0,0);lx[i].filter='none';return lx[i].getImageData(0,0,W,H).data})
+      :[0,blurMax/3,blurMax*2/3,blurMax].map((r,i)=>shadowBlurInto(lx[i],src,W,H,r));
     const band=cap*.12,ramp=cap*.5;
     for(let y=0;y<H;y++){const dy=Math.min(...mids.map(m=>Math.abs(y-m))),w=Math.max(0,Math.min(1,(dy-band)/ramp)),f=w*w*(3-2*w)*3,l0=Math.floor(Math.min(2,f)),t=f-l0,A=data[l0],B=data[l0+1];
       for(let x=0,i=y*W*4+3,g=y*W;x<W;x++,i+=4,g++){let v=(A[i]+(B[i]-A[i])*t)/255;
