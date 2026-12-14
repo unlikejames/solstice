@@ -159,7 +159,7 @@ canvas.full{position:absolute;inset:0;width:100%;height:100%;display:block}
 .mus{position:absolute;right:28px;top:75px;z-index:60;opacity:0;transition:opacity .5s}
 .mus[hidden]{display:none}.mus.on{opacity:1}
 body.on-cover .mus{top:46px}body.on-cover.mus-live .cv-top>span:last-child{margin-right:48px}.cv-top>span:last-child{transition:margin .3s}
-body[data-sum=own] .mus{top:74px}body[data-sum] .mus{right:28px}body.mus-live[data-sum] .sum-year{margin-right:44px}
+body[data-sum=own] .mus{top:74px}body[data-sum] .mus{right:28px}body.mus-live .sum-year{margin-right:44px}
 .mus-snd{position:relative;width:36px;height:36px;border:0;border-radius:50%;padding:0;display:grid;place-items:center;background:rgba(255,255,255,.08);color:#eee;cursor:pointer}
 .mus-snd::after{content:'';position:absolute;inset:-4px}   /* a 44px touch target */
 .mus-snd:hover{background:rgba(255,255,255,.14)}.mus-snd .x{display:none}.mus.muted .mus-snd .x{display:block}.mus.muted .mus-snd .w{display:none}
@@ -235,8 +235,8 @@ html.kb button:focus-visible,html.kb [tabindex]:focus-visible,html.kb a:focus-vi
 .sum{z-index:30;background:var(--dark)}
 .sum[hidden]{display:none}
 .sum .sum-in{display:flex;justify-content:flex-start;padding-top:62px}
-body[data-sum=own] .sum .sum-in{padding-top:74px}   /* room for the dashes, like every screen before it */
-.sum-prog{display:none}body[data-sum=own] .sum-prog{display:flex}
+.sum.own .sum-in{padding-top:74px}   /* room for the dashes, like every screen before it */
+.sum-prog{display:none}.sum.own .sum-prog{display:flex}
 html.tight .sum-grid{display:none}   /* short phones: the buttons need its room; the stats above carry the year */
 .sum-top{display:flex;align-items:center;gap:12px;height:36px;margin-bottom:6px}
 .sum-x{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);margin:0;padding:0}   /* kept only for keyboard and screen readers; tapping the left goes back */
@@ -488,7 +488,7 @@ if(!/^\/u\//.test(location.pathname)&&!new URLSearchParams(location.search).get(
 if(TRACK){const unlock=()=>{if(!musOn)musStart();else if(actx&&actx.state!=='running'&&!document.hidden)actx.resume().catch(()=>{});else if(!actx&&track.paused)track.play().catch(()=>{});
     if(actx?actx.state==='running':!track.paused)['pointerdown','touchend','keydown','click'].forEach(k=>removeEventListener(k,unlock,true))};
   ['pointerdown','touchend','keydown','click'].forEach(k=>addEventListener(k,unlock,true));
-  musStart();if(actx)actx.addEventListener('statechange',()=>{if(actx.state==='running')['pointerdown','touchend','keydown','click'].forEach(k=>removeEventListener(k,unlock,true))})}
+  musStart();if(actx){const ac=actx;ac.addEventListener('statechange',()=>{if(ac.state==='running')['pointerdown','touchend','keydown','click'].forEach(k=>removeEventListener(k,unlock,true))})}}
 musSnd.onclick=()=>{musMuted=!musMuted;try{localStorage.setItem('solstice-sound',musMuted?'off':'on')}catch(e){}musSync()};
 document.addEventListener('visibilitychange',musSync);
 musSync();
@@ -1600,7 +1600,8 @@ function fillSummary(d){const a=d.cards.archetype||{},login=d.user?.login||'';
 function sumTrap(on){document.querySelectorAll('#stage>.view').forEach(v=>{if(v!==sumView)v.inert=on})}   // while the summary is up, Tab stays in it
 /* the summary is the story's last screen: one more dash, every dash full */
 function sumDashes(){document.getElementById('sumProg').innerHTML=slides.map(()=>'<i class="done"><b></b></i>').join('')+'<i class="done"><b></b></i>'}
-function openSummary(d,mode,quiet){sumMode=mode;if(mode==='own')sumDashes();if(!quiet){document.body.dataset.sum=mode;sumTrap(true);if(window.skelDone)setTimeout(skelDone,60)}if(!quiet){document.body.classList.add('sum-up');if(mode==='own')cue('summary');focusWhenReady(sumMain,450)}   // quiet: laid out unseen, ahead of the share wave   // keyboard and screen reader users land on its first action
+function openSummary(d,mode,quiet){sumMode=mode;sumView.classList.toggle('own',mode==='own');   // laid out for its mode even when built unseen for the wave's picture
+  if(mode==='own')sumDashes();if(!quiet){document.body.dataset.sum=mode;sumTrap(true);if(window.skelDone)setTimeout(skelDone,60)}if(!quiet){document.body.classList.add('sum-up');if(mode==='own')cue('summary');focusWhenReady(sumMain,450)}   // quiet: laid out unseen, ahead of the share wave   // keyboard and screen reader users land on its first action
   if(mode!=='own')dropShareWave();sumView.hidden=false;sumView.classList.remove('sum-loading');sumX.hidden=mode!=='own';
   sumReplay.hidden=mode!=='own';
   if(mode==='own'){sumMain.textContent='Save image';sumAlt.textContent='Share link'}
@@ -1668,7 +1669,7 @@ const MISS_SYM={   /* drawn like SF Symbols: person.crop.circle.badge.questionma
   gone:'<g fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="26" cy="26" r="22"/><circle cx="26" cy="21" r="7.5"/><path d="M11.5 41.5c3.5-5.5 8.6-8.3 14.5-8.3s11 2.8 14.5 8.3"/></g><circle cx="45" cy="45" r="11" fill="#141414"/><circle cx="45" cy="45" r="9" fill="currentColor"/><path d="M42.2 42.6a2.9 2.9 0 1 1 4.2 2.6c-.9.5-1.4 1.1-1.4 2" fill="none" stroke="#141414" stroke-width="2.1" stroke-linecap="round"/><circle cx="45" cy="50.2" r="1.25" fill="#141414"/>',
   retry:'<g fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"><path d="M5 22a33 33 0 0 1 40 0"/><path d="M12 30a22 22 0 0 1 26 0"/><path d="M19 38a11 11 0 0 1 12 0"/><path d="M52 18v16"/></g><circle cx="25" cy="46" r="3" fill="currentColor"/><circle cx="52" cy="42" r="1.9" fill="currentColor"/>'};
 /* the link names nobody (404, or a name GitHub can't have), or GitHub didn't answer: say which, and offer the way on */
-function showMissing(u,status){sumReplay.hidden=true;document.body.dataset.sum='missing';sumTrap(true);if(window.skelDone)setTimeout(skelDone,60);const gone=status===404||status===400;sumMode=gone?'missing':'retry';
+function showMissing(u,status){sumView.classList.remove('own');sumReplay.hidden=true;document.body.dataset.sum='missing';sumTrap(true);if(window.skelDone)setTimeout(skelDone,60);const gone=status===404||status===400;sumMode=gone?'missing':'retry';
   sumView.classList.remove('sum-loading','shown');sumView.classList.add('sum-missing');sumIn.classList.add('on');focusWhenReady(sumMain,450);
   sumView.querySelector('.miss-sym').innerHTML=MISS_SYM[gone?'gone':'retry'];
   const h=`<span class="nw">“@${esc(u)}”</span>`,mt=sumView.querySelector('.miss-t');   // the handle never breaks at its hyphen
